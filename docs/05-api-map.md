@@ -1,0 +1,763 @@
+# 05 — API Map
+
+> REST contract for the React panels. Versioned under `/api/v1`.
+> Implementation will also produce `postman/classpulse.openapi.yaml` and a runnable Postman collection.
+
+---
+
+## 1. Conventions
+
+| Topic | Convention |
+| --- | --- |
+| Base URL | `/api/v1` |
+| Format | JSON only; `Content-Type: application/json` |
+| Auth | `Authorization: Bearer <accessToken>` |
+| Refresh | httpOnly, Secure, SameSite cookie at `/api/v1/auth` |
+| Dates | `dateKey` = `YYYY-MM-DD` in `Asia/Kolkata`; timestamps = ISO 8601 UTC |
+| Week | `weekStart` is a Monday date key |
+| Pagination | `?page=1&limit=20`; `limit` max 100 |
+| Sorting | `?sort=-createdAt` (prefix `-` = descending) |
+| Search | `?q=sharma` |
+| Filtering | Explicit query params per endpoint |
+| Success | `{ "success": true, "data": ..., "meta"?: ... }` |
+| Error | `{ "success": false, "error": { "code", "message", "details"? }, "requestId" }` |
+| Idempotency | `Idempotency-Key` supported for timetable generation and cover generation |
+| Versioning | Breaking changes require `/api/v2` |
+
+### Common status codes
+
+| Code | Meaning |
+| --- | --- |
+| 200 | OK |
+| 201 | Created |
+| 202 | Accepted (background job) |
+| 204 | No content |
+| 400 | Malformed request |
+| 401 | Not authenticated / expired token |
+| 403 | Authenticated but not allowed |
+| 404 | Resource not found |
+| 409 | Conflict (duplicate, already published, already covered) |
+| 422 | Validation failed |
+| 429 | Rate limited |
+| 500 | Unexpected server error |
+
+### Validation error example
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed.",
+    "details": [
+      { "path": "email", "message": "Invalid email address" }
+    ]
+  },
+  "requestId": "req_01J..."
+}
+```
+
+---
+
+## 2. Permission matrix
+
+| Endpoint group | Admin | Teacher | Public |
+| --- | :---: | :---: | :---: |
+| `/auth/register/teacher` | — | — | ✅ |
+| `/auth/login`, `/auth/refresh` | ✅ | ✅ | ✅ |
+| `/auth/me` | ✅ | ✅ | — |
+| `/public/*` | ✅ | ✅ | ✅ |
+| `/admin/teachers/*` | ✅ | — | — |
+| `/admin/assignments/*` | ✅ | — | — |
+| `/admin/timetables/*` | ✅ | — | — |
+| `/timetable` (read) | ✅ all | ✅ own/sections taught | — |
+| `/admin/attendance/*` | ✅ | — | — |
+| `/teacher/attendance/*` | — | ✅ own | — |
+| `/admin/substitutions/*` | ✅ | — | — |
+| `/teacher/substitutions/*` | — | ✅ own | — |
+| `/teacher/leaves/*` | — | ✅ own | — |
+| `/admin/leaves/*` | ✅ | — | — |
+| `/admin/dashboard`, `/admin/reports/*` | ✅ | — | — |
+| `/teacher/dashboard`, `/teacher/workload` | — | ✅ own | — |
+| `/notifications/*` | ✅ own | ✅ own | — |
+| `/admin/settings`, `/admin/holidays/*` | ✅ | — | — |
+| `/admin/audit-logs` | ✅ | — | — |
+
+Server-side checks are mandatory. A teacher can read only their own attendance, substitutions, leave, workload, and timetable; section timetable reads are limited to sections they teach or their class-teacher section.
+
+---
+
+## 3. Auth
+
+### `POST /auth/register/teacher`
+
+Public teacher registration. Account is created as `pending`.
+
+```json
+{
+  "name": "Ananya Sharma",
+  "email": "ananya.sharma@example.com",
+  "phone": "9876543210",
+  "password": "StrongPass@123",
+  "mainSubjectId": "66f...",
+  "qualification": "M.Sc., B.Ed.",
+  "experienceYears": 4
+}
+```
+
+Response `201`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "user": { "id": "66f...", "name": "Ananya Sharma", "status": "pending", "role": "teacher" },
+    "message": "Registration received. An admin must approve your account."
+  }
+}
+```
+
+Errors: `EMAIL_TAKEN`, `PHONE_TAKEN`, `INVALID_MAIN_SUBJECT`, `WEAK_PASSWORD`, `VALIDATION_ERROR`.
+
+### `POST /auth/login`
+
+```json
+{ "email": "admin@classpulse.local", "password": "..." }
+```
+
+Response `200` sets the refresh cookie and returns:
+
+```json
+{
+  "success": true,
+  "data": {
+    "accessToken": "eyJ...",
+    "expiresIn": 900,
+    "user": {
+      "id": "66f...",
+      "name": "School Admin",
+      "role": "admin",
+      "status": "active",
+      "avatarUrl": null
+    }
+  }
+}
+```
+
+Errors: `INVALID_CREDENTIALS`, `ACCOUNT_PENDING`, `ACCOUNT_REJECTED`, `ACCOUNT_SUSPENDED`, `ACCOUNT_LOCKED`, `RATE_LIMITED`.
+
+Pending teachers receive a `403` with code `ACCOUNT_PENDING` and the rejection reason when applicable.
+
+### Other auth endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/auth/refresh` | Rotate refresh session, return a new access token |
+| POST | `/auth/logout` | Revoke current session, clear cookie |
+| POST | `/auth/logout-all` | Revoke all sessions for the current user |
+| GET | `/auth/me` | Current user + teacher profile |
+| PATCH | `/auth/me` | Update own name, phone, avatar URL |
+| POST | `/auth/change-password` | Current password + new password |
+
+---
+
+## 4. Public catalog
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/public/registration-options` | Main subjects + class levels for the signup form |
+| GET | `/public/school-info` | Name, logo, academic year, contact for the landing page |
+| GET | `/public/holidays?year=2026` | Public holiday list (optional) |
+
+Response for registration options:
+
+```json
+{
+  "success": true,
+  "data": {
+    "mainSubjects": [
+      { "id": "66f...", "name": "Math", "code": "MATH" }
+    ],
+    "classLevels": [
+      { "id": "66f...", "name": "Class 6", "order": 8 }
+    ]
+  }
+}
+```
+
+---
+
+## 5. Admin — teachers
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/admin/teachers` | List/filter teachers |
+| GET | `/admin/teachers/:id` | Teacher detail, profile, assignments, weekly load |
+| POST | `/admin/teachers` | Create a teacher directly |
+| PATCH | `/admin/teachers/:id` | Update profile / main subject / extra eligibility |
+| PATCH | `/admin/teachers/:id/status` | Approve, reject, suspend, reactivate |
+| POST | `/admin/teachers/:id/reset-password` | Generate a temporary password |
+| DELETE | `/admin/teachers/:id` | Soft-deactivate (history retained) |
+| GET | `/admin/teachers/:id/workload?weekStart=` | Weekly workload detail |
+
+### List query
+
+```text
+GET /admin/teachers?status=pending&search=sharma&subjectId=...&page=1&limit=20
+```
+
+### Status update
+
+```json
+{
+  "status": "active",
+  "note": "Documents verified."
+}
+```
+
+For rejection, `note` is required. On approval, the server generates an employee ID and emits a notification.
+
+### Teacher detail response shape
+
+```json
+{
+  "success": true,
+  "data": {
+    "user": { "id": "...", "name": "...", "email": "...", "status": "active" },
+    "profile": { "employeeId": "CP-2026-0012", "mainSubject": { "id": "...", "name": "Math" } },
+    "assignments": [
+      { "section": "6-A", "subject": "Math", "weeklyPeriods": 8 }
+    ],
+    "weeklyLoad": { "assignedPeriods": 36, "substitutionPeriods": 2, "freePeriods": 12 }
+  }
+}
+```
+
+---
+
+## 6. Admin — subjects, classes, sections, curriculum
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/subjects` | List subjects (auth) |
+| POST | `/admin/subjects` | Create subject |
+| PATCH | `/admin/subjects/:id` | Update subject |
+| GET | `/class-levels` | Class levels with sections (auth) |
+| POST | `/admin/class-levels` | Create class level |
+| PATCH | `/admin/class-levels/:id` | Update class level |
+| GET | `/sections` | Sections with class level (auth) |
+| POST | `/admin/sections` | Create section |
+| PATCH | `/admin/sections/:id` | Update section |
+| GET | `/admin/curriculum-rules?academicYear=` | Weekly quotas |
+| POST | `/admin/curriculum-rules` | Create quota rule |
+| PATCH | `/admin/curriculum-rules/:id` | Update quota rule |
+| DELETE | `/admin/curriculum-rules/:id` | Deactivate quota rule |
+
+Section creation is restricted by class-level capacity rules; the seeded data already has 48 sections.
+
+---
+
+## 7. Admin — teaching assignments
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/admin/assignments` | List/filter assignments |
+| POST | `/admin/assignments` | Create one assignment |
+| POST | `/admin/assignments/bulk` | Replace assignments for a section/subject |
+| PATCH | `/admin/assignments/:id` | Change teacher |
+| DELETE | `/admin/assignments/:id` | Remove assignment |
+| POST | `/admin/assignments/auto-allocate` | Auto-cover sections and balance load |
+| GET | `/admin/assignments/coverage?academicYear=` | Missing subjects, duplicate coverage, load warnings |
+
+### Auto-allocate request
+
+```json
+{
+  "academicYear": "2026-27",
+  "dryRun": true,
+  "includeExtras": true
+}
+```
+
+`dryRun: true` returns the proposed assignments without saving. The admin previews, then calls again with `dryRun: false`.
+
+### Coverage response
+
+```json
+{
+  "success": true,
+  "data": {
+    "sections": 48,
+    "mainCoverage": { "covered": 236, "required": 240 },
+    "extraCoverage": { "covered": 188, "required": 192 },
+    "gaps": [
+      { "section": "9-B", "subject": "Social Science", "reason": "NO_TEACHER" }
+    ],
+    "loadWarnings": [
+      { "teacherId": "...", "teacher": "R. Verma", "weeklyPeriods": 44, "cap": 42 }
+    ]
+  }
+}
+```
+
+---
+
+## 8. Timetable
+
+### Admin — generation and publishing
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/admin/timetables?academicYear=` | List versions |
+| GET | `/admin/timetables/:id` | Metadata + validation summary |
+| GET | `/admin/timetables/:id/slots?sectionId=&teacherId=&dayOfWeek=` | Slot grid |
+| POST | `/admin/timetables/generate` | Generate a draft |
+| GET | `/admin/timetables/:id/validation` | Full validation report |
+| PATCH | `/admin/timetables/:id/slots/:slotId` | Edit one draft slot |
+| POST | `/admin/timetables/:id/publish` | Publish a valid draft |
+| DELETE | `/admin/timetables/:id` | Delete a draft |
+
+### Generate request
+
+```json
+{
+  "academicYear": "2026-27",
+  "effectiveFrom": "2026-12-01",
+  "seed": 42,
+  "replaceDraftId": null
+}
+```
+
+Response `201`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "timetable": {
+      "id": "...",
+      "version": 3,
+      "status": "draft",
+      "effectiveFrom": "2026-12-01"
+    },
+    "validation": {
+      "publishable": true,
+      "hardConflicts": [],
+      "softWarnings": 7,
+      "teacherLoadWarnings": 0
+    }
+  }
+}
+```
+
+If generation takes longer than the synchronous budget, return `202` with a job ID:
+
+```json
+{
+  "success": true,
+  "data": { "jobId": "gen_...", "status": "queued" }
+}
+```
+
+### Publish request
+
+```json
+{ "confirmSoftWarnings": true }
+```
+
+Errors: `TIMETABLE_NOT_PUBLISHABLE`, `ALREADY_PUBLISHED`, `NO_TEACHING_ASSIGNMENTS`, `PUBLISH_CONFLICT`.
+
+### Read timetable
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/timetable?weekStart=&sectionId=&teacherId=` | Role-scoped timetable |
+| GET | `/timetable/today` | Today's periods for current user |
+| GET | `/timetable/section/:sectionId?weekStart=` | Section week view |
+| GET | `/teacher/timetable?weekStart=` | Own timetable |
+| GET | `/teacher/timetable/today` | Own day view |
+
+Admin can query any section/teacher. Teacher can query own timetable and sections they teach.
+
+---
+
+## 9. Attendance
+
+### Teacher self-service
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/teacher/attendance/check-in` | Start duty; idempotent per date |
+| POST | `/teacher/attendance/check-out` | End duty; calculates duty minutes |
+| GET | `/teacher/attendance/today` | Today's status and timer |
+| GET | `/teacher/attendance?from=&to=&page=` | Own attendance history |
+| GET | `/teacher/attendance/summary?month=2026-11` | Own monthly summary |
+
+Check-in response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "dateKey": "2026-11-29",
+    "status": "present",
+    "checkInAt": "2026-11-29T02:32:00.000Z",
+    "requiredDutyMinutes": 360,
+    "source": "self"
+  }
+}
+```
+
+Errors: `ALREADY_CHECKED_IN`, `NOT_CHECKED_IN`, `OUTSIDE_SCHOOL_HOURS`, `ON_LEAVE`, `ACCOUNT_SUSPENDED`.
+
+### Admin
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/admin/attendance?dateKey=&status=&search=&page=` | Daily board |
+| GET | `/admin/attendance/summary?dateKey=` | Counts by status |
+| PUT | `/admin/attendance/:teacherId` | Create/override attendance |
+| POST | `/admin/attendance/bulk` | Bulk mark a date |
+| POST | `/admin/attendance/:teacherId/recalculate-duty` | Recompute from timestamps |
+| GET | `/admin/attendance/export?from=&to=&format=csv` | CSV export |
+
+Override request:
+
+```json
+{
+  "dateKey": "2026-11-29",
+  "status": "absent",
+  "note": "No information received.",
+  "autoCover": true
+}
+```
+
+If `autoCover` is true, the substitution engine runs for remaining periods. Response includes `substitutionsCreated` and `uncoveredSlots`.
+
+### Bulk request
+
+```json
+{
+  "dateKey": "2026-11-29",
+  "entries": [
+    { "teacherId": "...", "status": "present" },
+    { "teacherId": "...", "status": "absent", "note": "Sick leave" }
+  ],
+  "autoCover": true
+}
+```
+
+---
+
+## 10. Leave
+
+### Teacher
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/teacher/leaves` | Submit leave request |
+| GET | `/teacher/leaves?status=&page=` | Own requests |
+| PATCH | `/teacher/leaves/:id/cancel` | Cancel a pending request |
+
+```json
+{
+  "fromDateKey": "2026-12-02",
+  "toDateKey": "2026-12-03",
+  "type": "sick",
+  "reason": "Viral fever"
+}
+```
+
+### Admin
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/admin/leaves?status=&teacherId=&from=&to=` | Review queue |
+| PATCH | `/admin/leaves/:id` | Approve/reject |
+
+```json
+{ "status": "approved", "reviewNote": "Approved. Get well soon." }
+```
+
+Approval creates attendance `leave` records and runs cover generation for affected dates. Response includes a coverage summary.
+
+Errors: `LEAVE_OVERLAP`, `INVALID_DATE_RANGE`, `LEAVE_ALREADY_REVIEWED`, `CANNOT_APPROVE_PAST_DATE`.
+
+---
+
+## 11. Substitutions
+
+### Admin
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/admin/substitutions?dateKey=&status=&teacherId=&sectionId=` | List cover |
+| GET | `/admin/substitutions/summary?dateKey=` | Covered / uncovered / pending counts |
+| POST | `/admin/substitutions/generate` | Recalculate cover for a date |
+| PATCH | `/admin/substitutions/:id` | Reassign, cancel, mark self-study, allow overload |
+| GET | `/admin/substitutions/export?dateKey=&format=csv` | Export |
+
+Generate request:
+
+```json
+{ "dateKey": "2026-11-29", "teacherId": null, "force": false }
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "dateKey": "2026-11-29",
+    "created": 6,
+    "reassigned": 1,
+    "uncovered": 0,
+    "substitutions": [
+      {
+        "id": "...",
+        "periodNo": 3,
+        "section": "6-B",
+        "subject": "Science",
+        "substitute": { "id": "...", "name": "R. Verma" },
+        "score": 0.83,
+        "reason": "same_subject + highest_free_periods"
+      }
+    ]
+  }
+}
+```
+
+Reassign request:
+
+```json
+{
+  "substituteTeacherId": "...",
+  "allowOverload": true,
+  "notes": "Only available Physics teacher."
+}
+```
+
+### Teacher
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/teacher/substitutions?from=&to=&status=` | Own cover assignments |
+| POST | `/teacher/substitutions/:id/accept` | Acknowledge |
+| POST | `/teacher/substitutions/:id/decline` | Decline with reason |
+| POST | `/teacher/substitutions/:id/complete` | Mark class completed |
+
+Errors: `SUBSTITUTION_NOT_FOUND`, `NOT_ASSIGNED_TO_YOU`, `ALREADY_ACCEPTED`, `SUBSTITUTION_CANCELLED`, `TEACHER_UNAVAILABLE`.
+
+---
+
+## 12. Dashboards
+
+### `GET /admin/dashboard?dateKey=`
+
+```json
+{
+  "success": true,
+  "data": {
+    "dateKey": "2026-11-29",
+    "attendance": {
+      "totalTeachers": 60,
+      "present": 52,
+      "absent": 3,
+      "onLeave": 2,
+      "late": 2,
+      "notMarked": 1
+    },
+    "coverage": {
+      "classesToday": 384,
+      "covered": 381,
+      "uncovered": 3,
+      "pendingAcceptance": 5
+    },
+    "pendingApprovals": 4,
+    "pendingLeaves": 2,
+    "shortDutyToday": 1,
+    "weeklyFairness": {
+      "averagePeriods": 36.2,
+      "maxPeriods": 40,
+      "minPeriods": 32,
+      "overloadedTeachers": 0
+    },
+    "activity": []
+  }
+}
+```
+
+### `GET /teacher/dashboard`
+
+```json
+{
+  "success": true,
+  "data": {
+    "dateKey": "2026-11-29",
+    "attendance": { "status": "present", "checkInAt": "...", "dutyMinutes": 95, "requiredDutyMinutes": 360 },
+    "nextClass": { "periodNo": 3, "section": "6-B", "subject": "Science", "room": "204" },
+    "todayPeriods": 6,
+    "substitutionsToday": 1,
+    "weeklyLoad": { "assignedPeriods": 36, "substitutionPeriods": 2, "freePeriods": 10 },
+    "pendingSubstitutionAcceptance": 1,
+    "notificationsUnread": 2
+  }
+}
+```
+
+---
+
+## 13. Reports
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/admin/reports/attendance?from=&to=&teacherId=` | Attendance trend + summary |
+| GET | `/admin/reports/workload?weekStart=` | Per-teacher assigned/effective/free periods |
+| GET | `/admin/reports/substitutions?from=&to=` | Cover counts, fairness distribution |
+| GET | `/admin/reports/coverage?academicYear=` | Section-subject coverage |
+| GET | `/admin/reports/duty?from=&to=` | 6-hour duty compliance |
+| GET | `/admin/reports/fairness?weekStart=` | Fairness score + explanation |
+| GET | `/teacher/workload?weekStart=` | Own weekly load |
+| GET | `/teacher/reports/attendance?month=` | Own attendance summary |
+
+CSV export: add `&format=csv`; response is `text/csv` with a download filename.
+
+---
+
+## 14. Notifications
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/notifications?unreadOnly=true&page=1` | Current user's notifications |
+| GET | `/notifications/unread-count` | Badge count |
+| PATCH | `/notifications/:id/read` | Mark one read |
+| POST | `/notifications/read-all` | Mark all read |
+
+---
+
+## 15. Settings and holidays
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/admin/settings` | School/period/fairness settings |
+| PATCH | `/admin/settings` | Update settings (audited) |
+| GET | `/holidays?year=2026` | Holiday list (auth) |
+| POST | `/admin/holidays` | Create holiday |
+| PATCH | `/admin/holidays/:id` | Update holiday |
+| DELETE | `/admin/holidays/:id` | Remove holiday |
+
+Settings updates that affect periods or working days require a new timetable draft; the API returns `TIMETABLE_REGEN_REQUIRED` if a published timetable is active.
+
+---
+
+## 16. Audit and health
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/admin/audit-logs?action=&entityType=&from=&to=` | Audit trail |
+| GET | `/health` | Liveness |
+| GET | `/ready` | Readiness + DB ping |
+
+---
+
+## 17. Socket.IO events
+
+Connection:
+
+```ts
+const socket = io("/", {
+  auth: { token: accessToken },
+  transports: ["websocket", "polling"]
+});
+```
+
+Rooms:
+
+- `user:{userId}` — personal notifications.
+- `role:admin` — admin live feed.
+
+| Event | Payload | Room |
+| --- | --- | --- |
+| `teacher:registered` | `{ teacherId, name, createdAt }` | `role:admin` |
+| `attendance:marked` | `{ teacherId, dateKey, status, updatedBy }` | `role:admin` + `user:{teacherId}` |
+| `substitution:assigned` | `{ substitutionId, dateKey, periodNo, section, subject }` | `user:{substituteId}` + `role:admin` |
+| `substitution:accepted` | `{ substitutionId, teacherId }` | `role:admin` |
+| `substitution:uncovered` | `{ dateKey, slotId, section, periodNo }` | `role:admin` |
+| `timetable:generation-progress` | `{ jobId, progress, stage }` | `role:admin` |
+| `timetable:generation-complete` | `{ jobId, timetableId, publishable }` | `role:admin` |
+| `timetable:published` | `{ timetableId, version, effectiveFrom }` | all authenticated |
+| `leave:decided` | `{ leaveId, status }` | `user:{teacherId}` |
+| `notification:new` | `{ notificationId, type, title }` | `user:{userId}` |
+| `server:error` | `{ code, message }` | sender only |
+
+Realtime payloads are minimal. Clients invalidate TanStack Query keys and refetch authoritative data.
+
+---
+
+## 18. Rate limits
+
+| Endpoint group | Limit |
+| --- | --- |
+| Login / refresh | 10/min/IP + account lockout after repeated failures |
+| Registration | 5/hour/IP |
+| General authenticated API | 300/min/user |
+| Timetable generation | 5/hour/admin |
+| Cover generation | 30/min/admin |
+| Exports | 10/min/user |
+
+Return `429` with `Retry-After`.
+
+---
+
+## 19. Stable error codes
+
+```text
+VALIDATION_ERROR
+UNAUTHENTICATED
+TOKEN_EXPIRED
+FORBIDDEN
+NOT_FOUND
+EMAIL_TAKEN
+PHONE_TAKEN
+WEAK_PASSWORD
+INVALID_CREDENTIALS
+ACCOUNT_PENDING
+ACCOUNT_REJECTED
+ACCOUNT_SUSPENDED
+ACCOUNT_LOCKED
+RATE_LIMITED
+ALREADY_CHECKED_IN
+NOT_CHECKED_IN
+OUTSIDE_SCHOOL_HOURS
+ON_LEAVE
+ATTENDANCE_ALREADY_MARKED
+LEAVE_OVERLAP
+INVALID_DATE_RANGE
+LEAVE_ALREADY_REVIEWED
+NO_TEACHING_ASSIGNMENTS
+COVERAGE_GAP
+TEACHER_OVER_CAP
+TEACHER_DOUBLE_BOOKED
+TIMETABLE_NOT_PUBLISHABLE
+ALREADY_PUBLISHED
+PUBLISH_CONFLICT
+SUBSTITUTION_NOT_FOUND
+NOT_ASSIGNED_TO_YOU
+ALREADY_ACCEPTED
+SUBSTITUTION_CANCELLED
+TEACHER_UNAVAILABLE
+TIMETABLE_REGEN_REQUIRED
+INTERNAL_ERROR
+```
+
+---
+
+## 20. Contract deliverables (implementation phase)
+
+- `postman/classpulse.openapi.yaml` — OpenAPI 3.1 source of truth.
+- `postman/ClassPulse.postman_collection.json` — runnable auth, admin, and teacher flows.
+- `postman/ClassPulse.local.postman_environment.json` — local base URL + test accounts (no real secrets).
+- `postman/ClassPulse.staging.postman_environment.json` — staging variables using Postman secrets.
+- Contract tests for every endpoint in the collection.
+- This API map updated whenever behavior changes.
