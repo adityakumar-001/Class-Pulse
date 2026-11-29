@@ -273,7 +273,7 @@ sequenceDiagram
 - Login verifies password and creates a **refresh session** record.
 - Access token: JWT, 15 minutes, sent as `Authorization: Bearer ...`, held in memory.
 - Refresh token: opaque/rotating, httpOnly + Secure + SameSite cookie, 7 days, hashed in `AuthSession`.
-- On reload, the client calls `POST /auth/refresh`; on logout, the session is revoked.
+- On reload, the client checks a non-sensitive `cp_session` hint cookie before calling `POST /auth/refresh`, so first-time visitors skip the request; on logout, both cookies and the session are revoked.
 - Socket.IO handshake uses the access token.
 - CSRF risk is low because state-changing requests use the Bearer token, not the refresh cookie. The refresh endpoint is same-origin and validates the session.
 

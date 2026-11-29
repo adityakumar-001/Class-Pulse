@@ -1,0 +1,34 @@
+{
+  "name": "classpulse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ClassPulse — school management system for teacher attendance, subject allocation, timetables, and fair substitutions.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "predev": "npm run build -w @classpulse/shared",
+    "dev": "concurrently -n shared,server,client -c yellow,cyan,magenta \"npm run dev -w @classpulse/shared\" \"npm run dev -w @classpulse/server\" \"npm run dev -w @classpulse/client\"",
+    "dev:server": "npm run dev -w @classpulse/server",
+    "dev:client": "npm run dev -w @classpulse/client",
+    "build": "npm run build -w @classpulse/shared && npm run build -w @classpulse/server && npm run build -w @classpulse/client",
+    "start": "npm run start -w @classpulse/server",
+    "seed": "npm run seed -w @classpulse/server",
+    "typecheck": "npm run typecheck -w @classpulse/shared && npm run typecheck -w @classpulse/server && npm run typecheck -w @classpulse/client",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "prettier": "^3.6.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

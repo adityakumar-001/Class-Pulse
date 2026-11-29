@@ -2,8 +2,7 @@
 
 A school management system for **teacher attendance, subject allocation, timetable generation, substitutions, and workload fairness**.
 
-> **Current status:** Blueprint complete and key decisions confirmed. Implementation has not started yet.
-> The documents below are the source of truth for the build. Read them before adding code.
+> **Current status:** Phase 1 is complete — secure authentication, role-based shells, the design system, and a tested API contract. Phase 2 (master data, approvals, and the 60-teacher seed) is next.
 
 ---
 
@@ -14,7 +13,47 @@ One common server, two focused panels:
 - **Admin panel** — approve teachers, assign subjects, mark daily attendance, publish timetables, handle absences/leaves, and monitor fair workload.
 - **Teacher panel** — account onboarding, daily duty/attendance, timetable, substitutions, leave requests, and personal workload.
 
-Built with **React + TypeScript**, **Node.js + Express + TypeScript**, **MongoDB + Mongoose**, and **Socket.IO** for live updates.
+Built with **React 19 + Vite + TypeScript + Tailwind CSS v4** on the client and **Express 5 + Mongoose 9** on the server, with a shared TypeScript/Zod package. Socket.IO for live updates arrives with the attendance module in Phase 3.
+
+---
+
+## Run locally
+
+**Prerequisites:** Node.js 22+, npm 10+, and MongoDB 7+ running on `127.0.0.1:27017`.
+
+```bash
+npm install
+cp .env.example .env          # then replace JWT_ACCESS_SECRET
+npm run seed                  # idempotent admin seed
+npm run dev                   # shared watcher + API :4000 + client :5173
+```
+
+Open **http://localhost:5173**.
+
+**Demo admin:** `admin@classpulse.school` / `Admin@12345` — change the password after the first sign-in.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Shared package watcher, API on `:4000`, client on `:5173` |
+| `npm run typecheck` | Type-check shared, server, and client |
+| `npm run build` | Production build for all three workspaces |
+| `npm run seed` | Create/refresh the seeded admin (idempotent) |
+| `npm run format` | Format the repository with Prettier |
+
+### API contract
+
+| Artifact | Path |
+| --- | --- |
+| OpenAPI 3.1 spec | [`postman/classpulse.openapi.yaml`](postman/classpulse.openapi.yaml) |
+| Runnable collection | [`postman/ClassPulse.postman_collection.json`](postman/ClassPulse.postman_collection.json) |
+| Local environment | [`postman/ClassPulse.local.postman_environment.json`](postman/ClassPulse.local.postman_environment.json) |
+
+```bash
+postman collection run postman/ClassPulse.postman_collection.json \
+  -e postman/ClassPulse.local.postman_environment.json
+```
+
+The run covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, and revoked-session rejection (10 requests, 10 assertions).
 
 ---
 
@@ -50,20 +89,42 @@ Built with **React + TypeScript**, **Node.js + Express + TypeScript**, **MongoDB
 
 ---
 
-## Planned repository layout
+## Repository layout
 
 ```text
 ClassPulse/
-├── client/                 # React + Vite + TypeScript
+├── client/                 # React + Vite + TypeScript + Tailwind
 ├── server/                 # Express + TypeScript + Mongoose
 ├── packages/
-│   └── shared/             # Shared types, constants, Zod schemas
+│   └── shared/             # Shared constants, types, Zod schemas
 ├── docs/                   # Source-of-truth project documentation
-├── postman/                # Local API contract, collection, environments
+├── postman/                # OpenAPI contract, collection, local environment
 ├── .env.example
 ├── package.json            # npm workspaces
 └── README.md
 ```
+
+---
+
+## What Phase 1 includes
+
+**Backend**
+
+- npm workspaces, strict TypeScript, Prettier, validated environment.
+- Express app with request IDs, structured logging, error envelope, Zod validation, RBAC, and rate limits.
+- `User`, `TeacherProfile`, and `AuthSession` models.
+- Teacher registration → pending approval; admin/active-teacher login.
+- 15-minute access JWT + opaque rotating refresh cookie (7 days, SHA-256 hashed at rest).
+- Refresh rotation, logout revocation, `/me`, and change-password (revokes other devices).
+- Idempotent admin seed, health and readiness probes.
+
+**Frontend**
+
+- Design tokens, motion primitives, and reusable UI components.
+- Animated landing page, login, registration, and pending-approval screens.
+- Admin and teacher shells with role-aware navigation.
+- Route guards, 403/404 pages, theme toggle, reduced-motion support.
+- In-memory access token, refresh-cookie session restore, and automatic retry after a 401.
 
 ---
 
@@ -72,12 +133,13 @@ ClassPulse/
 | Phase | Status |
 | --- | --- |
 | 0. Blueprint and project mapping | ✅ Complete |
-| 1. Foundation, auth, design system | ⏳ Next |
-| 2. Teacher onboarding, master data, subject assignment | ⏳ Planned |
+| 1. Foundation, auth, design system | ✅ Complete |
+| 2. Teacher onboarding, master data, subject assignment | ⏳ Next |
 | 3. Attendance and dashboards | ⏳ Planned |
-| 4. Timetable generation and publishing | ⏳ Planned |
-| 5. Substitution and fairness engine | ⏳ Planned |
-| 6. Reports, notifications, polish, testing | ⏳ Planned |
-| 7. Deployment | ⏳ Planned |
+| 4. Subject assignments and coverage | ⏳ Planned |
+| 5. Timetable generation and publishing | ⏳ Planned |
+| 6. Leave, substitutions, fairness | ⏳ Planned |
+| 7. Reports, settings, audit, polish | ⏳ Planned |
+| 8. Hardening and deployment | ⏳ Planned |
 
-**Next step:** start Phase 1 — foundation, authentication, seed data, and design system. See [07 — Build plan](docs/07-build-plan.md#7-immediate-next-actions).
+**Next step:** Phase 2 — seed 60 teachers and 48 sections, build the approvals queue, and add teacher management. See [07 — Build plan](docs/07-build-plan.md#phase-2--master-data-approvals-teacher-management).

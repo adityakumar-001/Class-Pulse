@@ -1,0 +1,628 @@
+openapi: 3.1.0
+info:
+  title: ClassPulse API
+  version: 0.1.0
+  summary: Foundation API for teacher attendance, timetables, and fair substitutions.
+  description: |
+    Phase 1 of the ClassPulse API covers health checks and the complete authentication
+    lifecycle:
+
+    - teacher self-registration with admin approval (`pending` status);
+    - admin / active-teacher login with a short-lived access JWT;
+    - opaque rotating refresh token stored in an httpOnly cookie;
+    - protected current-user endpoint and password change.
+
+    **Auth model**
+
+    - `Authorization: Bearer <accessToken>` for API requests.
+    - `cp_refresh` httpOnly cookie for `POST /auth/refresh` and `POST /auth/logout`.
+    - Access tokens last 15 minutes by default. Refresh sessions last 7 days and rotate on
+      every refresh; a replayed token is rejected.
+
+    All success responses use `{ "success": true, "data": ... }`.
+    All failures use `{ "success": false, "error": { "code", "message" }, "requestId" }`.
+  contact:
+    name: ClassPulse
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local development
+  - url: https://classpulse.example.com/api/v1
+    description: Production placeholder
+tags:
+  - name: Health
+    description: Liveness and readiness probes.
+  - name: Auth
+    description: Registration, login, session rotation, and account security.
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: healthCheck
+      summary: Liveness probe
+      security: []
+      responses:
+        "200":
+          description: The API process is running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+              example:
+                success: true
+                data:
+                  status: ok
+                  service: classpulse-api
+                  environment: development
+                  uptimeSeconds: 24
+                  timestamp: "2026-11-29T13:09:46.075Z"
+  /health/ready:
+    get:
+      tags: [Health]
+      operationId: readinessCheck
+      summary: Readiness probe
+      description: Reports whether MongoDB is connected.
+      security: []
+      responses:
+        "200":
+          description: The API is ready to serve traffic.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+              example:
+                success: true
+                data:
+                  status: ready
+                  database: connected
+        "503":
+          description: MongoDB is not connected.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotReadyResponse"
+              example:
+                success: false
+                data:
+                  status: not_ready
+                  database: disconnected
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: registerTeacher
+      summary: Register a teacher account
+      description: |
+        Creates a teacher account in `pending` status and a matching teacher profile.
+        The account cannot sign in until an admin approves it. Registration is rate limited.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Registration received; the account is pending approval.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterResponse"
+              example:
+                success: true
+                data:
+                  user:
+                    id: 6b0c241a4bdf2e0f86aa6210
+                    fullName: Test Teacher
+                    email: test.teacher@classpulse.school
+                    phone: "9876543210"
+                    role: teacher
+                    status: pending
+                    avatarUrl: null
+                    createdAt: "2026-11-29T13:09:46.641Z"
+                  message: Registration received. A school admin must approve your account before you can sign in.
+        "409":
+          description: An account with this email already exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                error:
+                  code: EMAIL_IN_USE
+                  message: An account with this email already exists.
+                requestId: dd41baf3-a53d-4a58-a186-10b2e2510b59
+        "422":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Too many registration attempts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                error:
+                  code: RATE_LIMITED
+                  message: Too many attempts. Please wait a few minutes and try again.
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Sign in as an active admin or teacher
+      description: |
+        On success, returns an access token and sets the `cp_refresh` cookie.
+        Pending, rejected, and suspended accounts are blocked with a stable error code.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              description: >-
+                Sets the HttpOnly `cp_refresh` cookie (path `/api/v1/auth`, SameSite=Lax) and
+                the non-sensitive `cp_session` hint cookie (path `/`, readable by the client).
+              schema:
+                type: string
+                example: cp_refresh=opaque-token; Path=/api/v1/auth; HttpOnly; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Email or password is incorrect.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                error:
+                  code: INVALID_CREDENTIALS
+                  message: Email or password is incorrect.
+        "403":
+          description: Account is not active.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                pending:
+                  value:
+                    success: false
+                    error:
+                      code: ACCOUNT_PENDING
+                      message: Your registration is awaiting admin approval. You will be able to sign in once approved.
+                rejected:
+                  value:
+                    success: false
+                    error:
+                      code: ACCOUNT_REJECTED
+                      message: Your registration was not approved. Please contact the school admin.
+                suspended:
+                  value:
+                    success: false
+                    error:
+                      code: ACCOUNT_SUSPENDED
+                      message: Your account is suspended. Please contact the school admin.
+        "429":
+          description: Too many login attempts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshSession
+      summary: Rotate the refresh session and issue a new access token
+      description: |
+        Requires the `cp_refresh` cookie. The presented token is revoked atomically and a
+        new token is issued, so concurrent refreshes cannot both succeed. The new cookie is
+        set on the response.
+      security:
+        - refreshCookie: []
+      responses:
+        "200":
+          description: Session rotated.
+          headers:
+            Set-Cookie:
+              description: Rotated `cp_refresh` cookie and refreshed `cp_session` hint.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Missing, expired, or already revoked session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                error:
+                  code: SESSION_EXPIRED
+                  message: Your session has expired. Please sign in again.
+        "403":
+          description: The account is no longer active.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Revoke the refresh session and clear the cookie
+      security:
+        - refreshCookie: []
+      responses:
+        "200":
+          description: Signed out. The refresh token is revoked and both session cookies are cleared.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                success: true
+                data:
+                  message: You have been signed out.
+  /auth/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      summary: Read the signed-in user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The current active user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          description: Missing, expired, or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Account is no longer active.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /auth/change-password:
+    post:
+      tags: [Auth]
+      operationId: changePassword
+      summary: Change the signed-in user's password
+      description: |
+        Verifies the current password, enforces the password policy, and revokes every other
+        refresh session while keeping the current device signed in.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "200":
+          description: Password updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                success: true
+                data:
+                  message: Password updated. Other devices have been signed out.
+        "400":
+          description: Current password is wrong or the new password is unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                wrongPassword:
+                  value:
+                    success: false
+                    error:
+                      code: INVALID_CURRENT_PASSWORD
+                      message: Your current password is incorrect.
+                unchanged:
+                  value:
+                    success: false
+                    error:
+                      code: PASSWORD_UNCHANGED
+                      message: Choose a password that is different from your current password.
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived access token returned by login or refresh.
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: cp_refresh
+      description: Opaque rotating refresh token stored in an httpOnly cookie.
+  schemas:
+    HealthResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [status, service, environment, uptimeSeconds, timestamp]
+          properties:
+            status:
+              type: string
+              const: ok
+            service:
+              type: string
+              example: classpulse-api
+            environment:
+              type: string
+              enum: [development, test, production]
+            uptimeSeconds:
+              type: integer
+              minimum: 0
+            timestamp:
+              type: string
+              format: date-time
+    ReadyResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [status, database]
+          properties:
+            status:
+              type: string
+              const: ready
+            database:
+              type: string
+              const: connected
+    NotReadyResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: false
+        data:
+          type: object
+          required: [status, database]
+          properties:
+            status:
+              type: string
+              const: not_ready
+            database:
+              type: string
+              const: disconnected
+    AuthUser:
+      type: object
+      required: [id, fullName, email, phone, role, status, avatarUrl, createdAt]
+      properties:
+        id:
+          type: string
+          example: 6b0c24044bdf2e0f86aa620f
+        fullName:
+          type: string
+          example: School Admin
+        email:
+          type: string
+          format: email
+          example: admin@classpulse.school
+        phone:
+          type: string
+          example: "9999999999"
+        role:
+          type: string
+          enum: [admin, teacher]
+        status:
+          type: string
+          enum: [pending, active, rejected, suspended]
+        avatarUrl:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+    AuthResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [user, accessToken]
+          properties:
+            user:
+              $ref: "#/components/schemas/AuthUser"
+            accessToken:
+              type: string
+              description: Short-lived JWT for the Authorization header.
+    MeResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [user]
+          properties:
+            user:
+              $ref: "#/components/schemas/AuthUser"
+    RegisterResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [user, message]
+          properties:
+            user:
+              $ref: "#/components/schemas/AuthUser"
+            message:
+              type: string
+    MessageResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [message]
+          properties:
+            message:
+              type: string
+    RegisterRequest:
+      type: object
+      required: [fullName, email, phone, password, confirmPassword]
+      additionalProperties: false
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 80
+          example: Ananya Sharma
+        email:
+          type: string
+          format: email
+          example: ananya.sharma@school.edu
+        phone:
+          type: string
+          pattern: "^[6-9][0-9]{9}$"
+          example: "9876543210"
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          description: At least one uppercase, one lowercase, and one number.
+          format: password
+        confirmPassword:
+          type: string
+          format: password
+        qualification:
+          type: string
+          maxLength: 120
+          example: M.Sc. B.Ed.
+    LoginRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword, confirmNewPassword]
+      additionalProperties: false
+      properties:
+        currentPassword:
+          type: string
+          format: password
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+        confirmNewPassword:
+          type: string
+          format: password
+    ErrorDetail:
+      type: object
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [success, error]
+      properties:
+        success:
+          type: boolean
+          const: false
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - EMAIL_IN_USE
+                - INVALID_CREDENTIALS
+                - ACCOUNT_PENDING
+                - ACCOUNT_REJECTED
+                - ACCOUNT_SUSPENDED
+                - ACCOUNT_INACTIVE
+                - ACCOUNT_NOT_FOUND
+                - MISSING_TOKEN
+                - INVALID_TOKEN
+                - TOKEN_EXPIRED
+                - SESSION_EXPIRED
+                - INVALID_CURRENT_PASSWORD
+                - PASSWORD_UNCHANGED
+                - RATE_LIMITED
+                - ROUTE_NOT_FOUND
+                - INTERNAL_ERROR
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                $ref: "#/components/schemas/ErrorDetail"
+        requestId:
+          type: string
+          description: Correlation id, also returned in the `x-request-id` header.

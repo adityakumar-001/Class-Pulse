@@ -35,7 +35,7 @@
 
 ---
 
-### Phase 1 — Foundation, auth, design system
+### Phase 1 — Foundation, auth, design system ✅
 
 **Backend**
 
@@ -47,7 +47,7 @@
 - Auth: teacher registration, login, refresh rotation, logout, me, change password.
 - RBAC middleware and rate limiting.
 - Seed admin account.
-- API tests for auth and registration.
+- OpenAPI contract + runnable Postman collection covering health, registration, approval gating, login, refresh rotation, and logout.
 
 **Frontend**
 

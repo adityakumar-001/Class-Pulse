@@ -1,0 +1,82 @@
+import {
+  BarChart3,
+  BookOpenCheck,
+  CalendarCheck,
+  CalendarRange,
+  ClipboardList,
+  LayoutDashboard,
+  Settings,
+  Shuffle,
+  UserCheck,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+export interface NavItem {
+  label: string;
+  to: string;
+  icon: LucideIcon;
+  end?: boolean;
+  soon?: string;
+}
+
+export interface NavSection {
+  label: string;
+  items: NavItem[];
+}
+
+export const adminNav: NavSection[] = [
+  {
+    label: "Overview",
+    items: [{ label: "Dashboard", to: "/admin", icon: LayoutDashboard, end: true }],
+  },
+  {
+    label: "People",
+    items: [
+      { label: "Approvals", to: "/admin/approvals", icon: UserCheck, soon: "P2" },
+      { label: "Teachers", to: "/admin/teachers", icon: Users, soon: "P2" },
+    ],
+  },
+  {
+    label: "Academics",
+    items: [
+      { label: "Assignments", to: "/admin/assignments", icon: BookOpenCheck, soon: "P4" },
+      { label: "Timetable", to: "/admin/timetable", icon: CalendarRange, soon: "P5" },
+      { label: "Substitutions", to: "/admin/substitutions", icon: Shuffle, soon: "P6" },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [
+      { label: "Attendance", to: "/admin/attendance", icon: CalendarCheck, soon: "P3" },
+      { label: "Reports", to: "/admin/reports", icon: BarChart3, soon: "P7" },
+    ],
+  },
+  {
+    label: "System",
+    items: [{ label: "Settings", to: "/admin/settings", icon: Settings, soon: "P7" }],
+  },
+];
+
+export const teacherNav: NavSection[] = [
+  {
+    label: "Workspace",
+    items: [{ label: "Dashboard", to: "/teacher", icon: LayoutDashboard, end: true }],
+  },
+  {
+    label: "My work",
+    items: [
+      { label: "My timetable", to: "/teacher/timetable", icon: CalendarRange, soon: "P5" },
+      { label: "My attendance", to: "/teacher/attendance", icon: CalendarCheck, soon: "P3" },
+      { label: "Substitutions", to: "/teacher/substitutions", icon: Shuffle, soon: "P6" },
+    ],
+  },
+  {
+    label: "Personal",
+    items: [
+      { label: "Leave requests", to: "/teacher/leave", icon: ClipboardList, soon: "P6" },
+      { label: "My profile", to: "/teacher/profile", icon: UserRound, soon: "P2" },
+    ],
+  },
+];

@@ -1,0 +1,124 @@
+export const ROLES = ["admin", "teacher"] as const;
+export type Role = (typeof ROLES)[number];
+
+export const USER_STATUSES = ["pending", "active", "rejected", "suspended"] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
+
+export const STAGES = ["pre_primary", "primary", "middle", "secondary"] as const;
+export type Stage = (typeof STAGES)[number];
+
+export interface SubjectDefinition {
+  key: string;
+  name: string;
+  shortName: string;
+  color: string;
+}
+
+/** The five subjects the admin allocates as core teaching load. */
+export const MAIN_SUBJECTS: readonly SubjectDefinition[] = [
+  { key: "math", name: "Mathematics", shortName: "Math", color: "#6366f1" },
+  { key: "science", name: "Science", shortName: "Science", color: "#0ea5e9" },
+  { key: "english", name: "English", shortName: "English", color: "#8b5cf6" },
+  { key: "hindi", name: "Hindi", shortName: "Hindi", color: "#f59e0b" },
+  { key: "social_science", name: "Social Science", shortName: "SST", color: "#10b981" },
+] as const;
+
+/** Activity subjects, two periods per week for every section. */
+export const EXTRA_SUBJECTS: readonly SubjectDefinition[] = [
+  { key: "game", name: "Game", shortName: "Game", color: "#f97316" },
+  { key: "moral", name: "Moral Classes", shortName: "Moral", color: "#ec4899" },
+  { key: "computer", name: "Computer", shortName: "Computer", color: "#06b6d4" },
+  { key: "library", name: "Library", shortName: "Library", color: "#84cc16" },
+] as const;
+
+/** Fixed Saturday specials. */
+export const SPECIAL_SUBJECTS: readonly SubjectDefinition[] = [
+  { key: "yoga_pt", name: "Yoga / PT", shortName: "Yoga/PT", color: "#14b8a6" },
+  {
+    key: "extra_activity",
+    name: "Extra Curriculum Activity",
+    shortName: "Activity",
+    color: "#a855f7",
+  },
+] as const;
+
+export const ALL_SUBJECTS: readonly SubjectDefinition[] = [
+  ...MAIN_SUBJECTS,
+  ...EXTRA_SUBJECTS,
+  ...SPECIAL_SUBJECTS,
+];
+
+export interface ClassLevelDefinition {
+  name: string;
+  stage: Stage;
+  order: number;
+  sectionCount: number;
+}
+
+/** 13 class levels, 48 sections. */
+export const CLASS_LEVELS: readonly ClassLevelDefinition[] = [
+  { name: "Pre-Nursery", stage: "pre_primary", order: 0, sectionCount: 3 },
+  { name: "Nursery", stage: "pre_primary", order: 1, sectionCount: 3 },
+  { name: "L.K.G.", stage: "pre_primary", order: 2, sectionCount: 3 },
+  { name: "Class 1", stage: "primary", order: 3, sectionCount: 4 },
+  { name: "Class 2", stage: "primary", order: 4, sectionCount: 4 },
+  { name: "Class 3", stage: "primary", order: 5, sectionCount: 4 },
+  { name: "Class 4", stage: "middle", order: 6, sectionCount: 5 },
+  { name: "Class 5", stage: "middle", order: 7, sectionCount: 5 },
+  { name: "Class 6", stage: "middle", order: 8, sectionCount: 5 },
+  { name: "Class 7", stage: "middle", order: 9, sectionCount: 5 },
+  { name: "Class 8", stage: "secondary", order: 10, sectionCount: 3 },
+  { name: "Class 9", stage: "secondary", order: 11, sectionCount: 2 },
+  { name: "Class 10", stage: "secondary", order: 12, sectionCount: 2 },
+] as const;
+
+export const SECTION_LETTERS = ["A", "B", "C", "D", "E"] as const;
+
+export const TOTAL_SECTIONS = CLASS_LEVELS.reduce((total, level) => total + level.sectionCount, 0);
+
+export const WORKING_DAYS = [1, 2, 3, 4, 5, 6] as const;
+
+export const PERIODS = [
+  { periodNo: 1, durationMinutes: 40 },
+  { periodNo: 2, durationMinutes: 30 },
+  { periodNo: 3, durationMinutes: 30 },
+  { periodNo: 4, durationMinutes: 30 },
+  { periodNo: 5, durationMinutes: 30 },
+  { periodNo: 6, durationMinutes: 30 },
+  { periodNo: 7, durationMinutes: 30 },
+  { periodNo: 8, durationMinutes: 30 },
+] as const;
+
+export const SCHOOL_DAY = {
+  timezone: "Asia/Kolkata",
+  campusMinutes: 480,
+  activeDutyMinutes: 360,
+  officialBreakMinutes: 120,
+  periodCount: 8,
+  instructionMinutes: 250,
+  lunchAfterPeriod: 4,
+  lunchMinutes: 30,
+  defaultStart: "08:00",
+  defaultEnd: "16:00",
+  periods: PERIODS,
+  workingDays: WORKING_DAYS,
+} as const;
+
+export const SATURDAY_RULES = {
+  yogaPeriod: 1,
+  activityPeriods: [7, 8],
+  regularPeriods: [2, 3, 4, 5, 6],
+} as const;
+
+export const WEEKLY_QUOTA = {
+  mainPeriods: 37,
+  extraPeriods: 8,
+  extraPeriodsPerSubject: 2,
+  saturdaySpecials: 3,
+  totalSlots: 48,
+} as const;
+
+export const API_PREFIX = "/api/v1";
+export const REFRESH_COOKIE_NAME = "cp_refresh";
+/** Non-httpOnly hint so the client only attempts a refresh when a session may exist. */
+export const SESSION_HINT_COOKIE_NAME = "cp_session";
