@@ -447,7 +447,9 @@ One record per teacher per school date.
   status: "present" | "absent" | "late" | "half_day" | "leave" | "not_marked",
   checkInAt?: Date,
   checkOutAt?: Date,
-  dutyMinutes: number,           // computed, 0 if absent
+  campusMinutes: number,         // check-out minus check-in, 0 if absent
+  breakMinutes: number,          // official lunch/recess/prep breaks inside the window
+  dutyMinutes: number,           // active duty = campusMinutes - breakMinutes
   shortDuty: boolean,            // dutyMinutes < requiredDutyMinutes
   source: "self" | "admin" | "system" | "leave",
   markedBy?: ObjectId,
@@ -474,7 +476,9 @@ Rules:
 - `late` is still available after check-in.
 - `half_day` availability is controlled by admin (default available for periods before the half-day cutoff; configurable).
 - A status change to absent/leave triggers substitution recalculation for **remaining** periods.
-- Duty minutes are recalculated from check-in/out; admin overrides win.
+- Active duty is recalculated from check-in/out minus official breaks; admin overrides win.
+- Free periods count as active duty; official lunch/recess/prep breaks do not.
+- The 6-hour target is active duty, not total campus presence (the campus day is 8 hours).
 
 ---
 
@@ -595,7 +599,7 @@ Cached workload per teacher per week, used by fairness and reports.
   missedPeriods: number,         // slots missed due to absence/leave
   effectiveTeachingLoad: number, // assigned - missed + substitutionPeriods
   teachingMinutes: number,
-  dutyMinutes: number,
+  dutyMinutes: number,           // active duty only
   absentDays: number,
   leaveDays: number,
   freePeriods: number,           // 8*workingDays - assignedPeriods
@@ -634,7 +638,9 @@ Singleton configuration document.
   timezone: "Asia/Kolkata",
   workingDays: (1 | 2 | 3 | 4 | 5 | 6)[],
   dayStart: string,              // "08:00"
-  dayEnd: string,                // "14:00"
+  dayEnd: string,                // "16:00"
+  campusMinutesPerDay: number,   // 480 = 8 hours
+  officialBreakMinutes: number,  // 120 = lunch + recess + prep breaks
   assemblyMinutes: number,
   periods: [
     { periodNo: 1, durationMinutes: 40 },
@@ -675,7 +681,8 @@ Index:
 Validation:
 
 - Period durations sum to 250 minutes; lunch 30 minutes.
-- `dayEnd - dayStart` must be at least `requiredDutyMinutes`.
+- `dayEnd - dayStart` must equal `campusMinutesPerDay` (480 minutes = 8 hours).
+- `requiredDutyMinutes` (360) = `campusMinutesPerDay` - `officialBreakMinutes` (120).
 - Working days must include Saturday for the special schedule.
 - Weights must sum to 1.0.
 

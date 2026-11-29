@@ -2,7 +2,7 @@
 
 A school management system for **teacher attendance, subject allocation, timetable generation, substitutions, and workload fairness**.
 
-> **Current status:** Blueprint complete. Implementation has not started yet.
+> **Current status:** Blueprint complete and key decisions confirmed. Implementation has not started yet.
 > The documents below are the source of truth for the build. Read them before adding code.
 
 ---
@@ -22,7 +22,7 @@ Built with **React + TypeScript**, **Node.js + Express + TypeScript**, **MongoDB
 
 | Doc | Purpose |
 | --- | --- |
-| [00 — Project brief](docs/00-project-brief.md) | Scope, fixed school data, business rules, assumptions, open decisions |
+| [00 — Project brief](docs/00-project-brief.md) | Scope, fixed school data, business rules, assumptions, confirmed decisions |
 | [01 — Workflows](docs/01-workflows.md) | End-to-end user and system flows with diagrams |
 | [02 — Architecture & project map](docs/02-architecture.md) | Stack, folder structure, module ownership, security, deployment |
 | [03 — Data model](docs/03-data-model.md) | MongoDB collections, fields, indexes, relationships, state machines |
@@ -36,7 +36,7 @@ Built with **React + TypeScript**, **Node.js + Express + TypeScript**, **MongoDB
 ## Non-negotiable business rules
 
 1. **60 teachers**, **48 sections** from Pre-Nursery to Class 10.
-2. Every teacher is on campus for **6 duty hours per day**.
+2. The school day is **8 hours including breaks**; every teacher completes **6 hours of active duty** plus 2 hours of official breaks/prep.
 3. **8 periods per day**, Monday to Saturday.
 4. Period lengths: P1 = 40 min, P2–P4 = 30 min, lunch = 30 min, P5–P8 = 30 min.
 5. Admin assigns teachers to the **5 main subjects**: Math, Science, English, Hindi, Social Science.
@@ -46,7 +46,7 @@ Built with **React + TypeScript**, **Node.js + Express + TypeScript**, **MongoDB
 9. When a teacher is absent, affected classes are reassigned using a **weekly fairness score**, not simply the first free teacher.
 10. Teacher accounts are created by teachers but activated only after **admin approval**.
 
-> Rule 6 has a deliberate exception on Saturday for Yoga/PT. See [00 — Project brief](docs/00-project-brief.md#8-open-decisions).
+> Rule 6 has a deliberate exception on Saturday for Yoga/PT. See [00 — Project brief](docs/00-project-brief.md#8-decisions).
 
 ---
 
@@ -80,4 +80,4 @@ ClassPulse/
 | 6. Reports, notifications, polish, testing | ⏳ Planned |
 | 7. Deployment | ⏳ Planned |
 
-**Next step:** confirm the open decisions in the project brief, then start Phase 1.
+**Next step:** start Phase 1 — foundation, authentication, seed data, and design system. See [07 — Build plan](docs/07-build-plan.md#7-immediate-next-actions).

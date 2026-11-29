@@ -148,15 +148,16 @@ flowchart TD
     F --> G[Timer and today's schedule]
     D -- Yes --> G
     G --> H[Teach / view substitutions]
-    H --> I[Check out at end of duty]
-    I --> J{Duty >= 6 hours?}
+    H --> I[Check out at end of campus day]
+    I --> J{Active duty >= 6 hours?}
     J -- Yes --> K[Compliant]
     J -- No --> M[Short-duty flag for admin]
 ```
 
 ### Attendance source of truth
 
-- Teacher self check-in/out creates an event.
+- Teacher self check-in/out creates an event for the **8-hour campus day**.
+- Active duty = campus time minus official lunch/recess/prep breaks. Free periods count as active duty.
 - Admin can override the final status and duty minutes.
 - A teacher who does not check in by the cutoff appears as `not_marked`, not automatically absent, until the admin or end-of-day job resolves it.
 - Approved leave creates `leave` records automatically.
@@ -268,17 +269,17 @@ flowchart TD
 
 ```mermaid
 timeline
-    title A typical school day
+    title A typical school day (illustrative; bell times from settings)
     07:45 : Review not-marked teachers
           : Check substitute coverage
-    08:00 : Assembly / duty begins
-    08:15 : Period 1 starts
-    10:25 : Lunch duty
-    12:25 : Last period
-    13:00 : Review short-duty flags
+    08:00 : Campus day begins / assembly
+    08:20 : Period 1 starts
+    10:30 : Lunch break
+    13:00 : Last period
+    14:00 : Review active-duty progress
           : Resolve uncovered slots
-    14:00 : Duty day ends
-    16:00 : Weekly fairness snapshot
+    16:00 : Campus day ends
+          : Weekly fairness snapshot
 ```
 
 ---
@@ -287,14 +288,14 @@ timeline
 
 ```mermaid
 timeline
-    title Teacher day
-    07:50 : Check in
+    title Teacher day (illustrative; bell times from settings)
+    07:50 : Check in for 8-hour campus day
     08:00 : View today's schedule
-    08:15 : Period 1
-    10:25 : Lunch
-    12:25 : Last class
-    13:30 : Check out after prep
-    14:00 : Duty complete
+    08:20 : Period 1
+    10:30 : Lunch / official break
+    13:00 : Last class
+    15:50 : Check out
+    16:00 : 6 active-duty hours complete
 ```
 
 ---

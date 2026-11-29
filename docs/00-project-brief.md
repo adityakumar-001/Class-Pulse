@@ -12,7 +12,7 @@
 It replaces paper registers and manual substitution planning with:
 
 - teacher self-registration and admin approval;
-- daily teacher attendance and 6-hour duty tracking;
+- daily teacher attendance and 6-hour active-duty tracking;
 - main-subject allocation by the admin;
 - automatic weekly timetable generation with hard business rules;
 - absence handling with fair substitution allocation;
@@ -49,7 +49,7 @@ It replaces paper registers and manual substitution planning with:
 - Daily teacher attendance:
   - admin mark/override as present, absent, late, half-day, or leave;
   - optional teacher self check-in/out;
-  - 6-hour duty calculation and short-duty flag.
+  - 6-hour active-duty calculation and short-duty flag.
 - Subject management and main-subject assignment.
 - Section/class master data (48 sections seeded).
 - Weekly timetable generation, preview, conflict check, publish, versioning.
@@ -88,7 +88,7 @@ It replaces paper registers and manual substitution planning with:
 - Total teachers: **60** (seeded demo data in development; admin can add/remove in production).
 - Every teacher has one **main subject** from the five listed below.
 - A teacher may optionally be marked eligible for extra subjects.
-- Every teacher is expected to be on campus **6 hours per day**.
+- Every teacher is on campus for the **8-hour school day** and completes **6 hours of active duty** (2 hours are official breaks/prep).
 
 ### 3.2 Classes and sections
 
@@ -111,19 +111,20 @@ It replaces paper registers and manual substitution planning with:
 
 ### 3.3 Daily period structure
 
-| Item | Duration | Count | Total |
-| --- | ---: | ---: | ---: |
-| Period 1 | 40 min | 1 | 40 min |
-| Periods 2–4 | 30 min | 3 | 90 min |
-| Lunch break | 30 min | 1 | 30 min |
-| Periods 5–8 | 30 min | 4 | 120 min |
-| **Instruction time** | | **8 periods** | **250 min = 4h 10m** |
-| **Instruction + lunch** | | | **280 min = 4h 40m** |
-| **On-campus teacher duty** | | | **360 min = 6h** |
+| Component | Duration |
+| --- | ---: |
+| Period 1 | 40 min |
+| Periods 2–4 | 90 min |
+| Lunch + other official breaks | 120 min |
+| Periods 5–8 | 120 min |
+| Active non-teaching duty (assembly, supervision, meetings, cover) | 110 min |
+| **School campus day** | **480 min = 8h** |
+| **of which instruction** | **250 min = 4h 10m** |
+| **of which active duty** | **360 min = 6h** |
 
-The remaining **80 minutes** of the 6-hour duty day are used for assembly, transitions, preparation, corrections, meetings, and dismissal. Exact clock times are configuration, not hardcoded.
+The school is open for **8 hours including breaks**. Teachers are on campus for that window and complete **6 hours of active duty**; the other 2 hours are official lunch/recess/prep breaks. Free periods in the timetable still count as active duty because the teacher must remain available for cover. Lunch is 30 minutes of the 120-minute break allowance.
 
-**Default clock (configurable):** 08:00–14:00 school duty day; assembly 08:00–08:15; periods follow the table; lunch after Period 4; the final block is teacher preparation/dismissal.
+**Default window (configurable):** 08:00–16:00. Exact bell times live in `school_settings`; the period durations and lunch rule are fixed by the brief.
 
 ### 3.4 Subjects
 
@@ -146,7 +147,7 @@ A section has **6 days × 8 periods = 48 slots per week**.
 
 The 37 main periods are distributed as **8 + 8 + 7 + 7 + 7**, rotating which subject receives 8 periods across class levels so the school-wide totals stay balanced.
 
-> This allocation is a design decision required to make all stated rules fit a 48-slot week. Confirm it in [Open decisions](#8-open-decisions). The engine must read quotas from configuration, not hardcode 37.
+> This allocation is a design decision required to make all stated rules fit a 48-slot week. It is confirmed in [Decisions](#8-decisions). The engine must read quotas from configuration, not hardcode 37.
 
 ---
 
@@ -166,7 +167,7 @@ There is exactly one attendance record per teacher per date. The admin view show
 
 ### BR-04 — Six-hour duty
 
-Duty time is calculated from check-in to check-out. A teacher with less than 360 minutes on campus is flagged as `short_duty`. Free periods still count as duty time; teachers must remain on campus. Teaching load is balanced separately from duty compliance.
+Duty time is **active duty**: check-in to check-out minus official lunch/recess/prep breaks. The target is 360 minutes. A teacher with less than 360 active minutes is flagged as `short_duty`. Free periods still count as active duty because the teacher must remain available for cover; official breaks do not. Teaching load is balanced separately from duty compliance.
 
 ### BR-05 — Daily timetable
 
@@ -254,14 +255,14 @@ Teacher registration, attendance changes, substitution assignments, and timetabl
 
 ## 7. Assumptions
 
-These assumptions are used to make the blueprint concrete. Confirm or change them before implementation.
+These assumptions are used to make the blueprint concrete.
 
 | ID | Assumption |
 | --- | --- |
 | A1 | One school, one campus, one active academic year at a time. |
 | A2 | Teachers self-register; admin approval is required before activation. |
 | A3 | The school works Monday–Saturday. |
-| A4 | "Daily 8Hr Class" means **8 class periods per day**, not 8 clock hours; the on-campus duty day is 6 hours. |
+| A4 | The school campus day is **8 hours including breaks**; there are **8 class periods per day**; teachers complete **6 hours of active duty** plus 2 hours of official breaks/prep. |
 | A5 | 60 teachers and 48 sections are fixed for v1; the app can still add/edit records. |
 | A6 | All sections, including Pre-Nursery to L.K.G., follow the same five main-subject categories; content is adapted by stage. |
 | A7 | Each extra subject runs **2 periods per week** for every section. |
@@ -271,22 +272,23 @@ These assumptions are used to make the blueprint concrete. Confirm or change the
 | A11 | A teacher may teach more than one section of the same subject; the admin controls assignments. |
 | A12 | The timetable engine generates a draft; the admin reviews and publishes it. |
 | A13 | In-app notifications are the v1 notification channel. |
+| A14 | Official breaks are excluded from the 6-hour active duty calculation; free periods are included. |
 
 ---
 
-## 8. Open decisions
+## 8. Decisions
 
-These must be confirmed before Phase 4 (timetable engine). Phase 1 can start without them.
+Confirmed by the product owner on **29 Nov 2026**. D6–D7 remain optional setup choices.
 
-| ID | Question | Recommended default |
-| --- | --- | --- |
-| **D1** | Does "Daily 8Hr Class" mean 8 periods/day or 8 clock hours? | 8 periods/day; 6-hour on-campus duty |
-| **D2** | Who marks daily teacher attendance? | Teacher self check-in + admin override; admin is authoritative |
-| **D3** | Do the four extra subjects each run twice/week, or do extras run only on two days/week? | Each subject 2 periods/week (8 slots total) |
-| **D4** | Does Pre-Nursery/Nursery/L.K.G. use the same five main subjects? | Same categories, age-appropriate content; configurable per stage later |
-| **D5** | What happens in Saturday P2–P6? | Regular main/extra classes |
-| **D6** | Should one teacher be assigned as class teacher per section? | Optional v1.1; not required for attendance/substitution |
-| **D7** | Are the 60 teachers demo records or real staff to import? | Seed 60 demo teachers; admin can edit/replace |
+| ID | Question | Decision | Status |
+| --- | --- | --- | --- |
+| **D1** | Does "Daily 8Hr Class" mean 8 periods/day or 8 clock hours? | **8-hour campus day including breaks; 8 periods/day; 6 hours active duty + 2 hours official breaks/prep** | ✅ Confirmed |
+| **D2** | Who marks daily teacher attendance? | Teacher self check-in/out + admin override; admin is authoritative | ✅ Confirmed |
+| **D3** | Do the four extra subjects each run twice/week? | Each extra subject **2 periods/week** (8 slots total per section) | ✅ Confirmed |
+| **D4** | Does Pre-Nursery/Nursery/L.K.G. use the same five main subjects? | Same five categories, age-appropriate content | ✅ Confirmed |
+| **D5** | What happens in Saturday P2–P6? | Regular main/extra classes | ✅ Confirmed |
+| **D6** | Should one teacher be assigned as class teacher per section? | Optional v1.1; not required for attendance/substitution | ⏳ Optional |
+| **D7** | Are the 60 teachers demo records or real staff to import? | Seed 60 demo teachers; admin can edit/replace | ⏳ Optional |
 
 ---
 
@@ -301,7 +303,7 @@ The build is successful when:
 5. The timetable satisfies P1, extra-subject, lunch, and Saturday rules.
 6. Marking a teacher absent produces fair, explainable substitutions.
 7. A teacher can see today's schedule, substitutions, and weekly load.
-8. 6-hour duty compliance and short-duty cases are visible.
+8. 6-hour active-duty compliance and short-duty cases are visible.
 9. Both panels work on mobile and desktop with polished transitions.
 10. Core scheduling and fairness logic has automated tests.
 
@@ -316,7 +318,7 @@ The build is successful when:
 | **Extra subject** | Game, Moral Classes, Computer, Library. |
 | **Special** | Yoga/PT or Extra Curriculum Activity on Saturday. |
 | **Slot** | A specific day + period + section. |
-| **Duty hours** | On-campus time, target 6 hours/day. |
+| **Duty hours** | Active on-campus duty, target 6 hours/day; official breaks are excluded. |
 | **Teaching load** | Number/minutes of classes taught, used for fairness. |
 | **Substitution** | A date-specific teacher change for an uncovered slot. |
 | **Weekly stat** | Cached per-teacher weekly workload used by the fairness engine. |

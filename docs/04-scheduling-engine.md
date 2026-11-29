@@ -175,7 +175,7 @@ With 60 teachers covering 2,160 main + extra periods:
 
 That is a **weekly** average. Monday–Friday need 384 lessons/day (6.4 periods per teacher), while Saturday has only 240 regular lessons (4 periods per teacher) because three slots are specials. The scheduler balances the full week, not an artificial equal number each day.
 
-This fits the 6-hour duty day comfortably; the remaining time is free/prep duty.
+This fits inside the 6-hour active duty window; the 2-hour official break allowance is separate from the 8-hour campus day.
 
 If Saturday special supervision is assigned to teachers, add up to 144 period-slots:
 
@@ -183,7 +183,7 @@ If Saturday special supervision is assigned to teachers, add up to 144 period-sl
 (2,160 + 144) / 60 = 38.4 periods/week average
 ```
 
-The default weekly cap is 42, leaving headroom. Special supervision is optional in v1 and tracked as duty.
+The default weekly cap is 42, leaving headroom. Special supervision is optional in v1 and tracked as active duty.
 
 ### 4.4 Admin override
 
@@ -437,17 +437,30 @@ Every override is audited with before/after values.
 
 ## 7. Six-hour duty logic
 
-Duty is not the same as teaching periods.
+Duty is **active duty**, not total campus presence and not the same as teaching periods.
 
 ```text
-dutyMinutes = checkOutAt - checkInAt
-shortDuty = dutyMinutes < settings.requiredDutyMinutes (default 360)
+campusMinutes = checkOutAt - checkInAt
+breakMinutes  = official breaks overlapping the campus window
+dutyMinutes   = max(0, campusMinutes - breakMinutes)
+shortDuty     = dutyMinutes < settings.requiredDutyMinutes (default 360)
+```
+
+The campus day is **8 hours (480 minutes)**. Official breaks are **2 hours (120 minutes)**, so a full day gives **6 hours (360 minutes) of active duty**.
+
+Example:
+
+```text
+08:00 → 16:00 campus presence = 480 min
+minus lunch + recess + prep breaks = 120 min
+= 360 min active duty (compliant)
 ```
 
 Rules:
 
-- Free periods are on-campus duty; the teacher is not free to leave.
-- A teacher can have 5 teaching periods and still be compliant with 6 hours on campus.
+- Free periods are active duty; the teacher remains available for substitution/supervision.
+- Official lunch/recess/prep breaks are excluded from active duty.
+- A teacher can have 5 teaching periods and still be compliant through free/supervision/prep duty.
 - A missing check-out is resolved at `dayEnd` by the attendance-close job, then flagged.
 - Admin override of duty minutes is allowed with a note and audit entry.
 - Duty compliance is separate from substitution fairness; the fairness engine balances teaching load, not presence hours.
@@ -456,7 +469,7 @@ Weekly compliance view:
 
 ```text
 expectedDutyMinutes = workingDays * 360
-actualDutyMinutes = sum(daily dutyMinutes)
+actualDutyMinutes = sum(daily active dutyMinutes)
 complianceRate = actual / expected
 ```
 

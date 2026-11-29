@@ -331,7 +331,7 @@ Authorization is enforced server-side with `requireRole` and resource ownership 
 
 | Job | Schedule | Purpose |
 | --- | --- | --- |
-| Close attendance | 14:15 school time, daily | Mark unresolved as absent/not-marked per policy; flag short duty |
+| Close attendance | 16:15 school time, daily | Mark unresolved as absent/not-marked per policy; flag short active duty |
 | Weekly stats refresh | Nightly 22:00 + after events | Rebuild `TeacherWeeklyStat` |
 | Substitution reconciliation | Every 15 min during school hours | Detect uncovered/failed assignments and retry |
 | Timetable draft cleanup | Weekly | Archive old drafts |

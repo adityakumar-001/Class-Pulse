@@ -288,7 +288,7 @@ Mobile: stat cards 2×2, coverage card full width, activity feed below.
 - Date picker (default today) + “Today” shortcut.
 - Summary chips: Present 52, Absent 3, Leave 2, Late 2, Not marked 1.
 - Search + status filter + “Mark all present” bulk action (with confirmation).
-- Table: Teacher, Subject, Status (inline select), Check-in, Check-out, Duty, Note, Actions.
+- Table: Teacher, Subject, Status (inline select), Campus in/out, Active duty (6h target), Note, Actions.
 - Mark absent flow:
   1. Confirm status.
   2. Show affected periods count.
@@ -355,7 +355,7 @@ Tabs:
 1. **Attendance:** date range, trend area chart, status donut, teacher table, export.
 2. **Workload:** week picker, horizontal bar chart sorted by load, target band, over/under list.
 3. **Fairness:** substitution distribution, free-period distribution, explanation panel.
-4. **Duty:** 6-hour compliance, short-duty list, average duty minutes.
+4. **Duty:** 6-hour active-duty compliance, short-duty list, average active duty minutes.
 5. **Coverage:** section-subject matrix, gaps.
 
 All charts have accessible table alternatives and empty states.
@@ -365,8 +365,8 @@ All charts have accessible table alternatives and empty states.
 Sections:
 
 - School profile: name, academic year, timezone.
-- Day & periods: start/end, period durations, lunch; visual timeline preview; validation that durations sum correctly.
-- Attendance: cutoff, required duty minutes, late rules.
+- Day & periods: 8-hour campus window, period durations, lunch, official breaks; visual timeline preview; validation that durations sum correctly.
+- Attendance: cutoff, 6-hour active-duty target, 2-hour break allowance, late rules.
 - Workload: max periods/day, max/week, fairness weights (sliders sum to 100%).
 - Saturday: Yoga P1, activity P7–P8.
 - Notifications: in-app toggles.
@@ -378,8 +378,8 @@ Sections:
 - Hero duty card:
   - status (present/late/not checked in/leave),
   - big check-in/check-out button,
-  - 6-hour progress ring,
-  - check-in time and elapsed.
+  - 6-hour **active-duty** progress ring (official breaks excluded),
+  - campus-day window (8 hours), check-in time, and active-duty elapsed.
 - Next class card: period, time, section, subject, room, “View timetable”.
 - Today timeline: 8 periods with free/teaching/substitution states.
 - Weekly load card: assigned, substitutions, free; mini bar chart.
@@ -389,10 +389,10 @@ Sections:
 
 ### 5.18 Teacher attendance `/teacher/attendance`
 
-- Today card with check-in/out and duty progress.
+- Today card with check-in/out, campus-day progress, and 6-hour active-duty progress.
 - Month calendar heatmap: present, late, leave, absent, short duty.
-- History table: date, status, in/out, duty, note.
-- Clear explanation: “Free periods count as duty. Stay on campus for 6 hours.”
+- History table: date, status, campus in/out, active duty, breaks, note.
+- Clear explanation: “Campus day is 8 hours. Free periods count as active duty; lunch/recess breaks do not. Target: 6 active-duty hours.”
 
 ### 5.19 Teacher timetable `/teacher/timetable`
 

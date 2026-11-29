@@ -387,8 +387,8 @@ Admin can query any section/teacher. Teacher can query own timetable and section
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/teacher/attendance/check-in` | Start duty; idempotent per date |
-| POST | `/teacher/attendance/check-out` | End duty; calculates duty minutes |
+| POST | `/teacher/attendance/check-in` | Start the 8-hour campus day; idempotent per date |
+| POST | `/teacher/attendance/check-out` | End campus day; calculates campus + active duty minutes |
 | GET | `/teacher/attendance/today` | Today's status and timer |
 | GET | `/teacher/attendance?from=&to=&page=` | Own attendance history |
 | GET | `/teacher/attendance/summary?month=2026-11` | Own monthly summary |
@@ -402,6 +402,8 @@ Check-in response:
     "dateKey": "2026-11-29",
     "status": "present",
     "checkInAt": "2026-11-29T02:32:00.000Z",
+    "campusMinutesPerDay": 480,
+    "officialBreakMinutes": 120,
     "requiredDutyMinutes": 360,
     "source": "self"
   }
@@ -595,7 +597,14 @@ Errors: `SUBSTITUTION_NOT_FOUND`, `NOT_ASSIGNED_TO_YOU`, `ALREADY_ACCEPTED`, `SU
   "success": true,
   "data": {
     "dateKey": "2026-11-29",
-    "attendance": { "status": "present", "checkInAt": "...", "dutyMinutes": 95, "requiredDutyMinutes": 360 },
+    "attendance": {
+      "status": "present",
+      "checkInAt": "...",
+      "campusMinutes": 95,
+      "breakMinutes": 20,
+      "dutyMinutes": 75,
+      "requiredDutyMinutes": 360
+    },
     "nextClass": { "periodNo": 3, "section": "6-B", "subject": "Science", "room": "204" },
     "todayPeriods": 6,
     "substitutionsToday": 1,
@@ -616,7 +625,7 @@ Errors: `SUBSTITUTION_NOT_FOUND`, `NOT_ASSIGNED_TO_YOU`, `ALREADY_ACCEPTED`, `SU
 | GET | `/admin/reports/workload?weekStart=` | Per-teacher assigned/effective/free periods |
 | GET | `/admin/reports/substitutions?from=&to=` | Cover counts, fairness distribution |
 | GET | `/admin/reports/coverage?academicYear=` | Section-subject coverage |
-| GET | `/admin/reports/duty?from=&to=` | 6-hour duty compliance |
+| GET | `/admin/reports/duty?from=&to=` | 6-hour active-duty compliance |
 | GET | `/admin/reports/fairness?weekStart=` | Fairness score + explanation |
 | GET | `/teacher/workload?weekStart=` | Own weekly load |
 | GET | `/teacher/reports/attendance?month=` | Own attendance summary |

@@ -31,7 +31,7 @@
 - API and UI maps.
 - Build plan and traceability.
 
-**Exit criteria:** user confirms the open decisions and the plan.
+**Exit criteria:** key decisions confirmed and the plan approved. ✅ D1–D5 confirmed on 29 Nov 2026.
 
 ---
 
@@ -113,7 +113,7 @@
 
 - Admin attendance board with date picker, filters, inline status, bulk save.
 - Mark-absent confirmation (cover generation comes in Phase 6).
-- Teacher duty card with check-in/out timer and 6-hour ring.
+- Teacher duty card with 8-hour campus check-in/out, 6-hour active-duty ring, and break deduction.
 - Teacher attendance history + heatmap.
 - Dashboard stat cards and activity feed.
 - Responsive tables/cards.
@@ -122,7 +122,7 @@
 
 - One attendance record per teacher/date.
 - Admin can mark present/absent/leave/late.
-- 6-hour compliance and short-duty flag work.
+- 6-hour active-duty compliance and short-duty flag work.
 - Teacher sees own status; cannot see others.
 - Real-time update refreshes the admin board.
 
@@ -284,7 +284,7 @@
 | R-05 | 60 teachers | 00 | seed `users` | `/admin/teachers` | Teachers list | 2 | Seed assertion |
 | R-06 | 48 sections, given distribution | 00 | `class_levels`, `sections` | `/sections` | Classes | 2 | Seed assertion |
 | R-07 | 8 periods, durations, lunch | 00, 04 | `school_settings`, `timetable_slots` | `/admin/settings`, `/timetable` | Timetable grid, settings | 5 | Scheduler tests |
-| R-08 | 6 duty hours per teacher | 00, 04 | `teacher_attendance.dutyMinutes` | check-in/out, reports | Duty card, reports | 3, 7 | Duty tests |
+| R-08 | 6 active-duty hours per teacher in an 8-hour campus day | 00, 04 | `teacher_attendance.dutyMinutes`, `campusMinutes` | check-in/out, reports | Duty card, reports | 3, 7 | Duty tests |
 | R-09 | Fair substitute based on weekly vacant/load | 01, 04 | `substitutions`, `teacher_weekly_stats` | `/admin/substitutions/*` | Cover board, candidate scores | 6 | Fairness tests |
 | R-10 | Main subjects start the day | 00, 04 | `curriculum_rules`, slots | validation | Timetable conflict panel | 5 | P1 rule tests |
 | R-11 | 4 extras twice/week, Pre-10 | 00, 04 | `curriculum_rules`, slots | validation | Timetable grid | 5 | Extra quota tests |
@@ -323,9 +323,8 @@ These are planning estimates, not commitments. The timetable engine and substitu
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| “8Hr class” means 8 clock hours, not 8 periods | Timetable/day model changes | Confirm D1 before Phase 5; settings make durations configurable |
-| Extra subjects mean “only on 2 days”, not twice each | Quota math changes | Confirm D3; quotas come from config |
-| Pre-primary curriculum differs | Same five subjects may be unrealistic | Confirm D4; stage-specific curriculum rules supported |
+| Teachers confuse the 8-hour campus day with the 6-hour active-duty target | Attendance disputes | Show both clearly in UI; separate `campusMinutes` and `dutyMinutes`; explain breaks |
+| Extra-subject quota or pre-primary curriculum changes after confirmation | Timetable regeneration | Quotas live in `curriculum_rules`; settings warn that regeneration is required |
 | Not exactly 12 teachers per main subject | Coverage gaps/overload | Coverage report, auto-allocation warnings, admin override |
 | Timetable generation fails for some seeds | Cannot publish | Seeded retries, local repair, conflict report, manual edit |
 | Too many simultaneous absences | Uncovered classes | Scarcity ordering, general cover, admin fallback, clear alerts |
@@ -356,7 +355,7 @@ These are planning estimates, not commitments. The timetable engine and substitu
 
 ## 7. Immediate next actions
 
-1. **Confirm the open decisions** in [00 — Project brief](00-project-brief.md#8-open-decisions), especially D1–D5.
+1. **Decisions D1–D5 are confirmed** in [00 — Project brief](00-project-brief.md#8-decisions).
 2. Initialize Phase 1: workspaces, server, Mongo connection, auth, design system.
 3. Seed the 60/48 dataset before building dashboards so the UI is realistic.
 4. Build attendance before substitution; build assignments/timetable before cover generation.
