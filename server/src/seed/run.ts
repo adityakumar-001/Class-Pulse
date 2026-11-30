@@ -1,5 +1,6 @@
 import { connectDatabase, disconnectDatabase } from "../config/db.js";
 import { seedAdmin } from "./seedAdmin.js";
+import { seedAssignments } from "./seedAssignments.js";
 import { seedAttendance } from "./seedAttendance.js";
 import { seedMasterData } from "./seedMasterData.js";
 import { seedTeachers } from "./seedTeachers.js";
@@ -24,6 +25,19 @@ async function main(): Promise<void> {
   console.log(
     `Teachers: ${teachers.activeTeachers} active, ${teachers.pendingApplicants} pending, ` +
       `${teachers.created} created this run, ${teachers.classTeachersAssigned} class teachers assigned`,
+  );
+
+  const assignments = await seedAssignments();
+  const loadLabel =
+    assignments.minLoad === assignments.maxLoad
+      ? `${assignments.minLoad}`
+      : `${assignments.minLoad}-${assignments.maxLoad}`;
+  console.log(
+    `Assignments: ${assignments.totalAssignments} covered (${assignments.coverageRate}%), ` +
+      `${assignments.mainCovered}/${assignments.mainRequired} main and ` +
+      `${assignments.extraCovered}/${assignments.extraRequired} activity; ` +
+      `load ${loadLabel} periods/week` +
+      (assignments.applied ? " (balanced this run)" : " (already balanced)"),
   );
 
   const attendance = await seedAttendance();

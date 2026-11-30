@@ -1,7 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import {
   BarChart3,
-  BookOpenCheck,
   CalendarRange,
   ClipboardList,
   Settings,
@@ -11,6 +10,8 @@ import {
 import { AdminShell } from "@/components/layout/AdminShell";
 import { TeacherShell } from "@/components/layout/TeacherShell";
 import { ApprovalsPage } from "@/features/approvals/ApprovalsPage";
+import { AssignmentsPage } from "@/features/assignments/AssignmentsPage";
+import { TeacherAssignmentsPage } from "@/features/assignments/TeacherAssignmentsPage";
 import { AdminAttendancePage } from "@/features/attendance/AdminAttendancePage";
 import { TeacherAttendancePage } from "@/features/attendance/TeacherAttendancePage";
 import { AuditPage } from "@/features/audit/AuditPage";
@@ -36,20 +37,6 @@ interface SoonRoute extends ComingSoonProps {
 }
 
 const adminSoonRoutes: SoonRoute[] = [
-  {
-    path: "assignments",
-    title: "Subject assignments",
-    phase: "Phase 4",
-    icon: BookOpenCheck,
-    description:
-      "Assign the five main subjects and four activity subjects to every section, with coverage gaps and load previews.",
-    bullets: [
-      "Coverage matrix: sections × subjects",
-      "Auto-allocate with load balancing",
-      "Per-teacher weekly period preview",
-      "Gap warnings before publishing",
-    ],
-  },
   {
     path: "timetable",
     title: "Timetable studio",
@@ -175,6 +162,7 @@ export function AppRoutes() {
           <Route path="classes" element={<ClassesPage />} />
           <Route path="subjects" element={<SubjectsPage />} />
           <Route path="attendance" element={<AdminAttendancePage />} />
+          <Route path="assignments" element={<AssignmentsPage />} />
           <Route path="audit" element={<AuditPage />} />
           {adminSoonRoutes.map((route) => (
             <Route
@@ -199,6 +187,7 @@ export function AppRoutes() {
           <Route index element={<TeacherDashboard />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="attendance" element={<TeacherAttendancePage />} />
+          <Route path="assignments" element={<TeacherAssignmentsPage />} />
           {teacherSoonRoutes.map((route) => (
             <Route
               key={route.path}

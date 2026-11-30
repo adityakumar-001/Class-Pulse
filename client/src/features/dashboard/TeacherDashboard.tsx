@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
+  BookOpenCheck,
   CalendarCheck,
   CalendarRange,
   ClipboardList,
@@ -21,6 +22,13 @@ import { firstName, formatLongDate, getGreeting } from "@/lib/format";
 import { useAuthStore } from "@/stores/authStore";
 
 const quickLinks = [
+  {
+    to: "/teacher/assignments",
+    label: "My assignments",
+    description: "Sections, subjects, and weekly load",
+    icon: BookOpenCheck,
+    phase: "Live now",
+  },
   {
     to: "/teacher/timetable",
     label: "My timetable",
@@ -62,7 +70,7 @@ export function TeacherDashboard() {
       <PageHeader
         eyebrow={formatLongDate()}
         title={`${getGreeting()}, ${user ? firstName(user.fullName) : "Teacher"}`}
-        description="Your duty, timetable, and cover live here. Check in when you reach campus and watch your active-duty target in real time."
+        description="Your duty, assignments, and timetable live here. Check in when you reach campus and keep your weekly teaching load in view."
         actions={<Badge variant="success">Account active</Badge>}
       />
 
@@ -134,7 +142,7 @@ export function TeacherDashboard() {
           <EmptyState
             icon={CalendarRange}
             title="No timetable published yet"
-            description="Once the admin assigns subjects and publishes the weekly timetable, your 8-period day will appear here with sections, rooms, and substitutions."
+            description="Your subjects are allocated. Once the admin publishes the weekly timetable, your 8-period day will appear here with sections, rooms, and substitutions."
             action={
               <Link
                 to="/teacher/timetable"

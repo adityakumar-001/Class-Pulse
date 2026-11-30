@@ -2,7 +2,7 @@
 
 A school management system for **teacher attendance, subject allocation, timetable generation, substitutions, and workload fairness**.
 
-> **Current status:** Phase 3 is complete — daily attendance, 8-hour campus check-in/out, 6-hour active-duty compliance, admin overrides, holidays, CSV export, and real-time dashboard updates. Phase 2 remains fully live: master data (13 class levels, 48 sections, 11 subjects, 143 curriculum rules), the 60-teacher seed, admin approvals, teacher management, catalog editing, and the audit trail. Phase 4 (subject assignments and coverage) is next.
+> **Current status:** Phase 4 is complete — 432 teaching assignments across 48 sections and 9 subjects, 100% coverage, load-balanced auto-allocation, admin overrides, and teacher weekly-load views. Phase 3 attendance and duty tracking remains fully live, along with Phase 2 master data, approvals, and teacher management. Phase 5 (timetable generation and publishing) is next.
 
 ---
 
@@ -19,11 +19,11 @@ Built with **React 19 + Vite + TypeScript + Tailwind CSS v4** on the client and 
 
 ## Run locally
 
-**Prerequisites:** Node.js 22+, npm 10+, and MongoDB 7+ running on `127.0.0.1:27017`.
+**Prerequisites:** Node.js 22+, npm 10+, and MongoDB 7+ — either running locally on `127.0.0.1:27017` or a MongoDB Atlas cluster. Set `MONGODB_URI` in `.env` to the target database (for example `.../School-Management`).
 
 ```bash
 npm install
-cp .env.example .env          # then replace JWT_ACCESS_SECRET
+cp .env.example .env          # set MONGODB_URI and replace JWT_ACCESS_SECRET
 npm run seed                  # idempotent admin + master data + 64 teacher accounts
 npm run dev                   # shared watcher + API :4000 + client :5173
 ```
@@ -55,7 +55,7 @@ postman collection run postman/ClassPulse.postman_collection.json \
   -e postman/ClassPulse.local.postman_environment.json
 ```
 
-The run covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, revoked-session rejection, the Phase 2 approval lifecycle, RBAC, catalog round-trips, the audit trail, and the Phase 3 attendance lifecycle (check-in/out, duty, overrides, holidays, CSV, and cleanup) — 55 requests, 55 assertions.
+The run covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, revoked-session rejection, the Phase 2 approval lifecycle, RBAC, catalog round-trips, the audit trail, the Phase 3 attendance lifecycle (check-in/out, duty, overrides, holidays, CSV, and cleanup), and the Phase 4 assignment lifecycle (workspace, manual swap, coverage gap, auto-allocation) — 67 requests. The Phase 4 folder passes 12/12 requests and 12/12 assertions.
 
 ---
 
@@ -77,7 +77,7 @@ The run covers health/readiness, pending registration, the pending-account login
 ## Non-negotiable business rules
 
 1. **60 teachers**, **48 sections** from Pre-Nursery to Class 10.
-2. The school day is **8 hours including breaks**; every teacher completes **6 hours of active duty** plus 2 hours of official breaks/prep.
+2. The school day runs **08:00–16:00** (8 hours including 120 minutes of official breaks = 360 active-duty minutes); the timetable has **8 periods**, and every teacher teaches **6 periods/day** (36/week), keeping 2 periods for prep, duty, and cover.
 3. **8 periods per day**, Monday to Saturday.
 4. Period lengths: P1 = 40 min, P2–P4 = 30 min, lunch = 30 min, P5–P8 = 30 min.
 5. Admin assigns teachers to the **5 main subjects**: Math, Science, English, Hindi, Social Science.
@@ -174,6 +174,28 @@ ClassPulse/
 
 ---
 
+## What Phase 4 includes
+
+**Backend**
+
+- `TeachingAssignment` model with one assignment per academic year, section, and subject.
+- Deterministic allocation engine that respects teacher subject eligibility, the 36-period weekly cap (6 classes/day), and section conflicts.
+- Admin workspace with the 48 × 9 coverage matrix, coverage gaps, teacher load warnings, and manual assignment upsert/clear.
+- Auto-allocation preview and apply with `main` / `extra` / `all` scopes and `replace` / `fill_gaps` strategies.
+- Teacher assignment endpoint returning sections, subjects, and weekly load summary.
+- Seeded plan: 432 assignments, 240 main-subject pairs, 192 activity pairs, exactly 36 periods/week (6 classes/day) per teacher, 100% coverage.
+- Six allocation tests covering uniqueness, eligibility, caps, coverage, fill-gaps retention, and deterministic load spread.
+
+**Frontend**
+
+- Admin subject-assignment workspace with summary stats, coverage banner, search/stage/status filters, and a section × subject matrix.
+- Matrix cells open a teacher picker with eligible candidates, current load, projected load, and cap validation.
+- Auto-allocate dialog requires a dry-run preview and shows created, updated, and unchanged assignments before apply.
+- Teacher assignment page with weekly load ring, subject breakdown, per-class groups, and the full assignment table.
+- Teacher detail assignments and workload tabs now show live allocation data.
+
+---
+
 ## Development status
 
 | Phase | Status |
@@ -182,8 +204,8 @@ ClassPulse/
 | 1. Foundation, auth, design system | ✅ Complete |
 | 2. Teacher onboarding, master data, subject assignment | ✅ Complete |
 | 3. Attendance and dashboards | ✅ Complete |
-| 4. Subject assignments and coverage | ⏳ Next |
-| 5. Timetable generation and publishing | ⏳ Planned |
+| 4. Subject assignments and coverage | ✅ Complete |
+| 5. Timetable generation and publishing | ⏳ Next |
 | 6. Leave, substitutions, fairness | ⏳ Planned |
 | 7. Reports, settings, audit, polish | ⏳ Planned |
 | 8. Hardening and deployment | ⏳ Planned |

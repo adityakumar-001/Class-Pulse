@@ -135,6 +135,44 @@ export const WEEKLY_QUOTA = {
 } as const;
 
 /* ------------------------------------------------------------------ */
+/* Teaching assignments                                                */
+/* ------------------------------------------------------------------ */
+
+/** Weekly teaching limits. The remaining slots stay free for prep and cover. */
+export const TEACHING_LOAD = {
+  weeklySlots: 48,
+  targetPeriodsPerWeek: 36,
+  maxPeriodsPerWeek: 36,
+  targetPeriodsPerDay: 6,
+  maxPeriodsPerDay: 6,
+} as const;
+
+export const ASSIGNMENT_SCOPES = ["main", "extra", "all"] as const;
+export type AssignmentScope = (typeof ASSIGNMENT_SCOPES)[number];
+
+export const ASSIGNMENT_SCOPE_LABELS: Record<AssignmentScope, string> = {
+  main: "Main subjects",
+  extra: "Activity subjects",
+  all: "Main and activity subjects",
+};
+
+export const ASSIGNMENT_STRATEGIES = ["replace", "fill_gaps"] as const;
+export type AssignmentStrategy = (typeof ASSIGNMENT_STRATEGIES)[number];
+
+export const ASSIGNMENT_STRATEGY_LABELS: Record<AssignmentStrategy, string> = {
+  replace: "Rebalance every assignment in scope",
+  fill_gaps: "Only fill uncovered subjects",
+};
+
+export const ASSIGNMENT_SOURCES = ["manual", "auto"] as const;
+export type AssignmentSource = (typeof ASSIGNMENT_SOURCES)[number];
+
+export const ASSIGNMENT_SOURCE_LABELS: Record<AssignmentSource, string> = {
+  manual: "Manual",
+  auto: "Auto-allocated",
+};
+
+/* ------------------------------------------------------------------ */
 /* Attendance                                                          */
 /* ------------------------------------------------------------------ */
 

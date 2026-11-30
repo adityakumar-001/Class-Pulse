@@ -46,8 +46,8 @@ A timetable cannot be published if any hard constraint fails.
 | H8 | An extra subject never appears in Period 1 Monday–Friday and never twice in one day. |
 | H9 | Every section-subject quota is satisfied exactly (total = 48). |
 | H10 | Lunch is not a period and never appears in the slot grid. |
-| H11 | A teacher's daily load never exceeds `maxPeriodsPerDay` (default 7). |
-| H12 | A teacher's weekly load never exceeds `maxPeriodsPerWeek` (default 42). |
+| H11 | A teacher's daily load never exceeds `maxPeriodsPerDay` (6 teaching periods). |
+| H12 | A teacher's weekly load never exceeds `maxPeriodsPerWeek` (36 teaching periods). |
 | H13 | Every slot's teacher owns that section-subject assignment. |
 | H14 | Inactive teachers, subjects, or sections are not scheduled. |
 | H15 | A published timetable is immutable; edits create a new version. |
@@ -170,20 +170,14 @@ For each section S and extra subject E:
 With 60 teachers covering 2,160 main + extra periods:
 
 ```text
-2,160 / 60 = 36 periods/week average
+2,160 / 60 = 36 periods/week
 ```
 
-That is a **weekly** average. Monday–Friday need 384 lessons/day (6.4 periods per teacher), while Saturday has only 240 regular lessons (4 periods per teacher) because three slots are specials. The scheduler balances the full week, not an artificial equal number each day.
+That is a **6-period daily teaching load**. The hard cap is 6 periods/day and 36/week; no teacher is assigned a seventh class. The timetable distributes the 36 subject periods across the six-day week, while Saturday P1 Yoga/PT and P7–P8 activity slots are handled as supervision/duty rather than extra subject periods. The two non-teaching periods each day stay free for prep, duty, and substitution cover.
 
-This fits inside the 6-hour active duty window; the 2-hour official break allowance is separate from the 8-hour campus day.
+Campus attendance remains an 8-hour operating window, but that is separate from the teaching load: a teacher's assigned classes are capped at 6 periods/day, not 8 hours of continuous teaching.
 
-If Saturday special supervision is assigned to teachers, add up to 144 period-slots:
-
-```text
-(2,160 + 144) / 60 = 38.4 periods/week average
-```
-
-The default weekly cap is 42, leaving headroom. Special supervision is optional in v1 and tracked as active duty.
+Saturday special supervision, if assigned, is tracked as active duty rather than subject teaching and does not consume the 36-period assignment budget.
 
 ### 4.4 Admin override
 

@@ -312,8 +312,10 @@ Which teacher owns a subject in a section.
   subjectId: ObjectId,
   sectionId: ObjectId,
   weeklyPeriods: number,         // copied from curriculum rule
+  source: "auto" | "manual",
   active: boolean,
   createdBy: ObjectId,
+  updatedBy: ObjectId | null,
   createdAt: Date,
   updatedAt: Date
 }
@@ -654,8 +656,8 @@ Singleton configuration document.
   lunch: { afterPeriod: 4, durationMinutes: 30 },
   attendanceCutoff: string,      // "08:15"
   requiredDutyMinutes: 360,
-  maxPeriodsPerDay: 7,
-  maxPeriodsPerWeek: 42,
+  maxPeriodsPerDay: 6,
+  maxPeriodsPerWeek: 36,
   allowOverloadForSubstitution: false,
   allowGeneralCover: true,       // any free teacher can cover if no subject match
   fairnessWeights: {

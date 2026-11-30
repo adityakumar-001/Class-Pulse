@@ -18,6 +18,7 @@ import {
   postSection,
 } from "../catalog/catalog.controller.js";
 import { adminAttendanceRouter } from "../attendance/attendance.routes.js";
+import { adminAssignmentRouter } from "../assignments/assignment.routes.js";
 import {
   auditLogs,
   createTeacherHandler,
@@ -37,6 +38,7 @@ adminRouter.use(requireAuth, requireRole("admin"));
 adminRouter.get("/overview", overview);
 
 adminRouter.use("/attendance", adminAttendanceRouter);
+adminRouter.use("/assignments", adminAssignmentRouter);
 
 adminRouter.get("/teachers", teachers);
 adminRouter.post("/teachers", createTeacherHandler);

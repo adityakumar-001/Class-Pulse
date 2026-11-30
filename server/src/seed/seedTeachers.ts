@@ -29,6 +29,7 @@ const FIRST_NAMES = [
 const LAST_NAMES = ["Sharma", "Verma", "Iyer", "Khan"] as const;
 
 const MAIN_SUBJECT_KEYS = ["math", "science", "english", "hindi", "social_science"] as const;
+const EXTRA_SUBJECT_KEYS = ["game", "moral", "computer", "library"] as const;
 
 const QUALIFICATIONS: Record<string, string[]> = {
   math: ["M.Sc. Mathematics, B.Ed.", "M.A. Mathematics, B.Ed.", "M.Sc. Statistics, B.Ed."],
@@ -106,10 +107,18 @@ export async function seedTeachers(): Promise<TeacherSeedResult> {
   const startYear = academicYear.slice(0, 4);
   const subjects = await Subject.find({ key: { $in: [...MAIN_SUBJECT_KEYS] } }).lean();
   const subjectByKey = new Map(subjects.map((subject) => [subject.key, subject]));
+  const extraSubjects = await Subject.find({ key: { $in: [...EXTRA_SUBJECT_KEYS] } })
+    .sort({ order: 1 })
+    .lean();
 
   if (subjectByKey.size !== MAIN_SUBJECT_KEYS.length) {
     throw new Error("Main subjects are missing. Run the master data seed first.");
   }
+
+  const extraFor = (index: number) => {
+    if (extraSubjects.length === 0) return null;
+    return extraSubjects[index % extraSubjects.length]?._id ?? null;
+  };
 
   let created = 0;
 
@@ -121,6 +130,10 @@ export async function seedTeachers(): Promise<TeacherSeedResult> {
     const subjectKey = MAIN_SUBJECT_KEYS[Math.floor(index / 12)] ?? "math";
     const subject = subjectByKey.get(subjectKey);
     if (!subject) continue;
+    // Rotate the activity cycle per main-subject block so each activity subject
+    // gets an even mix of 28- and 30-period main loads. That keeps every activity
+    // group's spare capacity exactly equal to its 96 weekly periods.
+    const extraId = extraFor(index + Math.floor(index / 12));
 
     const existing = await User.findOne({ email });
     if (existing) {
@@ -130,12 +143,19 @@ export async function seedTeachers(): Promise<TeacherSeedResult> {
           userId: existing._id,
           employeeCode: existing.status === "active" ? employeeCodeFor(startYear, index + 1) : null,
           mainSubjectId: subject._id,
+          extraSubjectIds: extraId ? [extraId] : [],
           qualification: QUALIFICATIONS[subjectKey]?.[index % 3] ?? "",
           experienceYears: 2 + (index % 12),
           preferredStages: stagePreference(index),
           approvedAt: existing.status === "active" ? existing.createdAt : null,
           joiningDate: new Date(Number(startYear) - 2, 5, 1),
         });
+      } else if (existing.status === "active" && extraId) {
+        const current = profile.extraSubjectIds.map((id) => id.toString());
+        if (current.length !== 1 || current[0] !== extraId.toString()) {
+          profile.extraSubjectIds = [extraId];
+          await profile.save();
+        }
       }
       continue;
     }
@@ -155,6 +175,7 @@ export async function seedTeachers(): Promise<TeacherSeedResult> {
       userId: user._id,
       employeeCode: employeeCodeFor(startYear, index + 1),
       mainSubjectId: subject._id,
+      extraSubjectIds: extraId ? [extraId] : [],
       qualification: QUALIFICATIONS[subjectKey]?.[index % 3] ?? "",
       experienceYears: 2 + (index % 12),
       preferredStages: stagePreference(index),

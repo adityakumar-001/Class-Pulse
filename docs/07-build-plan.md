@@ -136,7 +136,9 @@
 
 ---
 
-### Phase 4 — Subject assignments and coverage
+### Phase 4 — Subject assignments and coverage ✅
+
+**Status:** ✅ Complete — 432 assignments across 48 sections and 9 subjects, 100% coverage, exactly 36 periods/week (6 classes/day) per teacher, deterministic auto-allocation with section-conflict repair, admin overrides, and teacher load views shipped.
 
 **Backend**
 
@@ -145,7 +147,7 @@
 - Auto-allocation dry run and apply.
 - Coverage matrix endpoint with gaps and load warnings.
 - Teacher weekly load summary.
-- Tests for uniqueness, subject eligibility, caps, coverage.
+- Tests for uniqueness, subject eligibility, caps, coverage, and section conflicts.
 
 **Frontend**
 

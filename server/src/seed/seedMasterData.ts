@@ -136,7 +136,14 @@ export async function seedMasterData(): Promise<MasterDataSeedResult> {
     for (const [index, main] of MAIN_SUBJECTS.entries()) {
       const subject = subjectByKey.get(main.key);
       if (!subject) continue;
-      const weeklyPeriods = index === rotation || index === (rotation + 1) % 5 ? 8 : 7;
+      let weeklyPeriods = index === rotation || index === (rotation + 1) % 5 ? 8 : 7;
+      // Keep each main subject's period total even so every teacher can land on the
+      // 36-period (6 classes/day) weekly load once 2-period activities are added.
+      // Class 8 has 3 sections: swapping Math 8→7 and Hindi 7→8 shifts an odd
+      // number of sections, which flips both subject totals to even while keeping
+      // each section at 37 main periods.
+      if (level.order === 10 && main.key === "math") weeklyPeriods = 7;
+      if (level.order === 10 && main.key === "hindi") weeklyPeriods = 8;
       await CurriculumRule.updateOne(
         { academicYear, classLevelId: level._id, subjectId: subject._id },
         {

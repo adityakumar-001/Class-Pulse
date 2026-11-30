@@ -201,6 +201,36 @@ holiday.deleted
 
 ---
 
+## 2.3 Phase 4 implemented surface
+
+> Phase 4 adds subject allocation and coverage on top of the attendance contract. The table below is covered by the OpenAPI spec and Postman collection.
+
+### Admin
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/admin/assignments` | Admin | Workspace: 48 sections, 9 subjects, 432 assignments, 60 teacher loads, coverage, gaps, warnings |
+| PUT | `/admin/assignments/:sectionId/:subjectId` | Admin | Manual assign, reassign, or clear (empty `teacherId`); validates eligibility and caps |
+| POST | `/admin/assignments/auto-allocate` | Admin | Dry run (`apply: false`) or apply (`apply: true`) allocation with `scope` and `strategy` |
+
+### Teacher
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/teacher/assignments` | Teacher | Own assignments grouped by class, weekly load, and subject breakdown |
+
+Auto-allocation scopes are `main`, `extra`, and `all`; strategies are `replace` and `fill_gaps`. A dry run returns the full proposed plan, counts, coverage, loads, and warnings without writing.
+
+### Phase 4 audit actions
+
+```text
+assignment.updated
+assignment.cleared
+assignment.auto_allocated
+```
+
+---
+
 ## 3. Auth
 
 ### `POST /auth/register/teacher`
@@ -408,7 +438,7 @@ Section creation is restricted by class-level capacity rules; the seeded data al
       { "section": "9-B", "subject": "Social Science", "reason": "NO_TEACHER" }
     ],
     "loadWarnings": [
-      { "teacherId": "...", "teacher": "R. Verma", "weeklyPeriods": 44, "cap": 42 }
+      { "teacherId": "...", "teacher": "R. Verma", "weeklyPeriods": 38, "cap": 36 }
     ]
   }
 }
@@ -713,9 +743,9 @@ Errors: `SUBSTITUTION_NOT_FOUND`, `NOT_ASSIGNED_TO_YOU`, `ALREADY_ACCEPTED`, `SU
     "pendingLeaves": 2,
     "shortDutyToday": 1,
     "weeklyFairness": {
-      "averagePeriods": 36.2,
-      "maxPeriods": 40,
-      "minPeriods": 32,
+      "averagePeriods": 36,
+      "maxPeriods": 36,
+      "minPeriods": 36,
       "overloadedTeachers": 0
     },
     "activity": []

@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { ATTENDANCE_STATUSES, STAGES, SUBJECT_TYPES } from "../constants/index.js";
+import {
+  ASSIGNMENT_SCOPES,
+  ASSIGNMENT_STRATEGIES,
+  ATTENDANCE_STATUSES,
+  STAGES,
+  SUBJECT_TYPES,
+} from "../constants/index.js";
 
 export const objectIdSchema = z
   .string()
@@ -268,6 +274,20 @@ export const holidayRangeQuerySchema = z.object({
   to: dateKeySchema.optional(),
 });
 
+/* ------------------------------------------------------------------ */
+/* Phase 4 — teaching assignment schemas                               */
+/* ------------------------------------------------------------------ */
+
+export const assignmentUpsertSchema = z.object({
+  teacherId: objectIdSchema.nullable(),
+});
+
+export const autoAllocateAssignmentsSchema = z.object({
+  scope: z.enum(ASSIGNMENT_SCOPES).optional().default("all"),
+  strategy: z.enum(ASSIGNMENT_STRATEGIES).optional().default("replace"),
+  apply: z.boolean().optional().default(false),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
@@ -289,3 +309,5 @@ export type TeacherAttendanceHistoryQuery = z.infer<typeof teacherAttendanceHist
 export type TeacherAttendanceMonthQuery = z.infer<typeof teacherAttendanceMonthQuerySchema>;
 export type AttendanceRangeQuery = z.infer<typeof attendanceRangeQuerySchema>;
 export type HolidayCreateInput = z.infer<typeof holidayCreateSchema>;
+export type AssignmentUpsertInput = z.infer<typeof assignmentUpsertSchema>;
+export type AutoAllocateAssignmentsInput = z.infer<typeof autoAllocateAssignmentsSchema>;

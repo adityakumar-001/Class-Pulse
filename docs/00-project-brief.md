@@ -88,7 +88,7 @@ It replaces paper registers and manual substitution planning with:
 - Total teachers: **60** (seeded demo data in development; admin can add/remove in production).
 - Every teacher has one **main subject** from the five listed below.
 - A teacher may optionally be marked eligible for extra subjects.
-- Every teacher is on campus for the **8-hour school day** and completes **6 hours of active duty** (2 hours are official breaks/prep).
+- Every teacher is on campus for the **8-hour school day**, teaches **6 periods/day** (36/week), and completes **6 hours of active duty** (2 hours are official breaks/prep).
 
 ### 3.2 Classes and sections
 
@@ -187,7 +187,7 @@ Saturday has 8 periods:
 
 ### BR-08 — Teacher availability and conflicts
 
-A teacher cannot teach two sections in the same day/period. A teacher cannot be assigned a class while absent, on approved leave, or suspended. Daily and weekly caps are configurable; defaults are 7 periods/day and 42 periods/week.
+A teacher cannot teach two sections in the same day/period. A teacher cannot be assigned a class while absent, on approved leave, or suspended. The teaching load is **6 periods/day and 36 periods/week**; the remaining 2 periods each day stay free for prep, duty, and substitution cover.
 
 ### BR-09 — Substitution fairness
 
@@ -262,7 +262,7 @@ These assumptions are used to make the blueprint concrete.
 | A1 | One school, one campus, one active academic year at a time. |
 | A2 | Teachers self-register; admin approval is required before activation. |
 | A3 | The school works Monday–Saturday. |
-| A4 | The school campus day is **8 hours including breaks**; there are **8 class periods per day**; teachers complete **6 hours of active duty** plus 2 hours of official breaks/prep. |
+| A4 | The school campus day is **8 hours including breaks**; there are **8 class periods per day**; teachers teach **6 periods/day** and complete **6 hours of active duty** plus 2 hours of official breaks/prep. |
 | A5 | 60 teachers and 48 sections are fixed for v1; the app can still add/edit records. |
 | A6 | All sections, including Pre-Nursery to L.K.G., follow the same five main-subject categories; content is adapted by stage. |
 | A7 | Each extra subject runs **2 periods per week** for every section. |
@@ -282,7 +282,7 @@ Confirmed by the product owner on **29 Nov 2026**. D6–D7 remain optional setup
 
 | ID | Question | Decision | Status |
 | --- | --- | --- | --- |
-| **D1** | Does "Daily 8Hr Class" mean 8 periods/day or 8 clock hours? | **8-hour campus day including breaks; 8 periods/day; 6 hours active duty + 2 hours official breaks/prep** | ✅ Confirmed |
+| **D1** | Does "Daily 8Hr Class" mean 8 periods/day or 8 clock hours? | **8-hour campus day including breaks; 8 periods/day; every teacher teaches 6 periods/day (36/week); 6 hours active duty + 2 hours official breaks/prep** | ✅ Confirmed |
 | **D2** | Who marks daily teacher attendance? | Teacher self check-in/out + admin override; admin is authoritative | ✅ Confirmed |
 | **D3** | Do the four extra subjects each run twice/week? | Each extra subject **2 periods/week** (8 slots total per section) | ✅ Confirmed |
 | **D4** | Does Pre-Nursery/Nursery/L.K.G. use the same five main subjects? | Same five categories, age-appropriate content | ✅ Confirmed |

@@ -33,6 +33,10 @@ tags:
     description: Liveness and readiness probes.
   - name: Auth
     description: Registration, login, session rotation, and account security.
+  - name: Admin
+    description: Admin-only master data, teachers, attendance, and assignments.
+  - name: Teacher
+    description: Signed-in teacher self-service endpoints.
 paths:
   /health:
     get:
@@ -1638,6 +1642,156 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /admin/assignments:
+    get:
+      tags: [Admin]
+      operationId: getAssignmentWorkspace
+      summary: Read the subject assignment workspace
+      description: Returns the section × subject coverage matrix, all assignments, teacher loads, coverage totals, gaps, and warnings.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The current academic-year assignment workspace.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AssignmentWorkspaceData"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/assignments/{sectionId}/{subjectId}:
+    put:
+      tags: [Admin]
+      operationId: upsertAssignment
+      summary: Assign, reassign, or clear one section-subject pair
+      description: |
+        Assigns the teacher to the section-subject pair, replacing any existing owner.
+        Send `teacherId: null` to clear the assignment. The teacher must be eligible for the
+        subject type and the resulting weekly load must stay within the 36-period cap.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: subjectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentUpsertRequest"
+      responses:
+        "200":
+          description: The saved or cleared assignment and the recalculated coverage.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AssignmentUpsertResult"
+        "400":
+          description: Invalid teacher, ineligible subject, or weekly-load cap exceeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Section, subject, teacher, or assignment not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/assignments/auto-allocate:
+    post:
+      tags: [Admin]
+      operationId: autoAllocateAssignments
+      summary: Preview or apply balanced subject allocation
+      description: |
+        Builds a deterministic allocation for the chosen scope. `apply: false` returns a dry
+        run with proposed assignments, counts, coverage, loads, and warnings without writing.
+        `apply: true` persists the plan with bulk upserts.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AutoAllocateAssignmentsRequest"
+      responses:
+        "200":
+          description: The proposed or applied allocation.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AutoAllocateAssignmentsResult"
+        "400":
+          description: Invalid scope, strategy, or an allocation that cannot satisfy coverage and caps.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/assignments:
+    get:
+      tags: [Teacher]
+      operationId: getMyAssignments
+      summary: Read the signed-in teacher's assignments and weekly load
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The teacher's assignment summary, weekly load, and subject breakdown.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherAssignmentData"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Teacher role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     bearerAuth:
@@ -2126,24 +2280,59 @@ components:
     TeacherAssignment:
       type: object
       required:
-        [id, sectionId, sectionCode, className, subjectId, subjectName, subjectColor, weeklyPeriods]
+        - id
+        - sectionId
+        - sectionCode
+        - sectionName
+        - className
+        - classOrder
+        - room
+        - subjectId
+        - subjectName
+        - subjectShortName
+        - subjectColor
+        - subjectType
+        - weeklyPeriods
+        - source
+        - updatedAt
       properties:
         id: { type: string }
         sectionId: { type: string }
         sectionCode: { type: string }
+        sectionName: { type: string }
         className: { type: string }
+        classOrder: { type: integer }
+        room: { type: string }
         subjectId: { type: string }
         subjectName: { type: string }
+        subjectShortName: { type: string }
         subjectColor: { type: string }
+        subjectType: { type: string, enum: [main, extra, special] }
         weeklyPeriods: { type: integer }
+        source: { type: string, enum: [auto, manual] }
+        updatedAt: { type: string, format: date-time }
     TeacherWeeklyLoad:
       type: object
-      required: [assignedPeriods, substitutionPeriods, freePeriods, weeklyCapacity]
+      required:
+        - assignedPeriods
+        - mainPeriods
+        - extraPeriods
+        - substitutionPeriods
+        - freePeriods
+        - weeklyCapacity
+        - maxPeriodsPerWeek
+        - sectionCount
+        - subjectCount
       properties:
         assignedPeriods: { type: integer }
+        mainPeriods: { type: integer }
+        extraPeriods: { type: integer }
         substitutionPeriods: { type: integer }
         freePeriods: { type: integer }
         weeklyCapacity: { type: integer }
+        maxPeriodsPerWeek: { type: integer }
+        sectionCount: { type: integer }
+        subjectCount: { type: integer }
     TeacherDetail:
       type: object
       required: [user, profile, assignments, weeklyLoad]
@@ -2777,3 +2966,394 @@ components:
             expectedDutyMinutes: { type: integer, minimum: 0 }
             complianceRate: { type: integer, minimum: 0, maximum: 100 }
         todayDateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+    AssignmentSectionRow:
+      type: object
+      required:
+        [id, classLevelId, className, classOrder, stage, name, code, room, active]
+      properties:
+        id: { type: string }
+        classLevelId: { type: string }
+        className: { type: string }
+        classOrder: { type: integer }
+        stage:
+          $ref: "#/components/schemas/Stage"
+        name: { type: string }
+        code: { type: string }
+        room: { type: string }
+        active: { type: boolean }
+    AssignmentSubjectColumn:
+      type: object
+      required: [id, key, name, shortName, type, color, order, weeklyPeriodsLabel]
+      properties:
+        id: { type: string }
+        key: { type: string }
+        name: { type: string }
+        shortName: { type: string }
+        type: { type: string, enum: [main, extra] }
+        color: { type: string }
+        order: { type: integer }
+        weeklyPeriodsLabel: { type: string, example: "7-8 / week" }
+    AssignmentTeacherLoad:
+      type: object
+      required:
+        - teacherId
+        - fullName
+        - email
+        - employeeCode
+        - avatarUrl
+        - mainSubjectId
+        - mainSubjectName
+        - extraSubjectIds
+        - extraSubjectNames
+        - preferredStages
+        - assignedPeriods
+        - mainPeriods
+        - extraPeriods
+        - freePeriods
+        - weeklyCapacity
+        - maxPeriodsPerWeek
+        - sectionCount
+        - subjectCount
+        - overCap
+        - atCap
+      properties:
+        teacherId: { type: string }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        employeeCode:
+          type: [string, "null"]
+        avatarUrl:
+          type: [string, "null"]
+        mainSubjectId:
+          type: [string, "null"]
+        mainSubjectName:
+          type: [string, "null"]
+        extraSubjectIds:
+          type: array
+          items: { type: string }
+        extraSubjectNames:
+          type: array
+          items: { type: string }
+        preferredStages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Stage"
+        assignedPeriods: { type: integer }
+        mainPeriods: { type: integer }
+        extraPeriods: { type: integer }
+        freePeriods: { type: integer }
+        weeklyCapacity: { type: integer }
+        maxPeriodsPerWeek: { type: integer }
+        sectionCount: { type: integer }
+        subjectCount: { type: integer }
+        overCap: { type: boolean }
+        atCap: { type: boolean }
+    TeachingAssignmentItem:
+      type: object
+      required:
+        - id
+        - academicYear
+        - sectionId
+        - sectionCode
+        - sectionName
+        - className
+        - classOrder
+        - stage
+        - subjectId
+        - subjectName
+        - subjectShortName
+        - subjectType
+        - subjectColor
+        - teacherId
+        - teacherName
+        - employeeCode
+        - avatarUrl
+        - weeklyPeriods
+        - source
+        - updatedAt
+      properties:
+        id: { type: string }
+        academicYear: { type: string, example: 2026-27 }
+        sectionId: { type: string }
+        sectionCode: { type: string }
+        sectionName: { type: string }
+        className: { type: string }
+        classOrder: { type: integer }
+        stage:
+          $ref: "#/components/schemas/Stage"
+        subjectId: { type: string }
+        subjectName: { type: string }
+        subjectShortName: { type: string }
+        subjectType: { type: string, enum: [main, extra, special] }
+        subjectColor: { type: string }
+        teacherId: { type: string }
+        teacherName: { type: string }
+        employeeCode:
+          type: [string, "null"]
+        avatarUrl:
+          type: [string, "null"]
+        weeklyPeriods: { type: integer }
+        source: { type: string, enum: [auto, manual] }
+        updatedAt: { type: string, format: date-time }
+    AssignmentCoverage:
+      type: object
+      required:
+        - required
+        - covered
+        - gaps
+        - coverageRate
+        - mainRequired
+        - mainCovered
+        - mainGaps
+        - extraRequired
+        - extraCovered
+        - extraGaps
+        - periodsRequired
+        - periodsCovered
+        - unassignedPeriods
+        - teachersOverCap
+        - teachersAtCap
+      properties:
+        required: { type: integer }
+        covered: { type: integer }
+        gaps: { type: integer }
+        coverageRate: { type: integer, minimum: 0, maximum: 100 }
+        mainRequired: { type: integer }
+        mainCovered: { type: integer }
+        mainGaps: { type: integer }
+        extraRequired: { type: integer }
+        extraCovered: { type: integer }
+        extraGaps: { type: integer }
+        periodsRequired: { type: integer }
+        periodsCovered: { type: integer }
+        unassignedPeriods: { type: integer }
+        teachersOverCap: { type: integer }
+        teachersAtCap: { type: integer }
+    AssignmentGap:
+      type: object
+      required:
+        - sectionId
+        - sectionCode
+        - sectionName
+        - className
+        - classOrder
+        - stage
+        - subjectId
+        - subjectName
+        - subjectShortName
+        - subjectType
+        - subjectColor
+        - weeklyPeriods
+      properties:
+        sectionId: { type: string }
+        sectionCode: { type: string }
+        sectionName: { type: string }
+        className: { type: string }
+        classOrder: { type: integer }
+        stage:
+          $ref: "#/components/schemas/Stage"
+        subjectId: { type: string }
+        subjectName: { type: string }
+        subjectShortName: { type: string }
+        subjectType: { type: string, enum: [main, extra, special] }
+        subjectColor: { type: string }
+        weeklyPeriods: { type: integer }
+    AssignmentWarning:
+      type: object
+      required: [code, severity, message]
+      properties:
+        code: { type: string, example: TEACHER_OVER_CAP }
+        severity: { type: string, enum: [info, warning, danger] }
+        message: { type: string }
+        count: { type: integer }
+        sectionId: { type: string }
+        subjectId: { type: string }
+        teacherId: { type: string }
+    AssignmentWorkspaceData:
+      type: object
+      required:
+        - academicYear
+        - generatedAt
+        - maxWeeklyPeriods
+        - weeklySlots
+        - sections
+        - subjects
+        - assignments
+        - teachers
+        - coverage
+        - gaps
+        - warnings
+      properties:
+        academicYear: { type: string, example: 2026-27 }
+        generatedAt: { type: string, format: date-time }
+        maxWeeklyPeriods: { type: integer, example: 36 }
+        weeklySlots: { type: integer, example: 48 }
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentSectionRow"
+        subjects:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentSubjectColumn"
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeachingAssignmentItem"
+        teachers:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentTeacherLoad"
+        coverage:
+          $ref: "#/components/schemas/AssignmentCoverage"
+        gaps:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentGap"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentWarning"
+    AssignmentUpsertRequest:
+      type: object
+      required: [teacherId]
+      properties:
+        teacherId:
+          type: [string, "null"]
+          description: Teacher user id, or null to clear the assignment.
+    AssignmentUpsertResult:
+      type: object
+      required: [removed, assignment, teacherLoad, coverage, warnings, message]
+      properties:
+        removed: { type: boolean }
+        assignment:
+          oneOf:
+            - $ref: "#/components/schemas/TeachingAssignmentItem"
+            - type: "null"
+        teacherLoad:
+          oneOf:
+            - $ref: "#/components/schemas/AssignmentTeacherLoad"
+            - type: "null"
+        coverage:
+          $ref: "#/components/schemas/AssignmentCoverage"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentWarning"
+        message: { type: string }
+    AutoAllocateProposalItem:
+      type: object
+      required:
+        - sectionId
+        - sectionCode
+        - sectionName
+        - className
+        - classOrder
+        - subjectId
+        - subjectName
+        - subjectShortName
+        - subjectType
+        - subjectColor
+        - teacherId
+        - teacherName
+        - employeeCode
+        - weeklyPeriods
+        - previousTeacherId
+        - previousTeacherName
+        - action
+      properties:
+        sectionId: { type: string }
+        sectionCode: { type: string }
+        sectionName: { type: string }
+        className: { type: string }
+        classOrder: { type: integer }
+        subjectId: { type: string }
+        subjectName: { type: string }
+        subjectShortName: { type: string }
+        subjectType: { type: string, enum: [main, extra, special] }
+        subjectColor: { type: string }
+        teacherId: { type: string }
+        teacherName: { type: string }
+        employeeCode:
+          type: [string, "null"]
+        weeklyPeriods: { type: integer }
+        previousTeacherId:
+          type: [string, "null"]
+        previousTeacherName:
+          type: [string, "null"]
+        action: { type: string, enum: [create, update, unchanged] }
+    AutoAllocateAssignmentsRequest:
+      type: object
+      properties:
+        scope: { type: string, enum: [main, extra, all], default: all }
+        strategy: { type: string, enum: [replace, fill_gaps], default: replace }
+        apply: { type: boolean, default: false }
+    AutoAllocateAssignmentsResult:
+      type: object
+      required:
+        - applied
+        - scope
+        - strategy
+        - academicYear
+        - generatedAt
+        - counts
+        - assignments
+        - coverage
+        - loads
+        - warnings
+      properties:
+        applied: { type: boolean }
+        scope: { type: string, enum: [main, extra, all] }
+        strategy: { type: string, enum: [replace, fill_gaps] }
+        academicYear: { type: string, example: 2026-27 }
+        generatedAt: { type: string, format: date-time }
+        counts:
+          type: object
+          required: [proposed, created, updated, unchanged, removed]
+          properties:
+            proposed: { type: integer }
+            created: { type: integer }
+            updated: { type: integer }
+            unchanged: { type: integer }
+            removed: { type: integer }
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/AutoAllocateProposalItem"
+        coverage:
+          $ref: "#/components/schemas/AssignmentCoverage"
+        loads:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentTeacherLoad"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentWarning"
+    TeacherSubjectBreakdown:
+      type: object
+      required:
+        [subjectId, subjectName, subjectShortName, subjectColor, subjectType, periods, sectionCount]
+      properties:
+        subjectId: { type: string }
+        subjectName: { type: string }
+        subjectShortName: { type: string }
+        subjectColor: { type: string }
+        subjectType: { type: string, enum: [main, extra, special] }
+        periods: { type: integer }
+        sectionCount: { type: integer }
+    TeacherAssignmentData:
+      type: object
+      required: [academicYear, assignments, weeklyLoad, subjectBreakdown]
+      properties:
+        academicYear: { type: string, example: 2026-27 }
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeacherAssignment"
+        weeklyLoad:
+          $ref: "#/components/schemas/TeacherWeeklyLoad"
+        subjectBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeacherSubjectBreakdown"

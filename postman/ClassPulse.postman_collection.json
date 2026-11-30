@@ -1,7 +1,7 @@
 {
   "info": {
     "_postman_id": "c1a55b70-0001-4a0e-9d6a-000000000001",
-    "name": "ClassPulse API — Phase 3",
+    "name": "ClassPulse API — Phase 4",
     "description": "Runnable contract for the ClassPulse Phase 2 API: health, the full auth lifecycle, public registration options, admin approvals, teacher management, RBAC, catalog round-trips, and the audit trail.\n\nRun against the local server with the ClassPulse Local environment:\n\n    postman collection run postman/ClassPulse.postman_collection.json -e postman/ClassPulse.local.postman_environment.json\n\nThe run registers a unique pending teacher, verifies pending/suspended blocking, signs in as the seeded admin, exercises approval and RBAC, round-trips catalog edits, checks the audit trail, and soft-deletes the test account. Seeded admin credentials come from the environment; seeded teacher and candidate passwords are documented in the README.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -97,6 +97,46 @@
     {
       "key": "p3HolidayId",
       "value": ""
+    },
+    {
+      "key": "p4SectionId",
+      "value": ""
+    },
+    {
+      "key": "p4SubjectId",
+      "value": ""
+    },
+    {
+      "key": "p4OriginalTeacherId",
+      "value": ""
+    },
+    {
+      "key": "p4OriginalTeacherName",
+      "value": ""
+    },
+    {
+      "key": "p4WeeklyPeriods",
+      "value": ""
+    },
+    {
+      "key": "p4Max",
+      "value": ""
+    },
+    {
+      "key": "p4TeacherId",
+      "value": ""
+    },
+    {
+      "key": "p4PartnerSectionId",
+      "value": ""
+    },
+    {
+      "key": "p4PartnerTeacherId",
+      "value": ""
+    },
+    {
+      "key": "p4PartnerTeacherName",
+      "value": ""
     }
   ],
   "item": [
@@ -126,8 +166,12 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/health",
-              "host": ["{{baseUrl}}"],
-              "path": ["health"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             }
           },
           "response": []
@@ -155,8 +199,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/health/ready",
-              "host": ["{{baseUrl}}"],
-              "path": ["health", "ready"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health",
+                "ready"
+              ]
             }
           },
           "response": []
@@ -216,8 +265,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "register"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
             }
           },
           "response": []
@@ -259,8 +313,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
           },
           "response": []
@@ -305,8 +364,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
           },
           "response": []
@@ -339,8 +403,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "me"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
             }
           },
           "response": []
@@ -370,8 +439,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/auth/refresh",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "refresh"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
             }
           },
           "response": []
@@ -402,8 +476,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "me"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
             }
           },
           "response": []
@@ -429,8 +508,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/auth/logout",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "logout"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
             }
           },
           "response": []
@@ -457,8 +541,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/auth/refresh",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "refresh"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
             }
           },
           "response": []
@@ -476,8 +565,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/public/registration-options",
-              "host": ["{{baseUrl}}"],
-              "path": ["public", "registration-options"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "registration-options"
+              ]
             }
           },
           "response": [],
@@ -524,8 +618,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "register"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
             }
           },
           "response": [],
@@ -581,8 +680,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
           },
           "response": [],
@@ -616,8 +720,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/overview",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "overview"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "overview"
+              ]
             }
           },
           "response": [],
@@ -655,8 +764,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/teachers?status=pending&search={{phase2Email}}&limit=10",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "teachers"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "teachers"
+              ],
               "query": [
                 {
                   "key": "status",
@@ -705,8 +819,14 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/teachers/{{phase2TeacherId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "teachers", "{{phase2TeacherId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "teachers",
+                "{{phase2TeacherId}}"
+              ]
             }
           },
           "response": [],
@@ -755,8 +875,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/teachers/{{phase2TeacherId}}/status",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "teachers", "{{phase2TeacherId}}", "status"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "teachers",
+                "{{phase2TeacherId}}",
+                "status"
+              ]
             }
           },
           "response": [],
@@ -799,8 +926,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
           },
           "response": [],
@@ -834,8 +966,12 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/profile",
-              "host": ["{{baseUrl}}"],
-              "path": ["profile"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile"
+              ]
             }
           },
           "response": [],
@@ -882,8 +1018,12 @@
             },
             "url": {
               "raw": "{{baseUrl}}/profile",
-              "host": ["{{baseUrl}}"],
-              "path": ["profile"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile"
+              ]
             }
           },
           "response": [],
@@ -916,8 +1056,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/overview",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "overview"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "overview"
+              ]
             }
           },
           "response": [],
@@ -950,8 +1095,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/catalog",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "catalog"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalog"
+              ]
             }
           },
           "response": [],
@@ -1005,8 +1155,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/subjects/{{subjectId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "subjects", "{{subjectId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "subjects",
+                "{{subjectId}}"
+              ]
             }
           },
           "response": [],
@@ -1052,8 +1208,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/curriculum-rules/{{ruleId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "curriculum-rules", "{{ruleId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "curriculum-rules",
+                "{{ruleId}}"
+              ]
             }
           },
           "response": [],
@@ -1088,8 +1250,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/audit?limit=100",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "audit"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "audit"
+              ],
               "query": [
                 {
                   "key": "limit",
@@ -1144,8 +1311,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/teachers/{{phase2TeacherId}}/status",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "teachers", "{{phase2TeacherId}}", "status"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "teachers",
+                "{{phase2TeacherId}}",
+                "status"
+              ]
             }
           },
           "response": [],
@@ -1185,8 +1359,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
           },
           "response": [],
@@ -1231,8 +1410,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/teachers/{{phase2TeacherId}}/status",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "teachers", "{{phase2TeacherId}}", "status"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "teachers",
+                "{{phase2TeacherId}}",
+                "status"
+              ]
             }
           },
           "response": [],
@@ -1263,8 +1449,14 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/teachers/{{phase2TeacherId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "teachers", "{{phase2TeacherId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "teachers",
+                "{{phase2TeacherId}}"
+              ]
             }
           },
           "response": [],
@@ -1306,8 +1498,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
           },
           "event": [
@@ -1343,8 +1540,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
           },
           "event": [
@@ -1377,8 +1579,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/attendance?limit=100",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance"
+              ],
               "query": [
                 {
                   "key": "limit",
@@ -1420,8 +1627,14 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/summary",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "summary"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "summary"
+              ]
             }
           },
           "event": [
@@ -1456,8 +1669,14 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/teacher/attendance/today",
-              "host": ["{{baseUrl}}"],
-              "path": ["teacher", "attendance", "today"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "attendance",
+                "today"
+              ]
             }
           },
           "event": [
@@ -1493,8 +1712,14 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/teacher/attendance/check-in",
-              "host": ["{{baseUrl}}"],
-              "path": ["teacher", "attendance", "check-in"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "attendance",
+                "check-in"
+              ]
             }
           },
           "event": [
@@ -1529,8 +1754,14 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/teacher/attendance/check-in",
-              "host": ["{{baseUrl}}"],
-              "path": ["teacher", "attendance", "check-in"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "attendance",
+                "check-in"
+              ]
             }
           },
           "event": [
@@ -1562,8 +1793,14 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/teacher/attendance/check-out",
-              "host": ["{{baseUrl}}"],
-              "path": ["teacher", "attendance", "check-out"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "attendance",
+                "check-out"
+              ]
             }
           },
           "event": [
@@ -1598,8 +1835,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/attendance?limit=100",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance"
+              ],
               "query": [
                 {
                   "key": "limit",
@@ -1641,8 +1883,14 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/teacher/attendance/summary?month={{p3Month}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["teacher", "attendance", "summary"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "attendance",
+                "summary"
+              ],
               "query": [
                 {
                   "key": "month",
@@ -1682,8 +1930,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/teacher/attendance?page=1&limit=5",
-              "host": ["{{baseUrl}}"],
-              "path": ["teacher", "attendance"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "attendance"
+              ],
               "query": [
                 {
                   "key": "page",
@@ -1734,8 +1987,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/{{p3TeacherId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "{{p3TeacherId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "{{p3TeacherId}}"
+              ]
             }
           },
           "event": [
@@ -1777,8 +2036,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/{{p3TeacherId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "{{p3TeacherId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "{{p3TeacherId}}"
+              ]
             }
           },
           "event": [
@@ -1821,8 +2086,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/{{p3TeacherId}}/recalculate-duty",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "{{p3TeacherId}}", "recalculate-duty"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "{{p3TeacherId}}",
+                "recalculate-duty"
+              ]
             }
           },
           "event": [
@@ -1862,8 +2134,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/{{p3TeacherId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "{{p3TeacherId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "{{p3TeacherId}}"
+              ]
             }
           },
           "event": [
@@ -1903,8 +2181,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/{{p3TeacherId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "{{p3TeacherId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "{{p3TeacherId}}"
+              ]
             }
           },
           "event": [
@@ -1944,8 +2228,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/bulk",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "bulk"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "bulk"
+              ]
             }
           },
           "event": [
@@ -1985,8 +2275,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/bulk",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "bulk"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "bulk"
+              ]
             }
           },
           "event": [
@@ -2025,8 +2321,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/holidays",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "holidays"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "holidays"
+              ]
             }
           },
           "event": [
@@ -2060,8 +2362,14 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/holidays?from=2026-12-01&to=2026-12-31",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "holidays"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "holidays"
+              ],
               "query": [
                 {
                   "key": "from",
@@ -2102,8 +2410,14 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/summary?dateKey=2026-12-25",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "summary"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "summary"
+              ],
               "query": [
                 {
                   "key": "dateKey",
@@ -2142,8 +2456,15 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/holidays/{{p3HolidayId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "holidays", "{{p3HolidayId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "holidays",
+                "{{p3HolidayId}}"
+              ]
             }
           },
           "event": [
@@ -2173,8 +2494,14 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/export?from=2026-09-01&to=2026-09-02",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "export"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "export"
+              ],
               "query": [
                 {
                   "key": "from",
@@ -2216,8 +2543,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/attendance",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance"
+              ]
             }
           },
           "event": [
@@ -2247,8 +2579,14 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/teacher/attendance/today",
-              "host": ["{{baseUrl}}"],
-              "path": ["teacher", "attendance", "today"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "attendance",
+                "today"
+              ]
             }
           },
           "event": [
@@ -2286,8 +2624,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/attendance/{{p3TeacherId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "attendance", "{{p3TeacherId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "attendance",
+                "{{p3TeacherId}}"
+              ]
             }
           },
           "event": [
@@ -2300,6 +2644,604 @@
                   "  pm.response.to.have.status(200);",
                   "  const data = pm.response.json().data;",
                   "  pm.expect(data.record).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Phase 4 — Assignments & coverage",
+      "item": [
+        {
+          "name": "Admin login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@classpulse.school\",\"password\":\"Admin@12345\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin signs in\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.role).to.eql(\"admin\");",
+                  "  pm.collectionVariables.set(\"adminToken\", data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assignment workspace",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/assignments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assignments"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Workspace shows full coverage and balanced loads\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.sections).to.be.an(\"array\").with.lengthOf(48);",
+                  "  pm.expect(data.subjects).to.be.an(\"array\").with.lengthOf(9);",
+                  "  pm.expect(data.assignments).to.be.an(\"array\").with.lengthOf(432);",
+                  "  pm.expect(data.teachers).to.be.an(\"array\").with.lengthOf(60);",
+                  "  pm.expect(data.coverage.required).to.eql(432);",
+                  "  pm.expect(data.coverage.covered).to.eql(432);",
+                  "  pm.expect(data.coverage.gaps).to.eql(0);",
+                  "  pm.expect(data.coverage.coverageRate).to.eql(100);",
+                  "  pm.expect(data.coverage.mainCovered).to.eql(240);",
+                  "  pm.expect(data.coverage.extraCovered).to.eql(192);",
+                  "  pm.expect(data.coverage.teachersOverCap).to.eql(0);",
+                  "  const loads = data.teachers.map((teacher) => teacher.assignedPeriods);",
+                  "  pm.expect(data.maxWeeklyPeriods).to.eql(36);",
+                  "  pm.expect(loads.every((load) => load === 36)).to.eql(true);",
+                  "  pm.expect(data.coverage.teachersAtCap).to.eql(60);",
+                  "  pm.expect(data.warnings.filter((warning) => warning.severity === \"danger\")).to.have.lengthOf(0);",
+                  "  pm.collectionVariables.set(\"p4Max\", String(data.maxWeeklyPeriods));",
+                  "  const pair = data.assignments.find(",
+                  "    (item) => item.subjectType === \"main\" && item.weeklyPeriods <= 7,",
+                  "  );",
+                  "  pm.expect(pair, \"a main assignment with 7 or fewer periods\").to.be.an(\"object\");",
+                  "  const partner = data.assignments.find(",
+                  "    (item) =>",
+                  "      item.sectionId !== pair.sectionId &&",
+                  "      item.subjectId === pair.subjectId &&",
+                  "      item.weeklyPeriods === pair.weeklyPeriods &&",
+                  "      item.teacherId !== pair.teacherId,",
+                  "  );",
+                  "  pm.expect(partner, \"a same-subject swap partner\").to.be.an(\"object\");",
+                  "  pm.collectionVariables.set(\"p4SectionId\", pair.sectionId);",
+                  "  pm.collectionVariables.set(\"p4SubjectId\", pair.subjectId);",
+                  "  pm.collectionVariables.set(\"p4OriginalTeacherId\", pair.teacherId);",
+                  "  pm.collectionVariables.set(\"p4OriginalTeacherName\", pair.teacherName);",
+                  "  pm.collectionVariables.set(\"p4PartnerSectionId\", partner.sectionId);",
+                  "  pm.collectionVariables.set(\"p4PartnerTeacherId\", partner.teacherId);",
+                  "  pm.collectionVariables.set(\"p4PartnerTeacherName\", partner.teacherName);",
+                  "  pm.collectionVariables.set(\"p4WeeklyPeriods\", String(pair.weeklyPeriods));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin frees a slot on the swap partner",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"teacherId\":null}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/assignments/{{p4PartnerSectionId}}/{{p4SubjectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assignments",
+                "{{p4PartnerSectionId}}",
+                "{{p4SubjectId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Clearing the partner class exposes one explicit gap\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.removed).to.eql(true);",
+                  "  pm.expect(data.assignment).to.eql(null);",
+                  "  pm.expect(data.coverage.gaps).to.eql(1);",
+                  "  pm.expect(data.coverage.mainGaps).to.eql(1);",
+                  "  pm.expect(data.coverage.covered).to.eql(431);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin moves the class to the partner",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"teacherId\":\"{{p4PartnerTeacherId}}\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/assignments/{{p4SectionId}}/{{p4SubjectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assignments",
+                "{{p4SectionId}}",
+                "{{p4SubjectId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Manual override fills the partner slot without exceeding the cap\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.removed).to.eql(false);",
+                  "  pm.expect(data.assignment.teacherId).to.eql(pm.collectionVariables.get(\"p4PartnerTeacherId\"));",
+                  "  pm.expect(data.assignment.teacherName).to.eql(pm.collectionVariables.get(\"p4PartnerTeacherName\"));",
+                  "  pm.expect(data.assignment.source).to.eql(\"manual\");",
+                  "  pm.expect(data.coverage.gaps).to.eql(1);",
+                  "  pm.expect(data.coverage.mainGaps).to.eql(1);",
+                  "  pm.expect(data.teacherLoad.teacherId).to.eql(pm.collectionVariables.get(\"p4PartnerTeacherId\"));",
+                  "  pm.expect(data.teacherLoad.assignedPeriods).to.eql(Number(pm.collectionVariables.get(\"p4Max\")));",
+                  "  pm.expect(data.teacherLoad.overCap).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin completes the swap",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"teacherId\":\"{{p4OriginalTeacherId}}\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/assignments/{{p4PartnerSectionId}}/{{p4SubjectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assignments",
+                "{{p4PartnerSectionId}}",
+                "{{p4SubjectId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Swap closes the gap and leaves both teachers at 36\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.removed).to.eql(false);",
+                  "  pm.expect(data.assignment.teacherId).to.eql(pm.collectionVariables.get(\"p4OriginalTeacherId\"));",
+                  "  pm.expect(data.assignment.source).to.eql(\"manual\");",
+                  "  pm.expect(data.coverage.gaps).to.eql(0);",
+                  "  pm.expect(data.coverage.coverageRate).to.eql(100);",
+                  "  pm.expect(data.teacherLoad.teacherId).to.eql(pm.collectionVariables.get(\"p4OriginalTeacherId\"));",
+                  "  pm.expect(data.teacherLoad.assignedPeriods).to.eql(Number(pm.collectionVariables.get(\"p4Max\")));",
+                  "  pm.expect(data.teacherLoad.overCap).to.eql(false);",
+                  "  pm.expect(data.warnings.filter((warning) => warning.severity === \"danger\")).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auto-allocate dry run",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"scope\":\"all\",\"strategy\":\"replace\",\"apply\":false}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/assignments/auto-allocate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assignments",
+                "auto-allocate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Dry run proposes a complete, balanced plan\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.applied).to.eql(false);",
+                  "  pm.expect(data.scope).to.eql(\"all\");",
+                  "  pm.expect(data.strategy).to.eql(\"replace\");",
+                  "  pm.expect(data.counts.proposed).to.eql(432);",
+                  "  pm.expect(data.assignments).to.be.an(\"array\").with.lengthOf(432);",
+                  "  pm.expect(data.coverage.gaps).to.eql(0);",
+                  "  pm.expect(data.coverage.coverageRate).to.eql(100);",
+                  "  pm.expect(data.loads).to.be.an(\"array\").with.lengthOf(60);",
+                  "  const loads = data.loads.map((teacher) => teacher.assignedPeriods);",
+                  "  pm.expect(Math.max(...loads)).to.be.at.most(Number(pm.collectionVariables.get(\"p4Max\")));",
+                  "  pm.expect(data.loads.filter((teacher) => teacher.overCap)).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auto-allocate applies the plan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"scope\":\"all\",\"strategy\":\"replace\",\"apply\":true}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/assignments/auto-allocate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assignments",
+                "auto-allocate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Apply persists the balanced plan\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.applied).to.eql(true);",
+                  "  pm.expect(data.counts.proposed).to.eql(432);",
+                  "  pm.expect(data.assignments).to.be.an(\"array\").with.lengthOf(432);",
+                  "  pm.expect(data.coverage.gaps).to.eql(0);",
+                  "  pm.expect(data.coverage.coverageRate).to.eql(100);",
+                  "  pm.expect(data.coverage.teachersOverCap).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Workspace after allocation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/assignments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assignments"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Applied plan is clean and deterministic\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.assignments).to.be.an(\"array\").with.lengthOf(432);",
+                  "  pm.expect(data.coverage.gaps).to.eql(0);",
+                  "  pm.expect(data.coverage.coverageRate).to.eql(100);",
+                  "  pm.expect(data.coverage.teachersOverCap).to.eql(0);",
+                  "  pm.expect(data.coverage.teachersAtCap).to.eql(60);",
+                  "  pm.expect(data.maxWeeklyPeriods).to.eql(36);",
+                  "  const loads = data.teachers.map((teacher) => teacher.assignedPeriods);",
+                  "  pm.expect(loads.every((load) => load === 36)).to.eql(true);",
+                  "  pm.expect(data.assignments.filter((item) => item.source === \"manual\")).to.have.lengthOf(0);",
+                  "  pm.expect(data.assignments.filter((item) => item.teacherId === pm.collectionVariables.get(\"p4OriginalTeacherId\")).length).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"ananya.sharma@classpulse.school\",\"password\":\"Teacher@12345\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher signs in\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.role).to.eql(\"teacher\");",
+                  "  pm.collectionVariables.set(\"teacherToken\", data.accessToken);",
+                  "  pm.collectionVariables.set(\"p4TeacherId\", data.user.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher reads own assignments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/assignments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "assignments"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher sees sections, subjects, and weekly load\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.assignments).to.be.an(\"array\").with.lengthOf.at.least(1);",
+                  "  pm.expect(data.weeklyLoad.assignedPeriods).to.be.at.least(1);",
+                  "  pm.expect(data.weeklyLoad.assignedPeriods).to.be.at.most(data.weeklyLoad.maxPeriodsPerWeek);",
+                  "  pm.expect(data.weeklyLoad.maxPeriodsPerWeek).to.eql(36);",
+                  "  pm.expect(data.weeklyLoad.assignedPeriods).to.eql(36);",
+                  "  pm.expect(data.weeklyLoad.weeklyCapacity).to.eql(48);",
+                  "  pm.expect(data.weeklyLoad.freePeriods).to.eql(",
+                  "    data.weeklyLoad.weeklyCapacity - data.weeklyLoad.assignedPeriods,",
+                  "  );",
+                  "  pm.expect(data.subjectBreakdown.length).to.be.at.least(1);",
+                  "  pm.expect(data.weeklyLoad.mainPeriods + data.weeklyLoad.extraPeriods).to.eql(",
+                  "    data.weeklyLoad.assignedPeriods,",
+                  "  );",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher is blocked from the assignment workspace",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/assignments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assignments"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher cannot read the admin workspace\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin is blocked from teacher assignments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/assignments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "assignments"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin cannot use the teacher assignment route\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
                   "});"
                 ]
               }

@@ -33,9 +33,8 @@ import {
 import { User, type UserDocument, type UserShape } from "../../models/User.js";
 import { AppError } from "../../utils/AppError.js";
 import { hashPassword } from "../../utils/password.js";
+import { getTeacherAssignmentData } from "../assignments/assignment.service.js";
 import { toAuthUser } from "../auth/auth.service.js";
-
-const WEEKLY_CAPACITY = 48;
 
 interface TeacherUserLike {
   _id: Types.ObjectId;
@@ -241,16 +240,13 @@ export async function getTeacherDetail(id: string): Promise<TeacherDetailData> {
     createdAt: profile.createdAt.toISOString(),
   };
 
+  const assignmentData = await getTeacherAssignmentData(user._id.toString());
+
   return {
     user: toTeacherListItem(user, profile, subjectMap),
     profile: profileDetail,
-    assignments: [],
-    weeklyLoad: {
-      assignedPeriods: 0,
-      substitutionPeriods: 0,
-      freePeriods: WEEKLY_CAPACITY,
-      weeklyCapacity: WEEKLY_CAPACITY,
-    },
+    assignments: assignmentData.assignments,
+    weeklyLoad: assignmentData.weeklyLoad,
   };
 }
 

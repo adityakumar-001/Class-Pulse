@@ -1,4 +1,7 @@
 import type {
+  AssignmentScope,
+  AssignmentSource,
+  AssignmentStrategy,
   AttendanceSource,
   AttendanceStatus,
   Role,
@@ -164,18 +167,30 @@ export interface TeacherAssignmentSummary {
   id: string;
   sectionId: string;
   sectionCode: string;
+  sectionName: string;
   className: string;
+  classOrder: number;
+  room: string;
   subjectId: string;
   subjectName: string;
+  subjectShortName: string;
   subjectColor: string;
+  subjectType: SubjectType;
   weeklyPeriods: number;
+  source: AssignmentSource;
+  updatedAt: string;
 }
 
 export interface TeacherWeeklyLoad {
   assignedPeriods: number;
+  mainPeriods: number;
+  extraPeriods: number;
   substitutionPeriods: number;
   freePeriods: number;
   weeklyCapacity: number;
+  maxPeriodsPerWeek: number;
+  sectionCount: number;
+  subjectCount: number;
 }
 
 export interface TeacherDetailData {
@@ -440,4 +455,199 @@ export interface AttendanceRealtimeEvent {
   status: AttendanceStatus;
   source: AttendanceSource;
   updatedAt: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 4 — teaching assignments and coverage                         */
+/* ------------------------------------------------------------------ */
+
+export interface AssignmentSectionRow {
+  id: string;
+  classLevelId: string;
+  className: string;
+  classOrder: number;
+  stage: Stage;
+  name: string;
+  code: string;
+  room: string;
+  active: boolean;
+}
+
+export interface AssignmentSubjectColumn {
+  id: string;
+  key: string;
+  name: string;
+  shortName: string;
+  type: "main" | "extra";
+  color: string;
+  order: number;
+  weeklyPeriodsLabel: string;
+}
+
+export interface AssignmentTeacherLoad {
+  teacherId: string;
+  fullName: string;
+  email: string;
+  employeeCode: string | null;
+  avatarUrl: string | null;
+  mainSubjectId: string | null;
+  mainSubjectName: string | null;
+  extraSubjectIds: string[];
+  extraSubjectNames: string[];
+  preferredStages: Stage[];
+  assignedPeriods: number;
+  mainPeriods: number;
+  extraPeriods: number;
+  freePeriods: number;
+  weeklyCapacity: number;
+  maxPeriodsPerWeek: number;
+  sectionCount: number;
+  subjectCount: number;
+  overCap: boolean;
+  atCap: boolean;
+}
+
+export interface TeachingAssignmentItem {
+  id: string;
+  academicYear: string;
+  sectionId: string;
+  sectionCode: string;
+  sectionName: string;
+  className: string;
+  classOrder: number;
+  stage: Stage;
+  subjectId: string;
+  subjectName: string;
+  subjectShortName: string;
+  subjectType: SubjectType;
+  subjectColor: string;
+  teacherId: string;
+  teacherName: string;
+  employeeCode: string | null;
+  avatarUrl: string | null;
+  weeklyPeriods: number;
+  source: AssignmentSource;
+  updatedAt: string;
+}
+
+export interface AssignmentCoverage {
+  required: number;
+  covered: number;
+  gaps: number;
+  coverageRate: number;
+  mainRequired: number;
+  mainCovered: number;
+  mainGaps: number;
+  extraRequired: number;
+  extraCovered: number;
+  extraGaps: number;
+  periodsRequired: number;
+  periodsCovered: number;
+  unassignedPeriods: number;
+  teachersOverCap: number;
+  teachersAtCap: number;
+}
+
+export interface AssignmentGap {
+  sectionId: string;
+  sectionCode: string;
+  sectionName: string;
+  className: string;
+  classOrder: number;
+  stage: Stage;
+  subjectId: string;
+  subjectName: string;
+  subjectShortName: string;
+  subjectType: SubjectType;
+  subjectColor: string;
+  weeklyPeriods: number;
+}
+
+export interface AssignmentWarning {
+  code: string;
+  severity: "info" | "warning" | "danger";
+  message: string;
+  count?: number;
+  sectionId?: string;
+  subjectId?: string;
+  teacherId?: string;
+}
+
+export interface AssignmentWorkspaceData {
+  academicYear: string;
+  generatedAt: string;
+  maxWeeklyPeriods: number;
+  weeklySlots: number;
+  sections: AssignmentSectionRow[];
+  subjects: AssignmentSubjectColumn[];
+  assignments: TeachingAssignmentItem[];
+  teachers: AssignmentTeacherLoad[];
+  coverage: AssignmentCoverage;
+  gaps: AssignmentGap[];
+  warnings: AssignmentWarning[];
+}
+
+export interface AssignmentUpsertResult {
+  removed: boolean;
+  assignment: TeachingAssignmentItem | null;
+  teacherLoad: AssignmentTeacherLoad | null;
+  coverage: AssignmentCoverage;
+  warnings: AssignmentWarning[];
+  message: string;
+}
+
+export interface AutoAllocateProposalItem {
+  sectionId: string;
+  sectionCode: string;
+  sectionName: string;
+  className: string;
+  classOrder: number;
+  subjectId: string;
+  subjectName: string;
+  subjectShortName: string;
+  subjectType: SubjectType;
+  subjectColor: string;
+  teacherId: string;
+  teacherName: string;
+  employeeCode: string | null;
+  weeklyPeriods: number;
+  previousTeacherId: string | null;
+  previousTeacherName: string | null;
+  action: "create" | "update" | "unchanged";
+}
+
+export interface AutoAllocateAssignmentResult {
+  applied: boolean;
+  scope: AssignmentScope;
+  strategy: AssignmentStrategy;
+  academicYear: string;
+  generatedAt: string;
+  counts: {
+    proposed: number;
+    created: number;
+    updated: number;
+    unchanged: number;
+    removed: number;
+  };
+  assignments: AutoAllocateProposalItem[];
+  coverage: AssignmentCoverage;
+  loads: AssignmentTeacherLoad[];
+  warnings: AssignmentWarning[];
+}
+
+export interface TeacherSubjectBreakdown {
+  subjectId: string;
+  subjectName: string;
+  subjectShortName: string;
+  subjectColor: string;
+  subjectType: SubjectType;
+  periods: number;
+  sectionCount: number;
+}
+
+export interface TeacherAssignmentData {
+  academicYear: string;
+  assignments: TeacherAssignmentSummary[];
+  weeklyLoad: TeacherWeeklyLoad;
+  subjectBreakdown: TeacherSubjectBreakdown[];
 }

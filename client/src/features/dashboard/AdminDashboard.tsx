@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
   BookOpen,
+  BookOpenCheck,
   Building2,
   CalendarCheck,
   CalendarClock,
@@ -57,9 +58,15 @@ const setupSteps = [
   },
   {
     title: "Assignments & timetable",
-    description: "Subject allocation, conflict-checked timetables, and fair substitution cover.",
+    description: "Subject allocation, coverage matrix, teacher load caps, and auto-allocation.",
+    status: "done" as const,
+    phase: "Phase 4",
+  },
+  {
+    title: "Timetable & cover",
+    description: "Conflict-checked timetables and fair substitution cover.",
     status: "next" as const,
-    phase: "Phases 4–6",
+    phase: "Phases 5–6",
   },
 ];
 
@@ -87,6 +94,12 @@ const quickActions = [
     label: "Subjects & curriculum",
     description: "Weekly quota matrix for 13 levels",
     icon: BookOpen,
+  },
+  {
+    to: "/admin/assignments",
+    label: "Subject assignments",
+    description: "Coverage matrix and teacher load",
+    icon: BookOpenCheck,
   },
   {
     to: "/admin/attendance",
@@ -126,11 +139,11 @@ export function AdminDashboard() {
       <PageHeader
         eyebrow={formatLongDate()}
         title={`${getGreeting()}, Admin`}
-        description="Attendance is live. Check the daily board, correct duty entries, and keep an eye on who is on campus."
+        description="Attendance and subject allocation are live. Check the daily board, inspect coverage, and keep an eye on teacher load."
         actions={
           <Badge variant="mint">
             <Sparkles className="h-3 w-3" />
-            Phase 3 · Attendance live
+            Phase 4 · Assignments live
           </Badge>
         }
       />
@@ -533,18 +546,19 @@ export function AdminDashboard() {
           </span>
           <div>
             <p className="text-sm font-semibold text-slate-900 dark:text-white">
-              Phase 3 is live: attendance and duty tracking
+              Phase 4 is live: subject allocation and coverage
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Next, assign subjects and build a conflict-checked timetable for all 48 sections.
+              All 48 sections are covered across 9 subjects. Next: conflict-checked timetables and
+              fair substitution cover.
             </p>
           </div>
         </div>
         <Link
-          to="/admin/attendance"
+          to="/admin/assignments"
           className="inline-flex items-center gap-2 text-sm font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400"
         >
-          Open the attendance board
+          Open the assignment workspace
           <ArrowUpRight className="h-4 w-4" />
         </Link>
       </div>

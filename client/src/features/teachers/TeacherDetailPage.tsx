@@ -6,6 +6,7 @@ import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpenCheck,
   BriefcaseBusiness,
   CalendarDays,
@@ -25,6 +26,7 @@ import {
   UserRound,
 } from "lucide-react";
 import {
+  ASSIGNMENT_SOURCE_LABELS,
   STAGES,
   STAGE_LABELS,
   teacherUpdateSchema,
@@ -47,6 +49,7 @@ import { Input } from "@/components/ui/Input";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/Table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -672,19 +675,97 @@ export function TeacherDetailPage() {
         </TabsContent>
 
         <TabsContent value="assignments">
-          <EmptyState
-            icon={BookOpenCheck}
-            title="Assignments arrive in Phase 4"
-            description="Once subject allocation is live, this tab will show every section and subject this teacher owns, with weekly periods and coverage."
-            action={
+          <Card className="overflow-hidden">
+            <CardHeader className="flex flex-row items-start justify-between gap-3">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpenCheck className="h-4 w-4 text-brand-500" />
+                  Assigned subjects
+                </CardTitle>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {detail.assignments.length} section-subject pair
+                  {detail.assignments.length === 1 ? "" : "s"} ·{" "}
+                  {weeklyLoad.assignedPeriods} periods/week
+                </p>
+              </div>
               <Link
                 to="/admin/assignments"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400"
               >
-                Preview the assignment workspace
+                Open workspace
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-            }
-          />
+            </CardHeader>
+
+            {detail.assignments.length === 0 ? (
+              <CardContent>
+                <div className="rounded-2xl border border-dashed border-slate-300 px-5 py-10 text-center dark:border-white/15">
+                  <BookOpenCheck className="mx-auto h-6 w-6 text-slate-300" />
+                  <p className="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                    No subjects assigned
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Assign this teacher from the subject assignment workspace.
+                  </p>
+                </div>
+              </CardContent>
+            ) : (
+              <Table>
+                <THead>
+                  <TR>
+                    <TH>Class & section</TH>
+                    <TH>Subject</TH>
+                    <TH>Room</TH>
+                    <TH className="text-right">Periods / week</TH>
+                    <TH>Source</TH>
+                  </TR>
+                </THead>
+                <TBody>
+                  {detail.assignments.map((assignment) => (
+                    <TR key={assignment.id}>
+                      <TD>
+                        <p className="font-semibold text-slate-900 dark:text-white">
+                          {assignment.className} {assignment.sectionName}
+                        </p>
+                        <p className="text-[11px] text-slate-400">{assignment.sectionCode}</p>
+                      </TD>
+                      <TD>
+                        <span className="inline-flex items-center gap-2">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: assignment.subjectColor }}
+                          />
+                          <span className="font-medium text-slate-800 dark:text-slate-100">
+                            {assignment.subjectName}
+                          </span>
+                          <Badge
+                            variant={assignment.subjectType === "main" ? "brand" : "mint"}
+                            className="text-[10px]"
+                          >
+                            {assignment.subjectType === "main" ? "Main" : "Activity"}
+                          </Badge>
+                        </span>
+                      </TD>
+                      <TD className="text-slate-500 dark:text-slate-400">
+                        {assignment.room || "—"}
+                      </TD>
+                      <TD className="text-right font-semibold tabular-nums text-slate-900 dark:text-white">
+                        {assignment.weeklyPeriods}
+                      </TD>
+                      <TD>
+                        <Badge
+                          variant={assignment.source === "manual" ? "warning" : "neutral"}
+                          className="text-[10px]"
+                        >
+                          {ASSIGNMENT_SOURCE_LABELS[assignment.source]}
+                        </Badge>
+                      </TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            )}
+          </Card>
         </TabsContent>
 
         <TabsContent value="workload">
@@ -692,12 +773,13 @@ export function TeacherDetailPage() {
             <Card className="flex flex-col items-center justify-center p-6">
               <ProgressRing
                 value={weeklyLoad.assignedPeriods}
-                max={weeklyLoad.weeklyCapacity}
+                max={weeklyLoad.maxPeriodsPerWeek}
                 label={`${weeklyLoad.assignedPeriods}`}
-                sublabel={`of ${weeklyLoad.weeklyCapacity} periods`}
+                sublabel={`of ${weeklyLoad.maxPeriodsPerWeek} teaching cap`}
               />
-              <p className="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
-                Assigned teaching periods will appear here after Phase 4 allocation.
+              <p className="mt-4 text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                {weeklyLoad.freePeriods} free slots out of {weeklyLoad.weeklyCapacity} each week.
+                Free periods stay available for prep, duty, and fair cover.
               </p>
             </Card>
             <Card className="lg:col-span-2">
@@ -739,10 +821,65 @@ export function TeacherDetailPage() {
                     </div>
                   </div>
                 ))}
+
+                <div className="border-t border-slate-100 pt-4 dark:border-white/10">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Subject split
+                  </p>
+                  {detail.assignments.length === 0 ? (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      No subject load yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {[
+                        ...detail.assignments
+                          .reduce((map, assignment) => {
+                            const current = map.get(assignment.subjectId) ?? {
+                              id: assignment.subjectId,
+                              name: assignment.subjectName,
+                              color: assignment.subjectColor,
+                              periods: 0,
+                              sections: 0,
+                            };
+                            current.periods += assignment.weeklyPeriods;
+                            current.sections += 1;
+                            map.set(assignment.subjectId, current);
+                            return map;
+                          }, new Map<string, { id: string; name: string; color: string; periods: number; sections: number }>())
+                          .values(),
+                      ]
+                        .sort((a, b) => b.periods - a.periods)
+                        .map((subject) => (
+                          <div
+                            key={subject.id}
+                            className="flex items-center justify-between gap-3 text-xs"
+                          >
+                            <span className="flex min-w-0 items-center gap-2">
+                              <span
+                                className="h-2 w-2 shrink-0 rounded-full"
+                                style={{ backgroundColor: subject.color }}
+                              />
+                              <span className="truncate font-medium text-slate-700 dark:text-slate-200">
+                                {subject.name}
+                              </span>
+                              <span className="shrink-0 text-[10px] text-slate-400">
+                                {subject.sections} sec
+                              </span>
+                            </span>
+                            <span className="shrink-0 font-semibold tabular-nums text-slate-900 dark:text-white">
+                              {subject.periods}
+                            </span>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+
                 <div className="rounded-xl border border-dashed border-slate-300 p-3 text-xs text-slate-500 dark:border-white/15 dark:text-slate-400">
                   <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-emerald-500" />
-                  The 6-hour active duty target and substitution fairness history arrive with
-                  attendance and cover in Phases 3–6.
+                  Teaching stays within the {weeklyLoad.maxPeriodsPerWeek}-period cap. Substitution
+                  history and fairness arrive with Phase 6.
                 </div>
               </CardContent>
             </Card>

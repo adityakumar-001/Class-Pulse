@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { adminRouter } from "../modules/admin/admin.routes.js";
+import { teacherAssignmentRouter } from "../modules/assignments/assignment.routes.js";
 import { teacherAttendanceRouter } from "../modules/attendance/attendance.routes.js";
 import { authRouter } from "../modules/auth/auth.routes.js";
 import { catalogRouter } from "../modules/catalog/catalog.routes.js";
@@ -21,6 +22,7 @@ apiRouter.get("/", (_req, res) => {
 });
 
 apiRouter.use("/admin", adminRouter);
+apiRouter.use("/teacher/assignments", teacherAssignmentRouter);
 apiRouter.use("/teacher/attendance", teacherAttendanceRouter);
 apiRouter.use("/auth", authRouter);
 apiRouter.use("/catalog", catalogRouter);
