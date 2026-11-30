@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "c1a55b70-0001-4a0e-9d6a-000000000001",
-    "name": "ClassPulse API — Phase 1",
-    "description": "Runnable contract for the ClassPulse foundation API: health, teacher registration, login, refresh rotation, protected profile, and logout.\n\nRun against the local server with the ClassPulse Local environment:\n\n    postman collection run postman/ClassPulse.postman_collection.json -e postman/ClassPulse.local.postman_environment.json\n\nThe run registers a unique pending teacher, verifies that pending accounts cannot sign in, signs in as the seeded admin, refreshes the session, and verifies that logout revokes the refresh token.",
+    "name": "ClassPulse API — Phase 2",
+    "description": "Runnable contract for the ClassPulse Phase 2 API: health, the full auth lifecycle, public registration options, admin approvals, teacher management, RBAC, catalog round-trips, and the audit trail.\n\nRun against the local server with the ClassPulse Local environment:\n\n    postman collection run postman/ClassPulse.postman_collection.json -e postman/ClassPulse.local.postman_environment.json\n\nThe run registers a unique pending teacher, verifies pending/suspended blocking, signs in as the seeded admin, exercises approval and RBAC, round-trips catalog edits, checks the audit trail, and soft-deletes the test account. Seeded admin credentials come from the environment; seeded teacher and candidate passwords are documented in the README.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -16,6 +16,58 @@
     },
     {
       "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "teacherToken",
+      "value": ""
+    },
+    {
+      "key": "phase2Email",
+      "value": ""
+    },
+    {
+      "key": "phase2Password",
+      "value": ""
+    },
+    {
+      "key": "phase2TeacherId",
+      "value": ""
+    },
+    {
+      "key": "mainSubjectId",
+      "value": ""
+    },
+    {
+      "key": "mainSubjectName",
+      "value": ""
+    },
+    {
+      "key": "preferredStage",
+      "value": ""
+    },
+    {
+      "key": "employeeCode",
+      "value": ""
+    },
+    {
+      "key": "subjectId",
+      "value": ""
+    },
+    {
+      "key": "subjectColor",
+      "value": ""
+    },
+    {
+      "key": "ruleId",
+      "value": ""
+    },
+    {
+      "key": "rulePeriods",
       "value": ""
     }
   ],
@@ -382,6 +434,828 @@
             }
           },
           "response": []
+        }
+      ]
+    },
+    {
+      "name": "Phase 2 — Master data & teachers",
+      "description": "Self-contained approval lifecycle: public registration options, teacher registration, admin approval, RBAC, catalog round-trips, audit trail, suspension, and soft delete. Run after the Auth folder or on its own.",
+      "item": [
+        {
+          "name": "Registration options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/registration-options",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "registration-options"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Registration options load\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.mainSubjects).to.be.an(\"array\").with.lengthOf(5);",
+                  "  pm.expect(body.data.classLevels).to.be.an(\"array\").with.lengthOf(13);",
+                  "  pm.expect(body.data.stages).to.be.an(\"array\").with.lengthOf(4);",
+                  "  pm.collectionVariables.set(\"mainSubjectId\", body.data.mainSubjects[0].id);",
+                  "  pm.collectionVariables.set(\"mainSubjectName\", body.data.mainSubjects[0].name);",
+                  "  pm.collectionVariables.set(\"preferredStage\", body.data.stages[0].value);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register approval candidate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Phase Two Candidate\",\n  \"email\": \"{{phase2Email}}\",\n  \"phone\": \"9876501111\",\n  \"password\": \"{{phase2Password}}\",\n  \"confirmPassword\": \"{{phase2Password}}\",\n  \"qualification\": \"M.Sc. Mathematics, B.Ed.\",\n  \"mainSubjectId\": \"{{mainSubjectId}}\",\n  \"experienceYears\": 5,\n  \"preferredStages\": [\n    \"{{preferredStage}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const unique = Date.now() + \".\" + Math.floor(Math.random() * 10000);",
+                  "pm.collectionVariables.set(\"phase2Email\", `phase2.${unique}@classpulse.school`);",
+                  "pm.collectionVariables.set(\"phase2Password\", \"Phase2@12345\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Candidate registers as pending\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.user.status).to.eql(\"pending\");",
+                  "  pm.expect(body.data.user.role).to.eql(\"teacher\");",
+                  "  pm.expect(body.data.user.email).to.eql(pm.collectionVariables.get(\"phase2Email\"));",
+                  "  pm.collectionVariables.set(\"phase2TeacherId\", body.data.user.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin signs in for Phase 2\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data.user.role).to.eql(\"admin\");",
+                  "  pm.expect(body.data.accessToken).to.be.a(\"string\").and.not.empty;",
+                  "  pm.collectionVariables.set(\"adminToken\", body.data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/overview",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "overview"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Overview reflects seeded master data\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.teachers.active).to.be.at.least(60);",
+                  "  pm.expect(data.teachers.pending).to.be.at.least(4);",
+                  "  pm.expect(data.masterData.sections).to.eql(48);",
+                  "  pm.expect(data.masterData.subjects).to.eql(11);",
+                  "  pm.expect(data.masterData.mainSubjects).to.eql(5);",
+                  "  pm.expect(data.bySubject).to.be.an(\"array\").with.lengthOf(5);",
+                  "  pm.expect(data.academicYear).to.match(/^\\d{4}-\\d{2}$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pending applicant is searchable",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/teachers?status=pending&search={{phase2Email}}&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "teachers"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending"
+                },
+                {
+                  "key": "search",
+                  "value": "{{phase2Email}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Pending applicant is found by email\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.total).to.eql(1);",
+                  "  pm.expect(data.items[0].status).to.eql(\"pending\");",
+                  "  pm.expect(data.items[0].email).to.eql(pm.collectionVariables.get(\"phase2Email\"));",
+                  "  pm.collectionVariables.set(\"phase2TeacherId\", data.items[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher detail keeps registration data",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/teachers/{{phase2TeacherId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "teachers", "{{phase2TeacherId}}"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Detail exposes subject, experience, and stage\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.status).to.eql(\"pending\");",
+                  "  pm.expect(data.profile.mainSubject.name).to.eql(pm.collectionVariables.get(\"mainSubjectName\"));",
+                  "  pm.expect(data.profile.experienceYears).to.eql(5);",
+                  "  pm.expect(data.profile.preferredStages).to.include(pm.collectionVariables.get(\"preferredStage\"));",
+                  "  pm.expect(data.weeklyLoad.weeklyCapacity).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve candidate",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"note\": \"Postman Phase 2 approval\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/teachers/{{phase2TeacherId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "teachers", "{{phase2TeacherId}}", "status"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Approval activates and assigns an employee code\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.status).to.eql(\"active\");",
+                  "  pm.expect(data.user.employeeCode).to.match(/^CP-\\d{4}-\\d{4}$/);",
+                  "  pm.collectionVariables.set(\"employeeCode\", data.user.employeeCode);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approved teacher signs in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{phase2Email}}\",\n  \"password\": \"{{phase2Password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Approved teacher can sign in\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data.user.role).to.eql(\"teacher\");",
+                  "  pm.expect(body.data.user.status).to.eql(\"active\");",
+                  "  pm.collectionVariables.set(\"teacherToken\", body.data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher reads own profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["profile"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher profile matches the approved account\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.email).to.eql(pm.collectionVariables.get(\"phase2Email\"));",
+                  "  pm.expect(data.profile.employeeCode).to.eql(pm.collectionVariables.get(\"employeeCode\"));",
+                  "  pm.expect(data.profile.mainSubject.name).to.eql(pm.collectionVariables.get(\"mainSubjectName\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher updates own profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"9812345678\",\n  \"bio\": \"Postman Phase 2 profile check.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["profile"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher can update contact fields\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.phone).to.eql(\"9812345678\");",
+                  "  pm.expect(data.profile.bio).to.eql(\"Postman Phase 2 profile check.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher is blocked from admin routes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/overview",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "overview"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"RBAC blocks teacher access\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.error.code).to.eql(\"FORBIDDEN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Catalog",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalog",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "catalog"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Catalog has 11 subjects, 48 sections, 143 rules\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.subjects).to.have.lengthOf(11);",
+                  "  pm.expect(data.classLevels).to.have.lengthOf(13);",
+                  "  const sections = data.classLevels.flatMap((level) => level.sections);",
+                  "  pm.expect(sections).to.have.lengthOf(48);",
+                  "  pm.expect(data.curriculumRules).to.have.lengthOf(143);",
+                  "  pm.expect(data.academicYear).to.match(/^\\d{4}-\\d{2}$/);",
+                  "  pm.collectionVariables.set(\"subjectId\", data.subjects[0].id);",
+                  "  pm.collectionVariables.set(\"subjectColor\", data.subjects[0].color);",
+                  "  pm.collectionVariables.set(\"ruleId\", data.curriculumRules[0].id);",
+                  "  pm.collectionVariables.set(\"rulePeriods\", data.curriculumRules[0].weeklyPeriods);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Subject update round-trips",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"color\": \"{{subjectColor}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/subjects/{{subjectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "subjects", "{{subjectId}}"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Subject update returns the saved colour\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.id).to.eql(pm.collectionVariables.get(\"subjectId\"));",
+                  "  pm.expect(data.color).to.eql(pm.collectionVariables.get(\"subjectColor\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Curriculum rule update round-trips",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weeklyPeriods\": \"{{rulePeriods}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/curriculum-rules/{{ruleId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "curriculum-rules", "{{ruleId}}"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rule update returns the class-level rule set\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.be.an(\"array\");",
+                  "  const rule = data.find((item) => item.id === pm.collectionVariables.get(\"ruleId\"));",
+                  "  pm.expect(rule).to.be.an(\"object\");",
+                  "  pm.expect(rule.weeklyPeriods).to.eql(Number(pm.collectionVariables.get(\"rulePeriods\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Audit log records Phase 2 actions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/audit?limit=100",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "audit"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Audit trail contains approval, profile, and catalog edits\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.total).to.be.at.least(4);",
+                  "  const actions = new Set(data.items.map((item) => item.action));",
+                  "  for (const action of [\"teacher.status.active\", \"profile.updated\", \"subject.updated\", \"curriculum_rule.updated\"]) {",
+                  "    pm.expect(actions.has(action), `missing ${action}`).to.eql(true);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Suspend teacher",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"suspended\",\n  \"note\": \"Postman Phase 2 cleanup\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/teachers/{{phase2TeacherId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "teachers", "{{phase2TeacherId}}", "status"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Suspension is recorded\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.user.status).to.eql(\"suspended\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Suspended teacher cannot sign in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{phase2Email}}\",\n  \"password\": \"{{phase2Password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Suspended account is blocked\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.error.code).to.eql(\"ACCOUNT_SUSPENDED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reactivate for cleanup",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"note\": \"Reactivate before soft delete\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/teachers/{{phase2TeacherId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "teachers", "{{phase2TeacherId}}", "status"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reactivation succeeds\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.user.status).to.eql(\"active\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Soft-delete teacher",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/teachers/{{phase2TeacherId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "teachers", "{{phase2TeacherId}}"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Soft delete deactivates the account\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.status).to.eql(\"suspended\");",
+                  "  pm.expect(data.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

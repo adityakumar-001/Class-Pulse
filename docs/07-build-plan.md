@@ -67,30 +67,34 @@
 
 ---
 
-### Phase 2 — Master data, approvals, teacher management
+### Phase 2 — Master data, approvals, teacher management ✅
 
 **Backend**
 
-- Models: `ClassLevel`, `Section`, `Subject`, `CurriculumRule`.
-- Seed: 13 class levels, 48 sections, 5 main + 4 extra + 2 special subjects, 60 demo teachers.
-- Admin teacher list/detail/status/reset-password.
-- Teacher profile update.
-- Catalog CRUD.
-- Audit logging foundation.
+- Models: `ClassLevel`, `Section`, `Subject`, `CurriculumRule`, `AuditLog`.
+- Seed: 13 class levels, 48 sections, 11 subjects, 143 curriculum rules (13 × 11), 60 active demo teachers + 4 pending applicants.
+- Admin teacher list/detail/create/update/status/reset-password/soft-deactivate.
+- Admin overview stats and audit log.
+- Teacher profile read/update.
+- Catalog read and subject/class-level/section/curriculum updates.
+- Registration options for the public signup form; registration stores main subject, experience, and preferred stages.
 - API tests for approval and RBAC.
 
 **Frontend**
 
-- Admin dashboard skeleton.
+- Live admin dashboard: teacher/subject/section counts, pending approvals, subject distribution, recent registrations.
 - Approvals page + review drawer.
-- Teachers list/detail.
-- Classes & subjects pages.
-- Teacher profile.
+- Teachers list/detail with edit, approve, suspend, reset-password.
+- Classes & sections page with room/capacity/class-teacher editing.
+- Subjects & curriculum page with the 48-period quota matrix.
+- Audit log page.
+- Teacher profile page with contact edit and password change.
+- Registration subject/experience/stage picker.
 - Empty/loading/error states.
 
 **Exit criteria**
 
-- Admin sees 60 teachers, 48 sections, 5 main subjects.
+- Admin sees 60 active teachers, 4 pending applicants, 48 sections, 5 main subjects.
 - Admin approves a pending teacher; teacher can log in.
 - Rejected/suspended states are handled.
 - All master data is editable by admin only.

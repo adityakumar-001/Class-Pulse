@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
   CalendarCheck,
@@ -20,6 +21,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { SubjectBadge } from "@/components/shared/SubjectBadge";
+import { profileApi } from "@/features/profile/api";
 import { firstName, formatLongDate, getGreeting } from "@/lib/format";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -49,6 +52,11 @@ const quickLinks = [
 
 export function TeacherDashboard() {
   const user = useAuthStore((state) => state.user);
+  const profileQuery = useQuery({
+    queryKey: ["profile", "me"],
+    queryFn: () => profileApi.get(),
+  });
+  const profile = profileQuery.data?.profile;
   const memberSince = user
     ? new Intl.DateTimeFormat("en-IN", { month: "short", year: "numeric" }).format(
         new Date(user.createdAt),
@@ -149,12 +157,25 @@ export function TeacherDashboard() {
                 {user?.fullName}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">{user?.email}</p>
-              <Badge variant="mint" className="mt-3">
-                Teacher · Active
-              </Badge>
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+                <Badge variant="mint">Teacher · Active</Badge>
+                <SubjectBadge subject={profile?.mainSubject} />
+              </div>
             </div>
 
             <dl className="mt-5 space-y-3 border-t border-slate-100 pt-4 text-sm dark:border-white/10">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-slate-500 dark:text-slate-400">Employee ID</dt>
+                <dd className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
+                  {profile?.employeeCode ?? "Pending"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-slate-500 dark:text-slate-400">Main subject</dt>
+                <dd className="font-semibold text-slate-900 dark:text-white">
+                  {profile?.mainSubject?.name ?? "Not assigned"}
+                </dd>
+              </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-slate-500 dark:text-slate-400">Phone</dt>
                 <dd className="font-semibold text-slate-900 dark:text-white">

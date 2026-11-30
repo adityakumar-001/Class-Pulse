@@ -1,6 +1,10 @@
 import { Router } from "express";
+import { adminRouter } from "../modules/admin/admin.routes.js";
 import { authRouter } from "../modules/auth/auth.routes.js";
+import { catalogRouter } from "../modules/catalog/catalog.routes.js";
+import { profileRouter } from "../modules/profile/profile.routes.js";
 import { healthRouter } from "../modules/public/health.routes.js";
+import { publicRouter } from "../modules/public/public.routes.js";
 
 export const apiRouter = Router();
 
@@ -9,11 +13,15 @@ apiRouter.get("/", (_req, res) => {
     success: true,
     data: {
       name: "ClassPulse API",
-      version: "0.1.0",
+      version: "0.2.0",
       docs: "/docs/api",
     },
   });
 });
 
+apiRouter.use("/admin", adminRouter);
 apiRouter.use("/auth", authRouter);
+apiRouter.use("/catalog", catalogRouter);
+apiRouter.use("/profile", profileRouter);
+apiRouter.use("/public", publicRouter);
 apiRouter.use("/health", healthRouter);

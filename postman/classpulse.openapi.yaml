@@ -363,6 +363,774 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /public/registration-options:
+    get:
+      tags: [Public]
+      operationId: getRegistrationOptions
+      summary: Subjects, class levels, and stages for teacher self-registration
+      security: []
+      responses:
+        "200":
+          description: Registration options.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/RegistrationOptions"
+  /public/school-info:
+    get:
+      tags: [Public]
+      operationId: getSchoolInfo
+      summary: Public academic-year and school-day summary
+      security: []
+      responses:
+        "200":
+          description: School info.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    type: object
+                    required: [name, academicYear, timezone, classLevels, sections, periodsPerDay]
+                    properties:
+                      name: { type: string, example: ClassPulse }
+                      tagline: { type: string }
+                      academicYear: { type: string, example: 2026-27 }
+                      timezone: { type: string, example: Asia/Kolkata }
+                      classLevels: { type: integer, example: 13 }
+                      sections: { type: integer, example: 48 }
+                      periodsPerDay: { type: integer, example: 8 }
+                      campusMinutes: { type: integer, example: 480 }
+                      activeDutyMinutes: { type: integer, example: 360 }
+  /profile:
+    get:
+      tags: [Profile]
+      operationId: getMyProfile
+      summary: Read the signed-in teacher's profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Own user and teacher profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherProfileData"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      tags: [Profile]
+      operationId: updateMyProfile
+      summary: Update the signed-in teacher's contact details
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeacherProfileUpdateRequest"
+      responses:
+        "200":
+          description: Updated user and teacher profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherProfileData"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/overview:
+    get:
+      tags: [Admin]
+      operationId: getAdminOverview
+      summary: Teacher and master-data counts for the admin dashboard
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Live overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AdminOverview"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/teachers:
+    get:
+      tags: [Admin]
+      operationId: listTeachers
+      summary: List and search teachers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, pending, active, suspended, rejected]
+            default: all
+        - name: search
+          in: query
+          description: Matches name, email, phone, or employee code.
+          schema:
+            type: string
+            maxLength: 80
+        - name: subjectId
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Paginated teacher directory.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherListData"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags: [Admin]
+      operationId: createTeacher
+      summary: Create an active teacher account
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeacherCreateRequest"
+      responses:
+        "201":
+          description: Teacher created and activated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherDetail"
+        "409":
+          description: Email or phone already in use.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/teachers/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Admin]
+      operationId: getTeacher
+      summary: Read one teacher with assignments and weekly load
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Teacher detail.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherDetail"
+        "404":
+          description: Teacher not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      tags: [Admin]
+      operationId: updateTeacher
+      summary: Update a teacher's profile, subject, and eligibility
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeacherUpdateRequest"
+      responses:
+        "200":
+          description: Updated teacher detail.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherDetail"
+        "404":
+          description: Teacher not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: [Admin]
+      operationId: deactivateTeacher
+      summary: Soft-deactivate a teacher (history retained)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Account suspended.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherStatusResult"
+        "409":
+          description: The account is already suspended.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/teachers/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      tags: [Admin]
+      operationId: updateTeacherStatus
+      summary: Approve, reject, suspend, or reactivate a teacher
+      description: |
+        Moving a pending applicant to `active` assigns the next employee code
+        (`CP-<year>-####`) and records `approvedAt`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeacherStatusUpdateRequest"
+      responses:
+        "200":
+          description: Updated teacher status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherStatusResult"
+        "404":
+          description: Teacher not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation failed, or a rejection reason is missing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/teachers/{id}/reset-password:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [Admin]
+      operationId: resetTeacherPassword
+      summary: Generate a one-time temporary password
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Temporary password issued; existing refresh sessions are revoked.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherStatusResult"
+        "404":
+          description: Teacher not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/catalog:
+    get:
+      tags: [Admin]
+      operationId: getCatalog
+      summary: Subjects, class levels, sections, and curriculum rules
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: academicYear
+          in: query
+          schema:
+            type: string
+            example: 2026-27
+      responses:
+        "200":
+          description: Catalog for the academic year.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/CatalogData"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/subjects/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      tags: [Admin]
+      operationId: updateSubject
+      summary: Update a subject
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubjectUpdateRequest"
+      responses:
+        "200":
+          description: Updated subject.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/Subject"
+        "404":
+          description: Subject not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/class-levels/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      tags: [Admin]
+      operationId: updateClassLevel
+      summary: Update a class level and its section plan
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassLevelUpdateRequest"
+      responses:
+        "200":
+          description: Updated class level with sections.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/ClassLevel"
+        "404":
+          description: Class level not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/sections:
+    post:
+      tags: [Admin]
+      operationId: createSection
+      summary: Add a section to a class level
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SectionCreateRequest"
+      responses:
+        "201":
+          description: Section created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/Section"
+        "409":
+          description: A section with this name already exists for the class level.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/sections/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      tags: [Admin]
+      operationId: updateSection
+      summary: Update room, capacity, class teacher, or active state
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SectionUpdateRequest"
+      responses:
+        "200":
+          description: Updated section.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/Section"
+        "404":
+          description: Section not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/curriculum-rules/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      tags: [Admin]
+      operationId: updateCurriculumRule
+      summary: Update a weekly quota or P1 eligibility rule
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CurriculumRuleUpdateRequest"
+      responses:
+        "200":
+          description: Updated rules for the affected class level.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CurriculumRule"
+        "404":
+          description: Curriculum rule not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/audit:
+    get:
+      tags: [Admin]
+      operationId: listAuditLogs
+      summary: Read the append-only admin audit trail
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+        - name: entityType
+          in: query
+          schema:
+            type: string
+        - name: action
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paginated audit log.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AuditLogData"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /catalog/subjects:
+    get:
+      tags: [Catalog]
+      operationId: listSubjects
+      summary: Active subjects for the signed-in user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Active subjects.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Subject"
+  /catalog/class-levels:
+    get:
+      tags: [Catalog]
+      operationId: listClassLevels
+      summary: Active class levels with sections
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Active class levels.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ClassLevel"
+  /catalog/sections:
+    get:
+      tags: [Catalog]
+      operationId: listSections
+      summary: Flat list of active sections
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Active sections.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Section"
 components:
   securitySchemes:
     bearerAuth:
@@ -626,3 +1394,475 @@ components:
         requestId:
           type: string
           description: Correlation id, also returned in the `x-request-id` header.
+    Stage:
+      type: string
+      enum: [pre_primary, primary, middle, secondary]
+    Subject:
+      type: object
+      required: [id, key, name, shortName, code, type, color, applicableStages, active, order]
+      properties:
+        id: { type: string }
+        key: { type: string, example: math }
+        name: { type: string, example: Mathematics }
+        shortName: { type: string, example: Math }
+        code: { type: string, example: MATH }
+        type: { type: string, enum: [main, extra, special] }
+        color: { type: string, example: "#6366f1" }
+        applicableStages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Stage"
+        active: { type: boolean }
+        order: { type: integer }
+    Section:
+      type: object
+      required: [id, classLevelId, className, classOrder, name, code, room, capacity, active]
+      properties:
+        id: { type: string }
+        classLevelId: { type: string }
+        className: { type: string, example: Class 5 }
+        classOrder: { type: integer }
+        name: { type: string, example: A }
+        code: { type: string, example: C5-A }
+        room: { type: string, example: R-204 }
+        capacity: { type: integer, example: 40 }
+        active: { type: boolean }
+        classTeacherId:
+          type: [string, "null"]
+        classTeacherName:
+          type: [string, "null"]
+    ClassLevel:
+      type: object
+      required: [id, name, slug, stage, order, sectionCount, active, sections]
+      properties:
+        id: { type: string }
+        name: { type: string, example: Class 5 }
+        slug: { type: string, example: class-5 }
+        stage:
+          $ref: "#/components/schemas/Stage"
+        order: { type: integer }
+        sectionCount: { type: integer }
+        active: { type: boolean }
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/Section"
+    CurriculumRule:
+      type: object
+      required:
+        - id
+        - academicYear
+        - classLevelId
+        - className
+        - subjectId
+        - subjectName
+        - subjectShortName
+        - subjectType
+        - subjectColor
+        - weeklyPeriods
+        - maxPerDay
+        - firstPeriodEligible
+        - fixedPeriods
+        - active
+      properties:
+        id: { type: string }
+        academicYear: { type: string, example: 2026-27 }
+        classLevelId: { type: string }
+        className: { type: string }
+        subjectId: { type: string }
+        subjectName: { type: string }
+        subjectShortName: { type: string }
+        subjectType: { type: string, enum: [main, extra, special] }
+        subjectColor: { type: string }
+        weeklyPeriods: { type: integer, minimum: 0, maximum: 48 }
+        maxPerDay: { type: integer, minimum: 1, maximum: 8 }
+        firstPeriodEligible: { type: boolean }
+        fixedDayOfWeek:
+          type: [integer, "null"]
+        fixedPeriods:
+          type: array
+          items: { type: integer }
+        active: { type: boolean }
+    RegistrationOptions:
+      type: object
+      required: [mainSubjects, classLevels, stages]
+      properties:
+        mainSubjects:
+          type: array
+          items:
+            $ref: "#/components/schemas/Subject"
+        classLevels:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClassLevel"
+        stages:
+          type: array
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value:
+                $ref: "#/components/schemas/Stage"
+              label: { type: string, example: Pre-primary }
+    CatalogData:
+      type: object
+      required: [academicYear, subjects, classLevels, curriculumRules]
+      properties:
+        academicYear: { type: string, example: 2026-27 }
+        subjects:
+          type: array
+          items:
+            $ref: "#/components/schemas/Subject"
+        classLevels:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClassLevel"
+        curriculumRules:
+          type: array
+          items:
+            $ref: "#/components/schemas/CurriculumRule"
+    TeacherSubjectRef:
+      type: object
+      required: [id, key, name, shortName, color]
+      properties:
+        id: { type: string }
+        key: { type: string, example: math }
+        name: { type: string, example: Mathematics }
+        shortName: { type: string, example: Math }
+        color: { type: string, example: "#6366f1" }
+    TeacherListItem:
+      type: object
+      required:
+        - id
+        - fullName
+        - email
+        - phone
+        - role
+        - status
+        - createdAt
+        - employeeCode
+        - mainSubject
+        - qualification
+        - experienceYears
+        - preferredStages
+      properties:
+        id: { type: string }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        role: { type: string, enum: [admin, teacher] }
+        status:
+          type: string
+          enum: [pending, active, rejected, suspended]
+        avatarUrl:
+          type: [string, "null"]
+        createdAt: { type: string, format: date-time }
+        lastLoginAt:
+          type: [string, "null"]
+          format: date-time
+        employeeCode:
+          type: [string, "null"]
+          example: CP-2026-0001
+        mainSubject:
+          oneOf:
+            - $ref: "#/components/schemas/TeacherSubjectRef"
+            - type: "null"
+        qualification: { type: string }
+        experienceYears: { type: integer }
+        preferredStages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Stage"
+    TeacherProfileDetail:
+      type: object
+      required:
+        - employeeCode
+        - mainSubject
+        - extraSubjects
+        - qualification
+        - experienceYears
+        - preferredStages
+        - createdAt
+      properties:
+        employeeCode:
+          type: [string, "null"]
+        mainSubject:
+          oneOf:
+            - $ref: "#/components/schemas/TeacherSubjectRef"
+            - type: "null"
+        extraSubjects:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeacherSubjectRef"
+        qualification: { type: string }
+        experienceYears: { type: integer }
+        dateOfBirth:
+          type: [string, "null"]
+          format: date
+        gender:
+          type: [string, "null"]
+          enum: [female, male, other, prefer_not_to_say, null]
+        address: { type: string }
+        emergencyContact: { type: string }
+        bio: { type: string }
+        preferredStages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Stage"
+        joiningDate:
+          type: [string, "null"]
+          format: date
+        approvedAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt: { type: string, format: date-time }
+    TeacherAssignment:
+      type: object
+      required:
+        [id, sectionId, sectionCode, className, subjectId, subjectName, subjectColor, weeklyPeriods]
+      properties:
+        id: { type: string }
+        sectionId: { type: string }
+        sectionCode: { type: string }
+        className: { type: string }
+        subjectId: { type: string }
+        subjectName: { type: string }
+        subjectColor: { type: string }
+        weeklyPeriods: { type: integer }
+    TeacherWeeklyLoad:
+      type: object
+      required: [assignedPeriods, substitutionPeriods, freePeriods, weeklyCapacity]
+      properties:
+        assignedPeriods: { type: integer }
+        substitutionPeriods: { type: integer }
+        freePeriods: { type: integer }
+        weeklyCapacity: { type: integer }
+    TeacherDetail:
+      type: object
+      required: [user, profile, assignments, weeklyLoad]
+      properties:
+        user:
+          $ref: "#/components/schemas/TeacherListItem"
+        profile:
+          $ref: "#/components/schemas/TeacherProfileDetail"
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeacherAssignment"
+        weeklyLoad:
+          $ref: "#/components/schemas/TeacherWeeklyLoad"
+    TeacherListData:
+      type: object
+      required: [items, total, page, limit, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeacherListItem"
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+        totalPages: { type: integer }
+    TeacherStatusResult:
+      type: object
+      required: [user, message]
+      properties:
+        user:
+          $ref: "#/components/schemas/TeacherListItem"
+        message: { type: string }
+        temporaryPassword:
+          type: string
+          description: Present only for reset-password responses.
+    TeacherProfileData:
+      type: object
+      required: [user, profile]
+      properties:
+        user:
+          $ref: "#/components/schemas/AuthUser"
+        profile:
+          $ref: "#/components/schemas/TeacherProfileDetail"
+    AdminOverview:
+      type: object
+      required: [teachers, masterData, bySubject, recentTeachers, academicYear]
+      properties:
+        teachers:
+          type: object
+          required: [total, active, pending, suspended, rejected]
+          properties:
+            total: { type: integer }
+            active: { type: integer }
+            pending: { type: integer }
+            suspended: { type: integer }
+            rejected: { type: integer }
+        masterData:
+          type: object
+          required: [classLevels, sections, subjects, mainSubjects]
+          properties:
+            classLevels: { type: integer }
+            sections: { type: integer }
+            subjects: { type: integer }
+            mainSubjects: { type: integer }
+        bySubject:
+          type: array
+          items:
+            type: object
+            required: [subjectId, name, shortName, color, teacherCount]
+            properties:
+              subjectId: { type: string }
+              name: { type: string }
+              shortName: { type: string }
+              color: { type: string }
+              teacherCount: { type: integer }
+        recentTeachers:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeacherListItem"
+        academicYear: { type: string, example: 2026-27 }
+    AuditLogItem:
+      type: object
+      required:
+        [id, actorId, actorName, action, entityType, entityId, summary, metadata, ip, createdAt]
+      properties:
+        id: { type: string }
+        actorId:
+          type: [string, "null"]
+        actorName: { type: string }
+        action: { type: string, example: teacher.status.active }
+        entityType: { type: string, example: User }
+        entityId:
+          type: [string, "null"]
+        summary: { type: string }
+        metadata:
+          type: [object, "null"]
+          additionalProperties: true
+        ip: { type: string }
+        createdAt: { type: string, format: date-time }
+    AuditLogData:
+      type: object
+      required: [items, total, page, limit, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditLogItem"
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+        totalPages: { type: integer }
+    TeacherStatusUpdateRequest:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [pending, active, rejected, suspended]
+        note:
+          type: string
+          maxLength: 500
+          description: Required when rejecting an application.
+    TeacherUpdateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 80 }
+        phone: { type: string, pattern: "^[6-9][0-9]{9}$" }
+        qualification: { type: string, maxLength: 120 }
+        experienceYears: { type: integer, minimum: 0, maximum: 60 }
+        mainSubjectId:
+          type: [string, "null"]
+        extraSubjectIds:
+          type: array
+          maxItems: 8
+          items: { type: string }
+        preferredStages:
+          type: array
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/Stage"
+        gender:
+          type: [string, "null"]
+          enum: [female, male, other, prefer_not_to_say, null]
+        dateOfBirth:
+          type: [string, "null"]
+        joiningDate:
+          type: [string, "null"]
+        address: { type: string, maxLength: 240 }
+        emergencyContact:
+          type: string
+        bio: { type: string, maxLength: 400 }
+    TeacherCreateRequest:
+      type: object
+      required: [fullName, email, phone, password]
+      additionalProperties: false
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 80 }
+        email: { type: string, format: email }
+        phone: { type: string, pattern: "^[6-9][0-9]{9}$" }
+        password: { type: string, format: password, minLength: 8, maxLength: 72 }
+        mainSubjectId: { type: string }
+        qualification: { type: string, maxLength: 120 }
+        experienceYears: { type: integer, minimum: 0, maximum: 60 }
+    TeacherProfileUpdateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 80 }
+        phone: { type: string, pattern: "^[6-9][0-9]{9}$" }
+        qualification: { type: string, maxLength: 120 }
+        experienceYears: { type: integer, minimum: 0, maximum: 60 }
+        address: { type: string, maxLength: 240 }
+        emergencyContact: { type: string }
+        bio: { type: string, maxLength: 400 }
+        preferredStages:
+          type: array
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/Stage"
+    SubjectUpdateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 2, maxLength: 60 }
+        shortName: { type: string, minLength: 1, maxLength: 20 }
+        color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        applicableStages:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/Stage"
+        active: { type: boolean }
+    ClassLevelUpdateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 2, maxLength: 40 }
+        sectionCount: { type: integer, minimum: 1, maximum: 10 }
+        active: { type: boolean }
+    SectionCreateRequest:
+      type: object
+      required: [classLevelId, name]
+      additionalProperties: false
+      properties:
+        classLevelId: { type: string }
+        name: { type: string, minLength: 1, maxLength: 4 }
+        room: { type: string, maxLength: 20 }
+        capacity: { type: integer, minimum: 1, maximum: 120 }
+    SectionUpdateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        room: { type: string, maxLength: 20 }
+        capacity: { type: integer, minimum: 1, maximum: 120 }
+        classTeacherId:
+          type: [string, "null"]
+        active: { type: boolean }
+    CurriculumRuleUpdateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        weeklyPeriods: { type: integer, minimum: 0, maximum: 48 }
+        maxPerDay: { type: integer, minimum: 1, maximum: 8 }
+        firstPeriodEligible: { type: boolean }
+        active: { type: boolean }

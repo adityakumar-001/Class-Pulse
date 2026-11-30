@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { z } from "zod";
 import { registerSchema, type RegisterInput } from "@classpulse/shared";
 import {
   AlertCircle,
@@ -10,6 +11,7 @@ import {
   BriefcaseBusiness,
   Eye,
   EyeOff,
+  GraduationCap,
   Lock,
   Mail,
   Phone,
@@ -17,29 +19,46 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { AuthLayout } from "@/features/auth/AuthLayout";
 import { authApi } from "@/features/auth/api";
+import { publicApi } from "@/features/auth/publicApi";
 import { ApiError } from "@/lib/api";
+import { cn } from "@/lib/cn";
 
 export function RegisterPage() {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
 
+  const optionsQuery = useQuery({
+    queryKey: ["public", "registration-options"],
+    queryFn: () => publicApi.registrationOptions(),
+    staleTime: 5 * 60_000,
+  });
+
   const {
     register,
+    control,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
-  } = useForm<RegisterInput>({
+  } = useForm<z.input<typeof registerSchema>, unknown, RegisterInput>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       fullName: "",
       email: "",
       phone: "",
       qualification: "",
+      mainSubjectId: undefined,
+      experienceYears: 0,
+      preferredStages: [],
       password: "",
       confirmPassword: "",
     },
   });
+
+  const selectedStages = watch("preferredStages") ?? [];
 
   const mutation = useMutation({
     mutationFn: authApi.register,
@@ -52,6 +71,7 @@ export function RegisterPage() {
   });
 
   const error = mutation.error instanceof ApiError ? mutation.error : null;
+  const options = optionsQuery.data;
 
   return (
     <AuthLayout
@@ -70,7 +90,13 @@ export function RegisterPage() {
       }
     >
       <form
-        onSubmit={handleSubmit((values) => mutation.mutate(values))}
+        onSubmit={handleSubmit((values) =>
+          mutation.mutate({
+            ...values,
+            mainSubjectId: values.mainSubjectId || undefined,
+            preferredStages: values.preferredStages ?? [],
+          }),
+        )}
         className="space-y-4"
         noValidate
       >
@@ -115,13 +141,95 @@ export function RegisterPage() {
           />
         </div>
 
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Controller
+            control={control}
+            name="mainSubjectId"
+            render={({ field }) => (
+              <Select
+                label="Main subject (optional)"
+                value={field.value ?? ""}
+                onChange={(event) => field.onChange(event.target.value || undefined)}
+                error={errors.mainSubjectId?.message}
+                disabled={optionsQuery.isLoading}
+              >
+                <option value="">
+                  {optionsQuery.isLoading ? "Loading subjects…" : "Choose a subject"}
+                </option>
+                {(options?.mainSubjects ?? []).map((subject) => (
+                  <option key={subject.id} value={subject.id}>
+                    {subject.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          />
+          <Input
+            label="Teaching experience (years)"
+            type="number"
+            min={0}
+            max={60}
+            leftIcon={<BriefcaseBusiness className="h-4 w-4" />}
+            error={errors.experienceYears?.message}
+            {...register("experienceYears", { valueAsNumber: true })}
+          />
+        </div>
+
         <Input
           label="Qualification (optional)"
           placeholder="e.g. M.Sc. B.Ed."
-          leftIcon={<BriefcaseBusiness className="h-4 w-4" />}
+          leftIcon={<GraduationCap className="h-4 w-4" />}
           error={errors.qualification?.message}
           {...register("qualification")}
         />
+
+        <div>
+          <p className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+            Preferred stages (optional)
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {(options?.stages ?? []).map((stage) => {
+              const checked = selectedStages.includes(stage.value);
+              return (
+                <button
+                  key={stage.value}
+                  type="button"
+                  aria-pressed={checked}
+                  onClick={() =>
+                    setValue(
+                      "preferredStages",
+                      checked
+                        ? selectedStages.filter((item) => item !== stage.value)
+                        : [...selectedStages, stage.value],
+                      { shouldValidate: true },
+                    )
+                  }
+                  className={cn(
+                    "rounded-xl border px-3 py-2 text-xs font-semibold transition",
+                    checked
+                      ? "border-brand-400 bg-brand-50 text-brand-700 shadow-sm dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-200"
+                      : "border-slate-200 text-slate-600 hover:border-brand-300 dark:border-white/15 dark:text-slate-300",
+                  )}
+                >
+                  {stage.label}
+                </button>
+              );
+            })}
+            {optionsQuery.isLoading
+              ? ["Pre-primary", "Primary", "Middle", "Secondary"].map((label) => (
+                  <span
+                    key={label}
+                    className="animate-pulse rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-300 dark:border-white/10 dark:text-slate-600"
+                  >
+                    {label}
+                  </span>
+                ))
+              : null}
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+            The admin can change your subject and stage preferences during review.
+          </p>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input

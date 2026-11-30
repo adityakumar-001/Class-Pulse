@@ -87,6 +87,73 @@ Server-side checks are mandatory. A teacher can read only their own attendance, 
 
 ---
 
+## 2.1 Phase 2 implemented surface
+
+> The sections below describe the full target contract. This table is the exact surface shipped in Phase 2 and is the source of truth for the current OpenAPI/Postman files.
+
+### Auth, public, and profile
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | Public | Teacher self-registration with optional `mainSubjectId`, `experienceYears`, `preferredStages` |
+| POST | `/auth/login` | Public | Email + password; returns access token and sets refresh cookie |
+| POST | `/auth/refresh` | Cookie | Rotate the refresh session |
+| POST | `/auth/logout` | Cookie | Revoke the session and clear cookies |
+| GET | `/auth/me` | Auth | Current user |
+| POST | `/auth/change-password` | Auth | Current + new password |
+| GET | `/public/registration-options` | Public | Five main subjects, 13 class levels, four stages |
+| GET | `/public/school-info` | Public | Academic year, period/duty summary |
+| GET | `/profile` | Teacher | Own user + teacher profile |
+| PATCH | `/profile` | Teacher | Update own name, phone, qualification, experience, address, emergency contact, bio, preferred stages |
+
+### Admin
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/admin/overview` | Live teacher counts, master-data counts, subject distribution, recent registrations |
+| GET | `/admin/teachers?status=&search=&subjectId=&page=&limit=` | Teacher directory with pagination |
+| POST | `/admin/teachers` | Create a teacher directly (active) |
+| GET | `/admin/teachers/:id` | User + profile + assignments + weekly load |
+| PATCH | `/admin/teachers/:id` | Update profile, main subject, extra-subject eligibility, stages |
+| PATCH | `/admin/teachers/:id/status` | `active`, `suspended`, `rejected`; approval assigns an employee code |
+| POST | `/admin/teachers/:id/reset-password` | Generate a one-time temporary password |
+| DELETE | `/admin/teachers/:id` | Soft-deactivate (suspended, history retained) |
+| GET | `/admin/catalog?academicYear=` | Subjects, class levels with sections, curriculum rules |
+| PATCH | `/admin/subjects/:id` | Update name, short label, colour, stages, active |
+| PATCH | `/admin/class-levels/:id` | Update name, section plan, active |
+| POST | `/admin/sections` | Add a section to a class level |
+| PATCH | `/admin/sections/:id` | Update room, capacity, class teacher, active |
+| PATCH | `/admin/curriculum-rules/:id` | Update weekly periods and P1 eligibility |
+| GET | `/admin/audit?page=&limit=&action=&entityType=` | Append-only admin audit trail |
+
+### Auth-scoped catalog
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/catalog/subjects` | Active subjects |
+| GET | `/catalog/class-levels` | Active class levels with sections |
+| GET | `/catalog/sections` | Flat section list |
+
+### Phase 2 audit actions
+
+```text
+teacher.created
+teacher.updated
+teacher.status.active
+teacher.status.suspended
+teacher.status.rejected
+teacher.password_reset
+teacher.deactivated
+profile.updated
+subject.updated
+class_level.updated
+section.created
+section.updated
+curriculum_rule.updated
+```
+
+---
+
 ## 3. Auth
 
 ### `POST /auth/register/teacher`

@@ -23,6 +23,7 @@ const envSchema = z.object({
   SEED_ADMIN_NAME: z.string().default("School Admin"),
   SEED_ADMIN_EMAIL: z.email().default("admin@classpulse.school"),
   SEED_ADMIN_PASSWORD: z.string().min(8).default("Admin@12345"),
+  SEED_TEACHER_PASSWORD: z.string().min(8).default("Teacher@12345"),
 });
 
 const parsed = envSchema.safeParse(process.env);

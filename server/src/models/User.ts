@@ -9,6 +9,7 @@ export interface UserShape {
   role: Role;
   status: UserStatus;
   avatarUrl: string | null;
+  rejectionReason: string | null;
   lastLoginAt: Date | null;
   passwordChangedAt: Date | null;
   createdAt: Date;
@@ -31,6 +32,7 @@ const userSchema = new Schema<UserShape>(
     role: { type: String, enum: ROLES, default: "teacher", required: true },
     status: { type: String, enum: USER_STATUSES, default: "pending", required: true },
     avatarUrl: { type: String, default: null },
+    rejectionReason: { type: String, default: null, trim: true, maxlength: 500 },
     lastLoginAt: { type: Date, default: null },
     passwordChangedAt: { type: Date, default: null },
   },

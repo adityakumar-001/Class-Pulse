@@ -7,18 +7,22 @@ import {
   ClipboardList,
   Settings,
   Shuffle,
-  UserCheck,
-  UserRound,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { TeacherShell } from "@/components/layout/TeacherShell";
+import { ApprovalsPage } from "@/features/approvals/ApprovalsPage";
+import { AuditPage } from "@/features/audit/AuditPage";
+import { ClassesPage } from "@/features/classes/ClassesPage";
 import { AdminDashboard } from "@/features/dashboard/AdminDashboard";
 import { TeacherDashboard } from "@/features/dashboard/TeacherDashboard";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { RegisterPage } from "@/features/auth/RegisterPage";
 import { PendingPage } from "@/features/auth/PendingPage";
+import { ProfilePage } from "@/features/profile/ProfilePage";
+import { SubjectsPage } from "@/features/subjects/SubjectsPage";
+import { TeacherDetailPage } from "@/features/teachers/TeacherDetailPage";
+import { TeachersPage } from "@/features/teachers/TeachersPage";
 import { ComingSoon, type ComingSoonProps } from "@/features/placeholder/ComingSoon";
 import { LandingPage } from "@/pages/LandingPage";
 import { ForbiddenPage } from "@/pages/ForbiddenPage";
@@ -31,34 +35,6 @@ interface SoonRoute extends ComingSoonProps {
 }
 
 const adminSoonRoutes: SoonRoute[] = [
-  {
-    path: "approvals",
-    title: "Teacher approvals",
-    phase: "Phase 2",
-    icon: UserCheck,
-    description:
-      "Review self-registered teachers, verify their details, and activate or reject accounts with a full audit trail.",
-    bullets: [
-      "Pending queue with profile review",
-      "Approve, reject, suspend, and reset password",
-      "Status history and admin notes",
-      "Approval email / in-app notification",
-    ],
-  },
-  {
-    path: "teachers",
-    title: "Teacher directory",
-    phase: "Phase 2",
-    icon: Users,
-    description:
-      "A searchable directory of all 60 teachers with qualification, subjects, workload, and account status.",
-    bullets: [
-      "Search, filter, and sort by subject",
-      "Profile detail with duty and load history",
-      "Bulk seed and CSV import",
-      "Suspend or reactivate access",
-    ],
-  },
   {
     path: "attendance",
     title: "Attendance board",
@@ -202,20 +178,6 @@ const teacherSoonRoutes: SoonRoute[] = [
       "Automatic substitution impact",
     ],
   },
-  {
-    path: "profile",
-    title: "My profile",
-    phase: "Phase 2",
-    icon: UserRound,
-    description:
-      "Keep your contact details, qualification, and emergency contact current for the school office.",
-    bullets: [
-      "Contact and qualification details",
-      "Emergency contact",
-      "Account status and security",
-      "Password change",
-    ],
-  },
 ];
 
 export function AppRoutes() {
@@ -234,6 +196,12 @@ export function AppRoutes() {
       <Route element={<RequireAuth role="admin" />}>
         <Route path="/admin" element={<AdminShell />}>
           <Route index element={<AdminDashboard />} />
+          <Route path="approvals" element={<ApprovalsPage />} />
+          <Route path="teachers" element={<TeachersPage />} />
+          <Route path="teachers/:id" element={<TeacherDetailPage />} />
+          <Route path="classes" element={<ClassesPage />} />
+          <Route path="subjects" element={<SubjectsPage />} />
+          <Route path="audit" element={<AuditPage />} />
           {adminSoonRoutes.map((route) => (
             <Route
               key={route.path}
@@ -255,6 +223,7 @@ export function AppRoutes() {
       <Route element={<RequireAuth role="teacher" />}>
         <Route path="/teacher" element={<TeacherShell />}>
           <Route index element={<TeacherDashboard />} />
+          <Route path="profile" element={<ProfilePage />} />
           {teacherSoonRoutes.map((route) => (
             <Route
               key={route.path}

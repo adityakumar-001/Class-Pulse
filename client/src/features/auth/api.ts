@@ -1,4 +1,10 @@
-import type { AuthPayload, AuthUser, LoginInput, RegisterInput } from "@classpulse/shared";
+import type {
+  AuthPayload,
+  AuthUser,
+  ChangePasswordInput,
+  LoginInput,
+  RegisterInput,
+} from "@classpulse/shared";
 import { apiRequest } from "@/lib/api";
 
 export const authApi = {
@@ -27,5 +33,12 @@ export const authApi = {
 
   me() {
     return apiRequest<{ user: AuthUser }>("/auth/me");
+  },
+
+  changePassword(input: ChangePasswordInput) {
+    return apiRequest<{ message: string }>("/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
   },
 };

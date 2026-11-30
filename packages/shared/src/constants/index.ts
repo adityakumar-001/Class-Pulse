@@ -7,6 +7,22 @@ export type UserStatus = (typeof USER_STATUSES)[number];
 export const STAGES = ["pre_primary", "primary", "middle", "secondary"] as const;
 export type Stage = (typeof STAGES)[number];
 
+export const STAGE_LABELS: Record<Stage, string> = {
+  pre_primary: "Pre-primary",
+  primary: "Primary",
+  middle: "Middle",
+  secondary: "Secondary",
+};
+
+export const SUBJECT_TYPES = ["main", "extra", "special"] as const;
+export type SubjectType = (typeof SUBJECT_TYPES)[number];
+
+export const SUBJECT_TYPE_LABELS: Record<SubjectType, string> = {
+  main: "Main subject",
+  extra: "Activity subject",
+  special: "Saturday special",
+};
+
 export interface SubjectDefinition {
   key: string;
   name: string;
@@ -117,6 +133,9 @@ export const WEEKLY_QUOTA = {
   saturdaySpecials: 3,
   totalSlots: 48,
 } as const;
+
+/** Indian academic years run April to March. */
+export const ACADEMIC_YEAR_START_MONTH = 4;
 
 export const API_PREFIX = "/api/v1";
 export const REFRESH_COOKIE_NAME = "cp_refresh";

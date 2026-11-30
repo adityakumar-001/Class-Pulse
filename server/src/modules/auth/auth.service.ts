@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import type { AuthUser, ChangePasswordInput, LoginInput, RegisterInput } from "@classpulse/shared";
 import { env } from "../../config/env.js";
 import { AuthSession } from "../../models/AuthSession.js";
+import { Subject } from "../../models/Subject.js";
 import { TeacherProfile } from "../../models/TeacherProfile.js";
 import { User, type UserDocument } from "../../models/User.js";
 import { AppError } from "../../utils/AppError.js";
@@ -69,6 +70,13 @@ export async function registerUser(
     throw AppError.conflict("An account with this email already exists.", "EMAIL_IN_USE");
   }
 
+  if (input.mainSubjectId) {
+    const subject = await Subject.findOne({ _id: input.mainSubjectId, type: "main" });
+    if (!subject) {
+      throw AppError.badRequest("Choose a valid main subject.", "INVALID_MAIN_SUBJECT");
+    }
+  }
+
   const passwordHash = await hashPassword(input.password);
 
   const user = await User.create({
@@ -84,7 +92,9 @@ export async function registerUser(
     await TeacherProfile.create({
       userId: user._id,
       qualification: input.qualification ?? "",
-      experienceYears: 0,
+      experienceYears: input.experienceYears ?? 0,
+      mainSubjectId: input.mainSubjectId ?? null,
+      preferredStages: input.preferredStages ?? [],
     });
   } catch (error) {
     await User.deleteOne({ _id: user._id });

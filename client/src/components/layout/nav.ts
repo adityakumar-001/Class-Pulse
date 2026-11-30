@@ -1,6 +1,8 @@
 import {
   BarChart3,
+  BookOpen,
   BookOpenCheck,
+  Building2,
   CalendarCheck,
   CalendarRange,
   ClipboardList,
@@ -34,13 +36,15 @@ export const adminNav: NavSection[] = [
   {
     label: "People",
     items: [
-      { label: "Approvals", to: "/admin/approvals", icon: UserCheck, soon: "P2" },
-      { label: "Teachers", to: "/admin/teachers", icon: Users, soon: "P2" },
+      { label: "Approvals", to: "/admin/approvals", icon: UserCheck },
+      { label: "Teachers", to: "/admin/teachers", icon: Users },
     ],
   },
   {
     label: "Academics",
     items: [
+      { label: "Classes & sections", to: "/admin/classes", icon: Building2 },
+      { label: "Subjects & curriculum", to: "/admin/subjects", icon: BookOpen },
       { label: "Assignments", to: "/admin/assignments", icon: BookOpenCheck, soon: "P4" },
       { label: "Timetable", to: "/admin/timetable", icon: CalendarRange, soon: "P5" },
       { label: "Substitutions", to: "/admin/substitutions", icon: Shuffle, soon: "P6" },
@@ -55,7 +59,10 @@ export const adminNav: NavSection[] = [
   },
   {
     label: "System",
-    items: [{ label: "Settings", to: "/admin/settings", icon: Settings, soon: "P7" }],
+    items: [
+      { label: "Audit log", to: "/admin/audit", icon: ClipboardList },
+      { label: "Settings", to: "/admin/settings", icon: Settings, soon: "P7" },
+    ],
   },
 ];
 
@@ -76,7 +83,7 @@ export const teacherNav: NavSection[] = [
     label: "Personal",
     items: [
       { label: "Leave requests", to: "/teacher/leave", icon: ClipboardList, soon: "P6" },
-      { label: "My profile", to: "/teacher/profile", icon: UserRound, soon: "P2" },
+      { label: "My profile", to: "/teacher/profile", icon: UserRound },
     ],
   },
 ];

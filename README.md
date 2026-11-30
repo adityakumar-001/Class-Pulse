@@ -2,7 +2,7 @@
 
 A school management system for **teacher attendance, subject allocation, timetable generation, substitutions, and workload fairness**.
 
-> **Current status:** Phase 1 is complete — secure authentication, role-based shells, the design system, and a tested API contract. Phase 2 (master data, approvals, and the 60-teacher seed) is next.
+> **Current status:** Phase 2 is complete — master data (13 class levels, 48 sections, 11 subjects, 143 curriculum rules), the 60-teacher seed, admin approvals, teacher management, catalog editing, and the audit trail. Phase 3 (attendance) is next.
 
 ---
 
@@ -24,7 +24,7 @@ Built with **React 19 + Vite + TypeScript + Tailwind CSS v4** on the client and 
 ```bash
 npm install
 cp .env.example .env          # then replace JWT_ACCESS_SECRET
-npm run seed                  # idempotent admin seed
+npm run seed                  # idempotent admin + master data + 64 teacher accounts
 npm run dev                   # shared watcher + API :4000 + client :5173
 ```
 
@@ -32,12 +32,14 @@ Open **http://localhost:5173**.
 
 **Demo admin:** `admin@classpulse.school` / `Admin@12345` — change the password after the first sign-in.
 
+**Demo teacher:** `ananya.sharma@classpulse.school` / `Teacher@12345` — all 60 seeded teachers share this demo password. Four pending applicants (`ritika.bose@…`, `farhan.ali@…`, `divya.nair@…`, `manav.gupta@…`) are waiting in the approval queue.
+
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Shared package watcher, API on `:4000`, client on `:5173` |
 | `npm run typecheck` | Type-check shared, server, and client |
 | `npm run build` | Production build for all three workspaces |
-| `npm run seed` | Create/refresh the seeded admin (idempotent) |
+| `npm run seed` | Create/refresh the admin, master data, and 64 teacher accounts (idempotent) |
 | `npm run format` | Format the repository with Prettier |
 
 ### API contract
@@ -53,7 +55,7 @@ postman collection run postman/ClassPulse.postman_collection.json \
   -e postman/ClassPulse.local.postman_environment.json
 ```
 
-The run covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, and revoked-session rejection (10 requests, 10 assertions).
+The run covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, revoked-session rejection, the Phase 2 approval lifecycle, RBAC, catalog round-trips, and the audit trail (29 requests, 29 assertions).
 
 ---
 
@@ -128,18 +130,42 @@ ClassPulse/
 
 ---
 
+## What Phase 2 includes
+
+**Backend**
+
+- `Subject`, `ClassLevel`, `Section`, `CurriculumRule`, and `AuditLog` models.
+- Idempotent master-data seed: 11 subjects, 13 class levels, 48 sections, and 143 academic-year curriculum rules.
+- Idempotent teacher seed: 60 active teachers (12 per main subject) plus 4 pending applicants.
+- Public registration options; registration stores main subject, experience, and preferred stages.
+- Admin overview, teacher list/detail/create/update/status/reset-password/soft-deactivate.
+- Catalog read plus subject, class-level, section, and curriculum-rule updates.
+- Teacher self-service profile and password change.
+- Append-only audit trail for every admin mutation.
+
+**Frontend**
+
+- Live admin dashboard with teacher counts, subject distribution, and recent registrations.
+- Approvals queue with a review drawer; teacher directory and detail/edit pages.
+- Classes & sections and subjects/curriculum pages.
+- Audit log timeline with filters.
+- Teacher profile page.
+- Registration subject/experience/stage picker.
+
+---
+
 ## Development status
 
 | Phase | Status |
 | --- | --- |
 | 0. Blueprint and project mapping | ✅ Complete |
 | 1. Foundation, auth, design system | ✅ Complete |
-| 2. Teacher onboarding, master data, subject assignment | ⏳ Next |
-| 3. Attendance and dashboards | ⏳ Planned |
+| 2. Teacher onboarding, master data, subject assignment | ✅ Complete |
+| 3. Attendance and dashboards | ⏳ Next |
 | 4. Subject assignments and coverage | ⏳ Planned |
 | 5. Timetable generation and publishing | ⏳ Planned |
 | 6. Leave, substitutions, fairness | ⏳ Planned |
 | 7. Reports, settings, audit, polish | ⏳ Planned |
 | 8. Hardening and deployment | ⏳ Planned |
 
-**Next step:** Phase 2 — seed 60 teachers and 48 sections, build the approvals queue, and add teacher management. See [07 — Build plan](docs/07-build-plan.md#phase-2--master-data-approvals-teacher-management).
+**Next step:** Phase 3 — teacher self check-in/out, admin attendance override, and daily present/absent dashboards. See [07 — Build plan](docs/07-build-plan.md#phase-3--attendance).

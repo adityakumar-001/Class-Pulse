@@ -51,7 +51,7 @@ function SidebarContent({ role, nav }: DashboardShellProps) {
   };
 
   return (
-    <div className="flex h-full flex-col gap-6 p-5">
+    <div className="flex h-full flex-col gap-5 p-4">
       <div className="flex items-center justify-between pr-8 lg:pr-0">
         <Logo to={role === "admin" ? "/admin" : "/teacher"} />
         <Badge variant={role === "admin" ? "brand" : "mint"} className="hidden xl:inline-flex">
@@ -59,7 +59,7 @@ function SidebarContent({ role, nav }: DashboardShellProps) {
         </Badge>
       </div>
 
-      <nav className="no-scrollbar flex-1 space-y-6 overflow-y-auto pb-2">
+      <nav className="no-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto pb-2">
         {nav.map((section) => (
           <div key={section.label}>
             <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">
@@ -76,7 +76,7 @@ function SidebarContent({ role, nav }: DashboardShellProps) {
                       onClick={() => setSidebarOpen(false)}
                       className={({ isActive }) =>
                         cn(
-                          "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-200",
+                          "group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-200",
                           isActive
                             ? "bg-brand-50 text-brand-700 shadow-sm shadow-brand-600/5 dark:bg-brand-500/10 dark:text-brand-200"
                             : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white",
@@ -112,19 +112,19 @@ function SidebarContent({ role, nav }: DashboardShellProps) {
         ))}
       </nav>
 
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-indigo-900 p-4 text-white shadow-lg shadow-brand-900/20">
+      <div className="relative shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-indigo-900 p-3.5 text-white shadow-lg shadow-brand-900/20">
         <Sparkles className="absolute -right-3 -top-3 h-16 w-16 text-white/10" />
         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-200">
-          Phase 1 live
+          Phase 2 live
         </p>
-        <p className="mt-1 text-sm font-semibold">Foundation &amp; secure sign-in</p>
+        <p className="mt-1 text-sm font-semibold">Master data &amp; approvals</p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/20">
-          <div className="h-full w-1/2 rounded-full bg-mint-400" />
+          <div className="h-full w-3/4 rounded-full bg-mint-400" />
         </div>
-        <p className="mt-2 text-[11px] text-brand-100">Next: master data &amp; approvals</p>
+        <p className="mt-2 text-[11px] text-brand-100">Next: attendance &amp; timetables</p>
       </div>
 
-      <div className="flex items-center gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
+      <div className="flex shrink-0 items-center gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
         <Avatar name={user?.fullName ?? "ClassPulse"} size="sm" src={user?.avatarUrl} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
@@ -291,7 +291,7 @@ export function DashboardShell({ role, nav }: DashboardShellProps) {
             <div className="ml-auto flex items-center gap-2">
               <Badge variant="mint" className="hidden sm:inline-flex">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                Phase 1
+                Phase 2
               </Badge>
               <ThemeToggle />
               <button

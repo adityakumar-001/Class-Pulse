@@ -1,4 +1,15 @@
 import { z } from "zod";
+import { STAGES, SUBJECT_TYPES } from "../constants/index.js";
+
+export const objectIdSchema = z
+  .string()
+  .trim()
+  .regex(/^[0-9a-fA-F]{24}$/, "Choose a valid record.");
+
+export const optionalObjectIdSchema = z
+  .union([objectIdSchema, z.literal("")])
+  .optional()
+  .transform((value) => (value ? value : undefined));
 
 export const passwordSchema = z
   .string()
@@ -28,6 +39,9 @@ export const registerSchema = z
     password: passwordSchema,
     confirmPassword: z.string().min(1, "Confirm your password."),
     qualification: z.string().trim().max(120).optional().or(z.literal("")),
+    mainSubjectId: optionalObjectIdSchema,
+    experienceYears: z.number().int().min(0).max(60).optional(),
+    preferredStages: z.array(z.enum(STAGES)).max(4).optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match.",
@@ -45,6 +59,147 @@ export const changePasswordSchema = z
     path: ["confirmNewPassword"],
   });
 
+export const teacherStatusUpdateSchema = z
+  .object({
+    status: z.enum(["active", "rejected", "suspended", "pending"]),
+    note: z.string().trim().max(500, "Keep the note under 500 characters.").optional(),
+  })
+  .refine((data) => data.status !== "rejected" || (data.note?.length ?? 0) >= 3, {
+    message: "Add a short reason for the rejection.",
+    path: ["note"],
+  });
+
+export const teacherUpdateSchema = z.object({
+  fullName: z.string().trim().min(2).max(80).optional(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number.")
+    .optional(),
+  qualification: z.string().trim().max(120).optional(),
+  experienceYears: z.number().int().min(0).max(60).optional(),
+  mainSubjectId: z.union([objectIdSchema, z.null()]).optional(),
+  extraSubjectIds: z.array(objectIdSchema).max(8).optional(),
+  preferredStages: z.array(z.enum(STAGES)).max(4).optional(),
+  gender: z.enum(["female", "male", "other", "prefer_not_to_say"]).nullable().optional(),
+  dateOfBirth: z.string().trim().nullable().optional(),
+  joiningDate: z.string().trim().nullable().optional(),
+  address: z.string().trim().max(240).optional(),
+  emergencyContact: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number.")
+    .optional()
+    .or(z.literal("")),
+  bio: z.string().trim().max(400).optional(),
+});
+
+export const teacherCreateSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter the teacher's name.").max(80),
+  email: z.email("Enter a valid email address.").trim().toLowerCase(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number."),
+  password: passwordSchema,
+  mainSubjectId: optionalObjectIdSchema,
+  qualification: z.string().trim().max(120).optional().or(z.literal("")),
+  experienceYears: z.number().int().min(0).max(60).optional(),
+});
+
+export const teacherProfileUpdateSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter your name.").max(80).optional(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number.")
+    .optional(),
+  qualification: z.string().trim().max(120).optional(),
+  experienceYears: z.number().int().min(0).max(60).optional(),
+  address: z.string().trim().max(240).optional(),
+  emergencyContact: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number.")
+    .optional()
+    .or(z.literal("")),
+  bio: z.string().trim().max(400).optional(),
+  preferredStages: z.array(z.enum(STAGES)).max(4).optional(),
+});
+
+export const subjectUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(60).optional(),
+  shortName: z.string().trim().min(1).max(20).optional(),
+  color: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour such as #6366f1.")
+    .optional(),
+  applicableStages: z.array(z.enum(STAGES)).min(1).max(4).optional(),
+  active: z.boolean().optional(),
+});
+
+export const classLevelUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(40).optional(),
+  sectionCount: z.coerce.number().int().min(1).max(10).optional(),
+  active: z.boolean().optional(),
+});
+
+export const sectionCreateSchema = z.object({
+  classLevelId: objectIdSchema,
+  name: z.string().trim().min(1, "Enter a section name.").max(4),
+  room: z.string().trim().max(20).optional().or(z.literal("")),
+  capacity: z.coerce.number().int().min(1).max(120).optional(),
+});
+
+export const sectionUpdateSchema = z.object({
+  room: z.string().trim().max(20).optional(),
+  capacity: z.coerce.number().int().min(1).max(120).optional(),
+  classTeacherId: z.union([objectIdSchema, z.null()]).optional(),
+  active: z.boolean().optional(),
+});
+
+export const curriculumRuleUpdateSchema = z.object({
+  weeklyPeriods: z.coerce.number().int().min(0).max(48).optional(),
+  maxPerDay: z.coerce.number().int().min(1).max(8).optional(),
+  firstPeriodEligible: z.boolean().optional(),
+  active: z.boolean().optional(),
+});
+
+export const teacherListQuerySchema = z.object({
+  status: z.enum(["all", "pending", "active", "suspended", "rejected"]).optional().default("all"),
+  search: z.string().trim().max(80).optional(),
+  subjectId: optionalObjectIdSchema,
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+});
+
+export const auditListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(30),
+  entityType: z.string().trim().max(40).optional(),
+  action: z.string().trim().max(60).optional(),
+});
+
+export const academicYearQuerySchema = z.object({
+  academicYear: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}$/, "Use an academic year such as 2026-27.")
+    .optional(),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type TeacherStatusUpdateInput = z.infer<typeof teacherStatusUpdateSchema>;
+export type TeacherUpdateInput = z.infer<typeof teacherUpdateSchema>;
+export type TeacherCreateInput = z.infer<typeof teacherCreateSchema>;
+export type TeacherProfileUpdateInput = z.infer<typeof teacherProfileUpdateSchema>;
+export type SubjectUpdateInput = z.infer<typeof subjectUpdateSchema>;
+export type ClassLevelUpdateInput = z.infer<typeof classLevelUpdateSchema>;
+export type SectionCreateInput = z.infer<typeof sectionCreateSchema>;
+export type SectionUpdateInput = z.infer<typeof sectionUpdateSchema>;
+export type CurriculumRuleUpdateInput = z.infer<typeof curriculumRuleUpdateSchema>;
+export type TeacherListQuery = z.infer<typeof teacherListQuerySchema>;
+export type AuditListQuery = z.infer<typeof auditListQuerySchema>;
