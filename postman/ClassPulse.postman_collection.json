@@ -1,7 +1,7 @@
 {
   "info": {
     "_postman_id": "c1a55b70-0001-4a0e-9d6a-000000000001",
-    "name": "ClassPulse API — Phase 2",
+    "name": "ClassPulse API — Phase 3",
     "description": "Runnable contract for the ClassPulse Phase 2 API: health, the full auth lifecycle, public registration options, admin approvals, teacher management, RBAC, catalog round-trips, and the audit trail.\n\nRun against the local server with the ClassPulse Local environment:\n\n    postman collection run postman/ClassPulse.postman_collection.json -e postman/ClassPulse.local.postman_environment.json\n\nThe run registers a unique pending teacher, verifies pending/suspended blocking, signs in as the seeded admin, exercises approval and RBAC, round-trips catalog edits, checks the audit trail, and soft-deletes the test account. Seeded admin credentials come from the environment; seeded teacher and candidate passwords are documented in the README.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -68,6 +68,34 @@
     },
     {
       "key": "rulePeriods",
+      "value": ""
+    },
+    {
+      "key": "p3Date",
+      "value": ""
+    },
+    {
+      "key": "p3Month",
+      "value": ""
+    },
+    {
+      "key": "p3Total",
+      "value": ""
+    },
+    {
+      "key": "p3TeacherId",
+      "value": ""
+    },
+    {
+      "key": "p3RecordId",
+      "value": ""
+    },
+    {
+      "key": "p3RecordDuty",
+      "value": ""
+    },
+    {
+      "key": "p3HolidayId",
       "value": ""
     }
   ],
@@ -1251,6 +1279,1027 @@
                   "  const data = pm.response.json().data;",
                   "  pm.expect(data.user.status).to.eql(\"suspended\");",
                   "  pm.expect(data.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Phase 3 — Attendance & duty",
+      "item": [
+        {
+          "name": "Admin login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@classpulse.school\",\"password\":\"Admin@12345\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin signs in\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.role).to.eql(\"admin\");",
+                  "  pm.collectionVariables.set(\"adminToken\", data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"ananya.sharma@classpulse.school\",\"password\":\"Teacher@12345\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher signs in\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.role).to.eql(\"teacher\");",
+                  "  pm.collectionVariables.set(\"teacherToken\", data.accessToken);",
+                  "  pm.collectionVariables.set(\"p3TeacherId\", data.user.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attendance board today",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance?limit=100",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Board covers all active teachers\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.summary.total).to.be.at.least(60);",
+                  "  pm.expect(data.items).to.be.an(\"array\").with.lengthOf.at.least(1);",
+                  "  pm.expect(data.items.length).to.be.at.most(data.summary.total);",
+                  "  pm.collectionVariables.set(\"p3Date\", data.dateKey);",
+                  "  pm.collectionVariables.set(\"p3Month\", data.dateKey.slice(0, 7));",
+                  "  pm.collectionVariables.set(\"p3Total\", String(data.summary.total));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attendance summary today",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/summary",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "summary"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Summary counts reconcile with the roster\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const s = data.summary;",
+                  "  pm.expect(s.total).to.eql(Number(pm.collectionVariables.get(\"p3Total\")));",
+                  "  pm.expect(s.present + s.absent + s.late + s.halfDay + s.leave + s.notMarked).to.eql(s.total);",
+                  "  pm.expect(data.dateKey).to.eql(pm.collectionVariables.get(\"p3Date\"));",
+                  "  pm.expect(s.checkedIn).to.be.at.least(s.checkedOut);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher reads own today",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/attendance/today",
+              "host": ["{{baseUrl}}"],
+              "path": ["teacher", "attendance", "today"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher sees only their own day\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.dateKey).to.eql(pm.collectionVariables.get(\"p3Date\"));",
+                  "  pm.expect(data).to.have.property(\"canCheckIn\");",
+                  "  pm.expect(data).to.have.property(\"canCheckOut\");",
+                  "  if (data.record) {",
+                  "    pm.expect(data.record.teacherId).to.eql(pm.collectionVariables.get(\"p3TeacherId\"));",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher checks in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/attendance/check-in",
+              "host": ["{{baseUrl}}"],
+              "path": ["teacher", "attendance", "check-in"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Check-in records campus time\", function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.record.teacherId).to.eql(pm.collectionVariables.get(\"p3TeacherId\"));",
+                  "  pm.expect(data.record.checkInAt).to.be.a(\"string\");",
+                  "  pm.expect(data.record.source).to.eql(\"self\");",
+                  "  pm.expect([\"present\", \"late\"]).to.include(data.record.status);",
+                  "  pm.collectionVariables.set(\"p3RecordId\", data.record.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check-in is idempotent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/attendance/check-in",
+              "host": ["{{baseUrl}}"],
+              "path": ["teacher", "attendance", "check-in"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Second check-in reuses the same record\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.alreadyCheckedIn).to.eql(true);",
+                  "  pm.expect(data.record.id).to.eql(pm.collectionVariables.get(\"p3RecordId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher checks out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/attendance/check-out",
+              "host": ["{{baseUrl}}"],
+              "path": ["teacher", "attendance", "check-out"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Check-out calculates duty and flags short duty\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.record.checkOutAt).to.be.a(\"string\");",
+                  "  pm.expect(data.record.campusMinutes).to.be.at.least(0);",
+                  "  pm.expect(data.record.dutyMinutes).to.be.at.least(0);",
+                  "  pm.expect(data.record.shortDuty).to.be.a(\"boolean\");",
+                  "  pm.collectionVariables.set(\"p3RecordDuty\", String(data.record.dutyMinutes));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin board reflects self check-in",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance?limit=100",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Self check-in appears on the admin board\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const teacherId = pm.collectionVariables.get(\"p3TeacherId\");",
+                  "  const item = data.items.find((row) => row.teacherId === teacherId);",
+                  "  pm.expect(item).to.be.an(\"object\");",
+                  "  pm.expect(item.source).to.eql(\"self\");",
+                  "  pm.expect(item.checkInAt).to.be.a(\"string\");",
+                  "  pm.expect(item.checkOutAt).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher month summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/attendance/summary?month={{p3Month}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["teacher", "attendance", "summary"],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "{{p3Month}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Month summary builds a full calendar\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.days.length).to.be.within(28, 31);",
+                  "  pm.expect(data.month).to.eql(pm.collectionVariables.get(\"p3Month\"));",
+                  "  pm.expect(data.totals).to.have.property(\"complianceRate\");",
+                  "  pm.expect(data.counts.markedDays).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher attendance history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/attendance?page=1&limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["teacher", "attendance"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"History is scoped to the signed-in teacher\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.items.length).to.be.at.least(1);",
+                  "  pm.expect(data.items[0].teacherId).to.eql(pm.collectionVariables.get(\"p3TeacherId\"));",
+                  "  pm.expect(data.items[0].dateKey).to.eql(pm.collectionVariables.get(\"p3Date\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin marks absent on a past date",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateKey\":\"2026-09-01\",\"status\":\"absent\",\"note\":\"Postman Phase 3 override\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/{{p3TeacherId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "{{p3TeacherId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin override marks absent without timestamps\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.record.status).to.eql(\"absent\");",
+                  "  pm.expect(data.record.checkInAt).to.eql(null);",
+                  "  pm.expect(data.record.checkOutAt).to.eql(null);",
+                  "  pm.expect(data.summary.absent).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin marks present with standard times",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateKey\":\"2026-09-01\",\"status\":\"present\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/{{p3TeacherId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "{{p3TeacherId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Present defaults to a compliant 6-hour duty\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.record.status).to.eql(\"present\");",
+                  "  pm.expect(data.record.checkInAt).to.be.a(\"string\");",
+                  "  pm.expect(data.record.checkOutAt).to.be.a(\"string\");",
+                  "  pm.expect(data.record.dutyMinutes).to.eql(360);",
+                  "  pm.expect(data.record.shortDuty).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin recalculates duty",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateKey\":\"2026-09-01\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/{{p3TeacherId}}/recalculate-duty",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "{{p3TeacherId}}", "recalculate-duty"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Recalculation rebuilds duty from timestamps\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.record.dutyMinutes).to.eql(360);",
+                  "  pm.expect(data.record.shortDuty).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin override flags short duty",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateKey\":\"2026-09-01\",\"status\":\"present\",\"dutyMinutes\":300}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/{{p3TeacherId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "{{p3TeacherId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Duty override below target sets short duty\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.record.dutyMinutes).to.eql(300);",
+                  "  pm.expect(data.record.shortDuty).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin clears the past date",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateKey\":\"2026-09-01\",\"status\":\"not_marked\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/{{p3TeacherId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "{{p3TeacherId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Clearing removes the override record\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.record).to.eql(null);",
+                  "  pm.expect(data.message).to.include(\"cleared\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin bulk marks present",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateKey\":\"2026-09-02\",\"entries\":[{\"teacherId\":\"{{p3TeacherId}}\",\"status\":\"present\"}],\"autoCover\":false}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/bulk",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "bulk"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Bulk save writes every entry\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.updated).to.eql(1);",
+                  "  pm.expect(data.summary.present).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin bulk clears the date",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateKey\":\"2026-09-02\",\"entries\":[{\"teacherId\":\"{{p3TeacherId}}\",\"status\":\"not_marked\"}],\"autoCover\":false}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/bulk",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "bulk"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Bulk clear leaves no record behind\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.updated).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin creates a holiday",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateKey\":\"2026-12-25\",\"name\":\"Christmas\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/holidays",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "holidays"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Holiday is created for the academic year\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.dateKey).to.eql(\"2026-12-25\");",
+                  "  pm.expect(data.name).to.eql(\"Christmas\");",
+                  "  pm.expect(data.academicYear).to.match(/^\\d{4}-\\d{2}$/);",
+                  "  pm.collectionVariables.set(\"p3HolidayId\", data.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Holiday appears in the calendar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/holidays?from=2026-12-01&to=2026-12-31",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "holidays"],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-31"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Holiday list includes the new date\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const holidays = pm.response.json().data;",
+                  "  pm.expect(holidays.some((day) => day.id === pm.collectionVariables.get(\"p3HolidayId\"))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Holiday makes the day non-working",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/summary?dateKey=2026-12-25",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "summary"],
+              "query": [
+                {
+                  "key": "dateKey",
+                  "value": "2026-12-25"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Summary marks the day as a holiday\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.isHoliday).to.eql(true);",
+                  "  pm.expect(data.isWorkingDay).to.eql(false);",
+                  "  pm.expect(data.holiday.name).to.eql(\"Christmas\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin deletes the holiday",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/holidays/{{p3HolidayId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "holidays", "{{p3HolidayId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Holiday cleanup succeeds\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get(\"p3HolidayId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attendance CSV export",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/export?from=2026-09-01&to=2026-09-02",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "export"],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-09-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-09-02"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSV export streams the register header\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\");",
+                  "  pm.expect(pm.response.text()).to.include(\"Teacher\");",
+                  "  pm.expect(pm.response.text()).to.include(\"Duty minutes\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher is blocked from the admin board",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher cannot read the admin board\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin is blocked from teacher attendance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/attendance/today",
+              "host": ["{{baseUrl}}"],
+              "path": ["teacher", "attendance", "today"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin cannot use the teacher self-service route\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cleanup today's demo attendance",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateKey\":\"{{p3Date}}\",\"status\":\"not_marked\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/attendance/{{p3TeacherId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "attendance", "{{p3TeacherId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Demo teacher is left unmarked for the next run\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.record).to.eql(null);",
                   "});"
                 ]
               }

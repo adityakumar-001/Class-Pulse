@@ -101,7 +101,9 @@
 
 ---
 
-### Phase 3 — Attendance and daily dashboards
+### Phase 3 — Attendance and daily dashboards ✅
+
+**Status:** ✅ Complete — attendance API, admin board, teacher duty card, month heatmap, realtime updates, holidays, and CSV export shipped.
 
 **Backend**
 
@@ -110,7 +112,9 @@
 - Admin daily board, bulk mark, override, duty calculation.
 - Attendance summary and history.
 - Basic admin/teacher dashboard endpoints.
-- Socket auth + `attendance:marked` event.
+- Socket auth + `attendance:marked` and `attendance:updated` events.
+- Holiday management and CSV export.
+- `autoCover` accepted as a forward-compatible flag; cover generation remains Phase 6.
 - Tests for uniqueness, duty, cutoff, RBAC.
 
 **Frontend**

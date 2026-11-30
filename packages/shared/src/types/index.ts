@@ -1,4 +1,11 @@
-import type { Role, Stage, SubjectType, UserStatus } from "../constants/index.js";
+import type {
+  AttendanceSource,
+  AttendanceStatus,
+  Role,
+  Stage,
+  SubjectType,
+  UserStatus,
+} from "../constants/index.js";
 
 export interface AuthUser {
   id: string;
@@ -241,4 +248,196 @@ export interface AuditLogData {
   page: number;
   limit: number;
   totalPages: number;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 3 — attendance                                                */
+/* ------------------------------------------------------------------ */
+
+export interface HolidaySummary {
+  id: string;
+  dateKey: string;
+  name: string;
+  academicYear: string;
+}
+
+export interface AttendanceRecord {
+  id: string;
+  teacherId: string;
+  dateKey: string;
+  academicYear: string;
+  status: AttendanceStatus;
+  checkInAt: string | null;
+  checkOutAt: string | null;
+  campusMinutes: number;
+  breakMinutes: number;
+  dutyMinutes: number;
+  shortDuty: boolean;
+  source: AttendanceSource;
+  markedBy: string | null;
+  markedByName: string | null;
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AttendanceCounts {
+  total: number;
+  present: number;
+  absent: number;
+  late: number;
+  halfDay: number;
+  leave: number;
+  notMarked: number;
+  shortDuty: number;
+  checkedIn: number;
+  checkedOut: number;
+}
+
+export interface AttendanceBoardItem {
+  teacherId: string;
+  fullName: string;
+  email: string;
+  employeeCode: string | null;
+  avatarUrl: string | null;
+  mainSubject: TeacherSubjectRef | null;
+  attendanceId: string | null;
+  status: AttendanceStatus;
+  checkInAt: string | null;
+  checkOutAt: string | null;
+  campusMinutes: number;
+  breakMinutes: number;
+  dutyMinutes: number;
+  shortDuty: boolean;
+  source: AttendanceSource;
+  markedByName: string | null;
+  note: string;
+  updatedAt: string | null;
+}
+
+export interface AdminAttendanceSummary {
+  dateKey: string;
+  dayOfWeek: number;
+  isWorkingDay: boolean;
+  isHoliday: boolean;
+  holiday: HolidaySummary | null;
+  summary: AttendanceCounts;
+}
+
+export interface AdminAttendanceBoard {
+  dateKey: string;
+  dayOfWeek: number;
+  isWorkingDay: boolean;
+  isHoliday: boolean;
+  holiday: HolidaySummary | null;
+  summary: AttendanceCounts;
+  items: AttendanceBoardItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  generatedAt: string;
+}
+
+export interface AdminAttendanceUpdateResult {
+  dateKey: string;
+  record: AttendanceRecord | null;
+  summary: AttendanceCounts;
+  substitutionsCreated: number;
+  uncoveredSlots: number;
+  message: string;
+}
+
+export interface AdminAttendanceBulkResult {
+  dateKey: string;
+  updated: number;
+  summary: AttendanceCounts;
+  substitutionsCreated: number;
+  uncoveredSlots: number;
+  message: string;
+}
+
+export interface TeacherAttendanceToday {
+  dateKey: string;
+  dayOfWeek: number;
+  isWorkingDay: boolean;
+  isHoliday: boolean;
+  holiday: HolidaySummary | null;
+  record: AttendanceRecord | null;
+  status: AttendanceStatus;
+  canCheckIn: boolean;
+  canCheckOut: boolean;
+  reason: string | null;
+  serverTime: string;
+}
+
+export interface AttendanceCheckInResult {
+  record: AttendanceRecord;
+  alreadyCheckedIn: boolean;
+  serverTime: string;
+}
+
+export interface AttendanceCheckOutResult {
+  record: AttendanceRecord;
+  alreadyCheckedOut: boolean;
+  serverTime: string;
+}
+
+export interface AttendanceHistoryData {
+  items: AttendanceRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface AttendanceMonthDay {
+  dateKey: string;
+  dayOfWeek: number;
+  isWorkingDay: boolean;
+  isHoliday: boolean;
+  holidayName: string | null;
+  isFuture: boolean;
+  status: AttendanceStatus;
+  checkInAt: string | null;
+  checkOutAt: string | null;
+  campusMinutes: number;
+  breakMinutes: number;
+  dutyMinutes: number;
+  shortDuty: boolean;
+  note: string;
+}
+
+export interface AttendanceMonthSummary {
+  month: string;
+  monthLabel: string;
+  days: AttendanceMonthDay[];
+  counts: {
+    present: number;
+    absent: number;
+    late: number;
+    halfDay: number;
+    leave: number;
+    notMarked: number;
+    workingDays: number;
+    markedDays: number;
+    shortDutyDays: number;
+    compliantDays: number;
+  };
+  totals: {
+    campusMinutes: number;
+    breakMinutes: number;
+    dutyMinutes: number;
+    expectedDutyMinutes: number;
+    complianceRate: number;
+  };
+  todayDateKey: string;
+}
+
+export interface AttendanceRealtimeEvent {
+  teacherId: string;
+  dateKey: string;
+  status: AttendanceStatus;
+  source: AttendanceSource;
+  updatedAt: string;
 }

@@ -2,7 +2,6 @@ import { Route, Routes } from "react-router-dom";
 import {
   BarChart3,
   BookOpenCheck,
-  CalendarCheck,
   CalendarRange,
   ClipboardList,
   Settings,
@@ -12,6 +11,8 @@ import {
 import { AdminShell } from "@/components/layout/AdminShell";
 import { TeacherShell } from "@/components/layout/TeacherShell";
 import { ApprovalsPage } from "@/features/approvals/ApprovalsPage";
+import { AdminAttendancePage } from "@/features/attendance/AdminAttendancePage";
+import { TeacherAttendancePage } from "@/features/attendance/TeacherAttendancePage";
 import { AuditPage } from "@/features/audit/AuditPage";
 import { ClassesPage } from "@/features/classes/ClassesPage";
 import { AdminDashboard } from "@/features/dashboard/AdminDashboard";
@@ -35,20 +36,6 @@ interface SoonRoute extends ComingSoonProps {
 }
 
 const adminSoonRoutes: SoonRoute[] = [
-  {
-    path: "attendance",
-    title: "Attendance board",
-    phase: "Phase 3",
-    icon: CalendarCheck,
-    description:
-      "The daily present/absent board with self check-ins, admin overrides, active-duty calculations, and short-duty flags.",
-    bullets: [
-      "One record per teacher per date",
-      "Present, absent, leave, late, half-day",
-      "8-hour campus day and 6-hour active duty",
-      "Auto-cover remaining periods on absence",
-    ],
-  },
   {
     path: "assignments",
     title: "Subject assignments",
@@ -137,20 +124,6 @@ const teacherSoonRoutes: SoonRoute[] = [
     ],
   },
   {
-    path: "attendance",
-    title: "My attendance",
-    phase: "Phase 3",
-    icon: CalendarCheck,
-    description:
-      "Check in and out, watch your active-duty progress, and review your monthly attendance history.",
-    bullets: [
-      "8-hour campus timer",
-      "6-hour active-duty ring",
-      "Break deductions explained",
-      "Monthly heatmap and history",
-    ],
-  },
-  {
     path: "substitutions",
     title: "My substitutions",
     phase: "Phase 6",
@@ -201,6 +174,7 @@ export function AppRoutes() {
           <Route path="teachers/:id" element={<TeacherDetailPage />} />
           <Route path="classes" element={<ClassesPage />} />
           <Route path="subjects" element={<SubjectsPage />} />
+          <Route path="attendance" element={<AdminAttendancePage />} />
           <Route path="audit" element={<AuditPage />} />
           {adminSoonRoutes.map((route) => (
             <Route
@@ -224,6 +198,7 @@ export function AppRoutes() {
         <Route path="/teacher" element={<TeacherShell />}>
           <Route index element={<TeacherDashboard />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="attendance" element={<TeacherAttendancePage />} />
           {teacherSoonRoutes.map((route) => (
             <Route
               key={route.path}

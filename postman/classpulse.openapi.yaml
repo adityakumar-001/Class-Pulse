@@ -1131,6 +1131,513 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/Section"
+  /teacher/attendance/today:
+    get:
+      tags: [Teacher]
+      operationId: getTeacherAttendanceToday
+      summary: Read today's attendance and check-in availability
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Today's attendance envelope for the signed-in teacher.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherAttendanceToday"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Teacher role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/attendance/check-in:
+    post:
+      tags: [Teacher]
+      operationId: teacherCheckIn
+      summary: Check in for today (idempotent)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The teacher was already checked in; the original record is returned.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AttendanceCheckInResult"
+        "201":
+          description: A new check-in was recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AttendanceCheckInResult"
+        "400":
+          description: Check-in is outside school hours or the day is not a working day.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The teacher is on approved leave or already marked absent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/attendance/check-out:
+    post:
+      tags: [Teacher]
+      operationId: teacherCheckOut
+      summary: Check out for today (idempotent)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Check-out completed, or the original check-out is returned.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AttendanceCheckOutResult"
+        "400":
+          description: The teacher has not checked in yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/attendance/summary:
+    get:
+      tags: [Teacher]
+      operationId: getTeacherAttendanceMonth
+      summary: Month calendar, counts, and compliance totals
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: month
+          in: query
+          description: Month key in `YYYY-MM` form. Defaults to the current school month.
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}$"
+      responses:
+        "200":
+          description: Month summary for the signed-in teacher.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AttendanceMonthSummary"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/attendance:
+    get:
+      tags: [Teacher]
+      operationId: getTeacherAttendanceHistory
+      summary: Paginated attendance history for the signed-in teacher
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        - name: to
+          in: query
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Paginated history scoped to the signed-in teacher.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AttendanceHistoryData"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/attendance:
+    get:
+      tags: [Admin]
+      operationId: getAdminAttendanceBoard
+      summary: Daily attendance board with virtual not-marked rows
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dateKey
+          in: query
+          description: School date in `YYYY-MM-DD` form. Defaults to today.
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, present, absent, late, half_day, leave, not_marked]
+            default: all
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 80
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Board rows, summary counts, and working-day context.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AttendanceBoardData"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/attendance/summary:
+    get:
+      tags: [Admin]
+      operationId: getAdminAttendanceSummary
+      summary: Present/absent counts for one school date
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dateKey
+          in: query
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      responses:
+        "200":
+          description: Counts across active teachers, including virtual not-marked rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AttendanceSummaryData"
+  /admin/attendance/export:
+    get:
+      tags: [Admin]
+      operationId: exportAttendanceCsv
+      summary: Download the attendance register as CSV
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        - name: to
+          in: query
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      responses:
+        "200":
+          description: UTF-8 CSV attachment.
+          content:
+            text/csv:
+              schema:
+                type: string
+  /admin/attendance/bulk:
+    post:
+      tags: [Admin]
+      operationId: bulkAdminAttendance
+      summary: Save several attendance changes for one date
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttendanceBulkRequest"
+      responses:
+        "200":
+          description: Updated count and refreshed summary.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AttendanceBulkResult"
+        "400":
+          description: Invalid date or a non-active teacher in the payload.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/attendance/{teacherId}:
+    parameters:
+      - name: teacherId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      tags: [Admin]
+      operationId: upsertAdminAttendance
+      summary: Mark or override one teacher's attendance
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttendanceUpsertRequest"
+      responses:
+        "200":
+          description: The saved record (or null when cleared) and refreshed counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AttendanceUpdateResult"
+        "400":
+          description: Future date, invalid time range, or invalid status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: The active teacher could not be found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/attendance/{teacherId}/recalculate-duty:
+    post:
+      tags: [Admin]
+      operationId: recalculateAttendanceDuty
+      summary: Recalculate active duty from stored timestamps
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: teacherId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dateKey]
+              additionalProperties: false
+              properties:
+                dateKey:
+                  type: string
+                  pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      responses:
+        "200":
+          description: Recalculated duty and short-duty flag.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AttendanceUpdateResult"
+        "400":
+          description: Check-in or check-out timestamps are missing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: No attendance record exists for that teacher and date.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/attendance/holidays:
+    get:
+      tags: [Admin]
+      operationId: listHolidays
+      summary: List declared holidays
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        - name: to
+          in: query
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      responses:
+        "200":
+          description: Holidays in the requested range.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Holiday"
+    post:
+      tags: [Admin]
+      operationId: createHoliday
+      summary: Declare a school holiday
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HolidayCreateRequest"
+      responses:
+        "201":
+          description: The new holiday.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/Holiday"
+        "409":
+          description: A holiday already exists on that date.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/attendance/holidays/{id}:
+    delete:
+      tags: [Admin]
+      operationId: deleteHoliday
+      summary: Remove a declared holiday
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The removed holiday.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/Holiday"
+        "404":
+          description: The holiday could not be found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     bearerAuth:
@@ -1866,3 +2373,407 @@ components:
         maxPerDay: { type: integer, minimum: 1, maximum: 8 }
         firstPeriodEligible: { type: boolean }
         active: { type: boolean }
+    AttendanceStatus:
+      type: string
+      enum: [present, absent, late, half_day, leave, not_marked]
+    AttendanceSource:
+      type: string
+      enum: [self, admin, system, leave]
+    AttendanceRecord:
+      type: object
+      required:
+        [
+          id,
+          teacherId,
+          dateKey,
+          academicYear,
+          status,
+          checkInAt,
+          checkOutAt,
+          campusMinutes,
+          breakMinutes,
+          dutyMinutes,
+          shortDuty,
+          source,
+          markedBy,
+          markedByName,
+          note,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string }
+        teacherId: { type: string }
+        dateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        academicYear: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+        status:
+          $ref: "#/components/schemas/AttendanceStatus"
+        checkInAt:
+          type: [string, "null"]
+          format: date-time
+        checkOutAt:
+          type: [string, "null"]
+          format: date-time
+        campusMinutes: { type: integer, minimum: 0 }
+        breakMinutes: { type: integer, minimum: 0 }
+        dutyMinutes: { type: integer, minimum: 0 }
+        shortDuty: { type: boolean }
+        source:
+          $ref: "#/components/schemas/AttendanceSource"
+        markedBy:
+          type: [string, "null"]
+        markedByName:
+          type: [string, "null"]
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AttendanceCounts:
+      type: object
+      required:
+        [total, present, absent, late, halfDay, leave, notMarked, shortDuty, checkedIn, checkedOut]
+      properties:
+        total: { type: integer, minimum: 0 }
+        present: { type: integer, minimum: 0 }
+        absent: { type: integer, minimum: 0 }
+        late: { type: integer, minimum: 0 }
+        halfDay: { type: integer, minimum: 0 }
+        leave: { type: integer, minimum: 0 }
+        notMarked: { type: integer, minimum: 0 }
+        shortDuty: { type: integer, minimum: 0 }
+        checkedIn: { type: integer, minimum: 0 }
+        checkedOut: { type: integer, minimum: 0 }
+    AttendanceBoardItem:
+      type: object
+      required:
+        [
+          teacherId,
+          fullName,
+          email,
+          employeeCode,
+          avatarUrl,
+          mainSubject,
+          attendanceId,
+          status,
+          checkInAt,
+          checkOutAt,
+          campusMinutes,
+          breakMinutes,
+          dutyMinutes,
+          shortDuty,
+          source,
+          markedByName,
+          note,
+          updatedAt,
+        ]
+      properties:
+        teacherId: { type: string }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        employeeCode:
+          type: [string, "null"]
+        avatarUrl:
+          type: [string, "null"]
+        mainSubject:
+          oneOf:
+            - $ref: "#/components/schemas/TeacherSubjectRef"
+            - type: "null"
+        attendanceId:
+          type: [string, "null"]
+        status:
+          $ref: "#/components/schemas/AttendanceStatus"
+        checkInAt:
+          type: [string, "null"]
+          format: date-time
+        checkOutAt:
+          type: [string, "null"]
+          format: date-time
+        campusMinutes: { type: integer, minimum: 0 }
+        breakMinutes: { type: integer, minimum: 0 }
+        dutyMinutes: { type: integer, minimum: 0 }
+        shortDuty: { type: boolean }
+        source:
+          $ref: "#/components/schemas/AttendanceSource"
+        markedByName:
+          type: [string, "null"]
+        note: { type: string }
+        updatedAt:
+          type: [string, "null"]
+          format: date-time
+    AttendanceSummaryData:
+      type: object
+      required: [dateKey, dayOfWeek, isWorkingDay, isHoliday, holiday, summary]
+      properties:
+        dateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        dayOfWeek: { type: integer, minimum: 0, maximum: 6 }
+        isWorkingDay: { type: boolean }
+        isHoliday: { type: boolean }
+        holiday:
+          oneOf:
+            - $ref: "#/components/schemas/Holiday"
+            - type: "null"
+        summary:
+          $ref: "#/components/schemas/AttendanceCounts"
+    AttendanceBoardData:
+      type: object
+      required:
+        [
+          dateKey,
+          dayOfWeek,
+          isWorkingDay,
+          isHoliday,
+          holiday,
+          summary,
+          items,
+          total,
+          page,
+          limit,
+          totalPages,
+          generatedAt,
+        ]
+      properties:
+        dateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        dayOfWeek: { type: integer, minimum: 0, maximum: 6 }
+        isWorkingDay: { type: boolean }
+        isHoliday: { type: boolean }
+        holiday:
+          oneOf:
+            - $ref: "#/components/schemas/Holiday"
+            - type: "null"
+        summary:
+          $ref: "#/components/schemas/AttendanceCounts"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceBoardItem"
+        total: { type: integer, minimum: 0 }
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1 }
+        totalPages: { type: integer, minimum: 1 }
+        generatedAt: { type: string, format: date-time }
+    AttendanceUpdateResult:
+      type: object
+      required: [dateKey, record, summary, substitutionsCreated, uncoveredSlots, message]
+      properties:
+        dateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        record:
+          oneOf:
+            - $ref: "#/components/schemas/AttendanceRecord"
+            - type: "null"
+        summary:
+          $ref: "#/components/schemas/AttendanceCounts"
+        substitutionsCreated: { type: integer, minimum: 0 }
+        uncoveredSlots: { type: integer, minimum: 0 }
+        message: { type: string }
+    AttendanceBulkRequest:
+      type: object
+      required: [dateKey, entries]
+      additionalProperties: false
+      properties:
+        dateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        entries:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            required: [teacherId, status]
+            additionalProperties: false
+            properties:
+              teacherId: { type: string }
+              status:
+                $ref: "#/components/schemas/AttendanceStatus"
+              note: { type: string, maxLength: 300 }
+        autoCover: { type: boolean, default: false }
+    AttendanceBulkResult:
+      type: object
+      required: [dateKey, updated, summary, substitutionsCreated, uncoveredSlots, message]
+      properties:
+        dateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        updated: { type: integer, minimum: 1 }
+        summary:
+          $ref: "#/components/schemas/AttendanceCounts"
+        substitutionsCreated: { type: integer, minimum: 0 }
+        uncoveredSlots: { type: integer, minimum: 0 }
+        message: { type: string }
+    AttendanceUpsertRequest:
+      type: object
+      required: [dateKey, status]
+      additionalProperties: false
+      properties:
+        dateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        status:
+          $ref: "#/components/schemas/AttendanceStatus"
+        note: { type: string, maxLength: 300 }
+        checkInAt:
+          type: [string, "null"]
+          format: date-time
+        checkOutAt:
+          type: [string, "null"]
+          format: date-time
+        dutyMinutes: { type: integer, minimum: 0, maximum: 720 }
+        autoCover: { type: boolean, default: false }
+    Holiday:
+      type: object
+      required: [id, dateKey, name, academicYear]
+      properties:
+        id: { type: string }
+        dateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        name: { type: string }
+        academicYear: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+    HolidayCreateRequest:
+      type: object
+      required: [dateKey, name]
+      additionalProperties: false
+      properties:
+        dateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        name: { type: string, minLength: 2, maxLength: 80 }
+    TeacherAttendanceToday:
+      type: object
+      required:
+        [
+          dateKey,
+          dayOfWeek,
+          isWorkingDay,
+          isHoliday,
+          holiday,
+          record,
+          status,
+          canCheckIn,
+          canCheckOut,
+          reason,
+          serverTime,
+        ]
+      properties:
+        dateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        dayOfWeek: { type: integer, minimum: 0, maximum: 6 }
+        isWorkingDay: { type: boolean }
+        isHoliday: { type: boolean }
+        holiday:
+          oneOf:
+            - $ref: "#/components/schemas/Holiday"
+            - type: "null"
+        record:
+          oneOf:
+            - $ref: "#/components/schemas/AttendanceRecord"
+            - type: "null"
+        status:
+          $ref: "#/components/schemas/AttendanceStatus"
+        canCheckIn: { type: boolean }
+        canCheckOut: { type: boolean }
+        reason:
+          type: [string, "null"]
+        serverTime: { type: string, format: date-time }
+    AttendanceCheckInResult:
+      type: object
+      required: [record, alreadyCheckedIn, serverTime]
+      properties:
+        record:
+          $ref: "#/components/schemas/AttendanceRecord"
+        alreadyCheckedIn: { type: boolean }
+        serverTime: { type: string, format: date-time }
+    AttendanceCheckOutResult:
+      type: object
+      required: [record, alreadyCheckedOut, serverTime]
+      properties:
+        record:
+          $ref: "#/components/schemas/AttendanceRecord"
+        alreadyCheckedOut: { type: boolean }
+        serverTime: { type: string, format: date-time }
+    AttendanceHistoryData:
+      type: object
+      required: [items, total, page, limit, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceRecord"
+        total: { type: integer, minimum: 0 }
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1 }
+        totalPages: { type: integer, minimum: 1 }
+    AttendanceMonthDay:
+      type: object
+      required:
+        [
+          dateKey,
+          dayOfWeek,
+          isWorkingDay,
+          isHoliday,
+          holidayName,
+          isFuture,
+          status,
+          checkInAt,
+          checkOutAt,
+          campusMinutes,
+          breakMinutes,
+          dutyMinutes,
+          shortDuty,
+          note,
+        ]
+      properties:
+        dateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        dayOfWeek: { type: integer, minimum: 0, maximum: 6 }
+        isWorkingDay: { type: boolean }
+        isHoliday: { type: boolean }
+        holidayName:
+          type: [string, "null"]
+        isFuture: { type: boolean }
+        status:
+          $ref: "#/components/schemas/AttendanceStatus"
+        checkInAt:
+          type: [string, "null"]
+          format: date-time
+        checkOutAt:
+          type: [string, "null"]
+          format: date-time
+        campusMinutes: { type: integer, minimum: 0 }
+        breakMinutes: { type: integer, minimum: 0 }
+        dutyMinutes: { type: integer, minimum: 0 }
+        shortDuty: { type: boolean }
+        note: { type: string }
+    AttendanceMonthSummary:
+      type: object
+      required: [month, monthLabel, days, counts, totals, todayDateKey]
+      properties:
+        month: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+        monthLabel: { type: string }
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceMonthDay"
+        counts:
+          type: object
+          required:
+            [
+              present,
+              absent,
+              late,
+              halfDay,
+              leave,
+              notMarked,
+              workingDays,
+              markedDays,
+              shortDutyDays,
+              compliantDays,
+            ]
+          properties:
+            present: { type: integer, minimum: 0 }
+            absent: { type: integer, minimum: 0 }
+            late: { type: integer, minimum: 0 }
+            halfDay: { type: integer, minimum: 0 }
+            leave: { type: integer, minimum: 0 }
+            notMarked: { type: integer, minimum: 0 }
+            workingDays: { type: integer, minimum: 0 }
+            markedDays: { type: integer, minimum: 0 }
+            shortDutyDays: { type: integer, minimum: 0 }
+            compliantDays: { type: integer, minimum: 0 }
+        totals:
+          type: object
+          required: [campusMinutes, breakMinutes, dutyMinutes, expectedDutyMinutes, complianceRate]
+          properties:
+            campusMinutes: { type: integer, minimum: 0 }
+            breakMinutes: { type: integer, minimum: 0 }
+            dutyMinutes: { type: integer, minimum: 0 }
+            expectedDutyMinutes: { type: integer, minimum: 0 }
+            complianceRate: { type: integer, minimum: 0, maximum: 100 }
+        todayDateKey: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }

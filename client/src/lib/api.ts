@@ -158,3 +158,57 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
 
   return body.data as T;
 }
+
+/** Authenticated binary download, used for CSV exports. */
+export async function apiDownload(
+  path: string,
+  skipAuthRetry = false,
+): Promise<{ blob: Blob; filename: string | null }> {
+  const headers = new Headers({ Accept: "text/csv, application/octet-stream" });
+  const token = useAuthStore.getState().accessToken;
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      headers,
+      credentials: "include",
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      "NETWORK_ERROR",
+      "Could not reach the ClassPulse server. Check that it is running and try again.",
+    );
+  }
+
+  if (response.status === 401 && !skipAuthRetry) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      return apiDownload(path, true);
+    }
+  }
+
+  if (!response.ok) {
+    const body = await readBody(response);
+    if (body && body.success === false) {
+      throw new ApiError(
+        response.status,
+        body.error.code,
+        body.error.message,
+        body.error.details,
+        body.requestId,
+      );
+    }
+    throw new ApiError(response.status, "DOWNLOAD_FAILED", "The download could not be prepared.");
+  }
+
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+  return {
+    blob: await response.blob(),
+    filename: filenameMatch?.[1] ?? null,
+  };
+}

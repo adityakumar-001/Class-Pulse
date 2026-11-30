@@ -1,4 +1,4 @@
-import { ACADEMIC_YEAR_START_MONTH } from "../constants/index.js";
+import { ACADEMIC_YEAR_START_MONTH, ATTENDANCE_POLICY } from "../constants/index.js";
 
 /** Academic year label for the school, e.g. "2026-27". */
 export function getAcademicYear(date: Date = new Date(), timeZone = "Asia/Kolkata"): string {
@@ -43,4 +43,99 @@ export function getInitials(name: string): string {
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+/* ------------------------------------------------------------------ */
+/* Attendance date and duty helpers                                    */
+/* ------------------------------------------------------------------ */
+
+/** Minutes since midnight in the school timezone (Asia/Kolkata). */
+export function minutesOfDay(date: Date, timeZone = ATTENDANCE_POLICY.timezone): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
+  const minute = Number(parts.find((part) => part.type === "minute")?.value ?? 0);
+  return hour * 60 + minute;
+}
+
+/** Convert "08:15" to 495 minutes. */
+export function parseTimeToMinutes(value: string): number {
+  const [hours, minutes] = value.split(":").map(Number);
+  return (hours ?? 0) * 60 + (minutes ?? 0);
+}
+
+/** Build a Date for a school-timezone date key and wall-clock time. */
+export function dateKeyToDate(dateKey: string, time = "00:00"): Date {
+  return new Date(`${dateKey}T${time}:00${ATTENDANCE_POLICY.utcOffset}`);
+}
+
+/** Calendar day of week for a date key (0 = Sunday). */
+export function dateKeyDayOfWeek(dateKey: string): number {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1)).getUTCDay();
+}
+
+/** Add or subtract calendar days from a date key. */
+export function addDaysToDateKey(dateKey: string, days: number): string {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const date = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1));
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** "2026-11-29" -> "2026-11". */
+export function monthKeyOfDateKey(dateKey: string): string {
+  return dateKey.slice(0, 7);
+}
+
+export interface DutyBreakdown {
+  campusMinutes: number;
+  breakMinutes: number;
+  dutyMinutes: number;
+}
+
+function overlapMinutes(startA: number, endA: number, startB: number, endB: number): number {
+  return Math.max(0, Math.min(endA, endB) - Math.max(startA, startB));
+}
+
+/**
+ * Active duty = campus presence minus official breaks overlapping the window.
+ * Campus presence is capped at the 8-hour campus day so a forgotten check-out
+ * cannot inflate duty.
+ */
+export function calculateCampusDuty(
+  checkInAt: Date,
+  checkOutAt: Date,
+  policy: typeof ATTENDANCE_POLICY = ATTENDANCE_POLICY,
+): DutyBreakdown {
+  const elapsedMinutes = Math.max(
+    0,
+    Math.round((checkOutAt.getTime() - checkInAt.getTime()) / 60_000),
+  );
+  const campusMinutes = Math.min(elapsedMinutes, policy.campusMinutes);
+  const inMinutes = minutesOfDay(checkInAt, policy.timezone);
+  const outMinutes = minutesOfDay(checkOutAt, policy.timezone);
+
+  let breakMinutes = 0;
+  if (outMinutes > inMinutes) {
+    for (const window of policy.breakWindows) {
+      breakMinutes += overlapMinutes(
+        inMinutes,
+        outMinutes,
+        parseTimeToMinutes(window.start),
+        parseTimeToMinutes(window.end),
+      );
+    }
+  }
+
+  breakMinutes = Math.min(breakMinutes, campusMinutes);
+  return {
+    campusMinutes,
+    breakMinutes,
+    dutyMinutes: Math.max(0, campusMinutes - breakMinutes),
+  };
 }

@@ -2,7 +2,7 @@
 
 A school management system for **teacher attendance, subject allocation, timetable generation, substitutions, and workload fairness**.
 
-> **Current status:** Phase 2 is complete — master data (13 class levels, 48 sections, 11 subjects, 143 curriculum rules), the 60-teacher seed, admin approvals, teacher management, catalog editing, and the audit trail. Phase 3 (attendance) is next.
+> **Current status:** Phase 3 is complete — daily attendance, 8-hour campus check-in/out, 6-hour active-duty compliance, admin overrides, holidays, CSV export, and real-time dashboard updates. Phase 2 remains fully live: master data (13 class levels, 48 sections, 11 subjects, 143 curriculum rules), the 60-teacher seed, admin approvals, teacher management, catalog editing, and the audit trail. Phase 4 (subject assignments and coverage) is next.
 
 ---
 
@@ -13,7 +13,7 @@ One common server, two focused panels:
 - **Admin panel** — approve teachers, assign subjects, mark daily attendance, publish timetables, handle absences/leaves, and monitor fair workload.
 - **Teacher panel** — account onboarding, daily duty/attendance, timetable, substitutions, leave requests, and personal workload.
 
-Built with **React 19 + Vite + TypeScript + Tailwind CSS v4** on the client and **Express 5 + Mongoose 9** on the server, with a shared TypeScript/Zod package. Socket.IO for live updates arrives with the attendance module in Phase 3.
+Built with **React 19 + Vite + TypeScript + Tailwind CSS v4** on the client and **Express 5 + Mongoose 9** on the server, with a shared TypeScript/Zod package. Socket.IO powers live attendance updates in the admin and teacher panels.
 
 ---
 
@@ -39,7 +39,7 @@ Open **http://localhost:5173**.
 | `npm run dev` | Shared package watcher, API on `:4000`, client on `:5173` |
 | `npm run typecheck` | Type-check shared, server, and client |
 | `npm run build` | Production build for all three workspaces |
-| `npm run seed` | Create/refresh the admin, master data, and 64 teacher accounts (idempotent) |
+| `npm run seed` | Create/refresh the admin, master data, 64 teacher accounts, and demo attendance (idempotent) |
 | `npm run format` | Format the repository with Prettier |
 
 ### API contract
@@ -55,7 +55,7 @@ postman collection run postman/ClassPulse.postman_collection.json \
   -e postman/ClassPulse.local.postman_environment.json
 ```
 
-The run covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, revoked-session rejection, the Phase 2 approval lifecycle, RBAC, catalog round-trips, and the audit trail (29 requests, 29 assertions).
+The run covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, revoked-session rejection, the Phase 2 approval lifecycle, RBAC, catalog round-trips, the audit trail, and the Phase 3 attendance lifecycle (check-in/out, duty, overrides, holidays, CSV, and cleanup) — 55 requests, 55 assertions.
 
 ---
 
@@ -154,6 +154,26 @@ ClassPulse/
 
 ---
 
+## What Phase 3 includes
+
+**Backend**
+
+- `TeacherAttendance` and `Holiday` models with a unique teacher/date attendance index.
+- Self check-in/check-out with idempotency, the 08:15 late cutoff, standard-time fallbacks, and shared campus/break/duty calculation.
+- Admin daily board with virtual not-marked rows, summary counts, bulk save, overrides, duty recalculation, CSV export, and holiday management.
+- Teacher today, history, and month-summary endpoints, scoped to the signed-in teacher.
+- Authenticated Socket.IO gateway; admin boards and teacher duty cards refresh live.
+- Six weeks of seeded attendance history plus today's demo mix (52 present, 2 late, 3 absent, 2 leave, 1 unmarked).
+
+**Frontend**
+
+- Admin attendance board: date picker, summary filters, search, inline status drafts, bulk save with absent/leave confirmation, edit dialog, recalculation, CSV export, and responsive mobile cards.
+- Teacher attendance page: live duty card, 8-hour campus clock, 6-hour active-duty ring, month heatmap, recent history, and duty explanation.
+- Admin dashboard live attendance summary; teacher dashboard live duty card.
+- Attendance navigation is live; later modules remain clearly marked placeholders.
+
+---
+
 ## Development status
 
 | Phase | Status |
@@ -161,11 +181,11 @@ ClassPulse/
 | 0. Blueprint and project mapping | ✅ Complete |
 | 1. Foundation, auth, design system | ✅ Complete |
 | 2. Teacher onboarding, master data, subject assignment | ✅ Complete |
-| 3. Attendance and dashboards | ⏳ Next |
-| 4. Subject assignments and coverage | ⏳ Planned |
+| 3. Attendance and dashboards | ✅ Complete |
+| 4. Subject assignments and coverage | ⏳ Next |
 | 5. Timetable generation and publishing | ⏳ Planned |
 | 6. Leave, substitutions, fairness | ⏳ Planned |
 | 7. Reports, settings, audit, polish | ⏳ Planned |
 | 8. Hardening and deployment | ⏳ Planned |
 
-**Next step:** Phase 3 — teacher self check-in/out, admin attendance override, and daily present/absent dashboards. See [07 — Build plan](docs/07-build-plan.md#phase-3--attendance).
+**Next step:** Phase 4 — teaching assignments and coverage. See [07 — Build plan](docs/07-build-plan.md#phase-4--subject-assignments-and-coverage).

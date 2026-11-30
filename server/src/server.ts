@@ -1,7 +1,9 @@
+import { createServer } from "node:http";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { connectDatabase, disconnectDatabase } from "./config/db.js";
 import { createApp } from "./app.js";
+import { disconnectSocketClients, initSocket } from "./realtime/socket.js";
 import { seedAdmin } from "./seed/seedAdmin.js";
 
 async function bootstrap(): Promise<void> {
@@ -16,7 +18,9 @@ async function bootstrap(): Promise<void> {
   }
 
   const app = createApp();
-  const server = app.listen(env.PORT, () => {
+  const server = createServer(app);
+  initSocket(server);
+  server.listen(env.PORT, () => {
     logger.info(
       { port: env.PORT, environment: env.NODE_ENV },
       `ClassPulse API listening on http://localhost:${env.PORT}${"/api/v1/health"}`,
@@ -35,6 +39,7 @@ async function bootstrap(): Promise<void> {
     }, 10_000);
     forceExit.unref();
 
+    disconnectSocketClients();
     server.close(async () => {
       try {
         await disconnectDatabase();

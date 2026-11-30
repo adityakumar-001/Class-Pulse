@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { STAGES, SUBJECT_TYPES } from "../constants/index.js";
+import { ATTENDANCE_STATUSES, STAGES, SUBJECT_TYPES } from "../constants/index.js";
 
 export const objectIdSchema = z
   .string()
@@ -189,6 +189,85 @@ export const academicYearQuerySchema = z.object({
     .optional(),
 });
 
+/* ------------------------------------------------------------------ */
+/* Phase 3 — attendance schemas                                        */
+/* ------------------------------------------------------------------ */
+
+export const dateKeySchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date such as 2026-11-29.");
+
+export const monthKeySchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}$/, "Use a month such as 2026-11.");
+
+export const attendanceStatusSchema = z.enum(ATTENDANCE_STATUSES);
+
+export const adminAttendanceUpsertSchema = z.object({
+  dateKey: dateKeySchema,
+  status: attendanceStatusSchema,
+  note: z.string().trim().max(300, "Keep the note under 300 characters.").optional(),
+  checkInAt: z.union([z.iso.datetime({ offset: true }), z.null()]).optional(),
+  checkOutAt: z.union([z.iso.datetime({ offset: true }), z.null()]).optional(),
+  dutyMinutes: z.coerce.number().int().min(0).max(720).optional(),
+  autoCover: z.boolean().optional().default(false),
+});
+
+export const adminAttendanceBulkSchema = z.object({
+  dateKey: dateKeySchema,
+  entries: z
+    .array(
+      z.object({
+        teacherId: objectIdSchema,
+        status: attendanceStatusSchema,
+        note: z.string().trim().max(300).optional(),
+      }),
+    )
+    .min(1, "Add at least one attendance entry.")
+    .max(200, "A bulk update is limited to 200 entries."),
+  autoCover: z.boolean().optional().default(false),
+});
+
+export const adminAttendanceListQuerySchema = z.object({
+  dateKey: dateKeySchema.optional(),
+  status: z
+    .enum(["all", ...ATTENDANCE_STATUSES] as const)
+    .optional()
+    .default("all"),
+  search: z.string().trim().max(80).optional(),
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+});
+
+export const teacherAttendanceHistoryQuerySchema = z.object({
+  from: dateKeySchema.optional(),
+  to: dateKeySchema.optional(),
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+});
+
+export const teacherAttendanceMonthQuerySchema = z.object({
+  month: monthKeySchema.optional(),
+});
+
+export const attendanceRangeQuerySchema = z.object({
+  from: dateKeySchema.optional(),
+  to: dateKeySchema.optional(),
+  format: z.enum(["csv"]).optional().default("csv"),
+});
+
+export const holidayCreateSchema = z.object({
+  dateKey: dateKeySchema,
+  name: z.string().trim().min(2, "Name the holiday.").max(80),
+});
+
+export const holidayRangeQuerySchema = z.object({
+  from: dateKeySchema.optional(),
+  to: dateKeySchema.optional(),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
@@ -203,3 +282,10 @@ export type SectionUpdateInput = z.infer<typeof sectionUpdateSchema>;
 export type CurriculumRuleUpdateInput = z.infer<typeof curriculumRuleUpdateSchema>;
 export type TeacherListQuery = z.infer<typeof teacherListQuerySchema>;
 export type AuditListQuery = z.infer<typeof auditListQuerySchema>;
+export type AdminAttendanceUpsertInput = z.infer<typeof adminAttendanceUpsertSchema>;
+export type AdminAttendanceBulkInput = z.infer<typeof adminAttendanceBulkSchema>;
+export type AdminAttendanceListQuery = z.infer<typeof adminAttendanceListQuerySchema>;
+export type TeacherAttendanceHistoryQuery = z.infer<typeof teacherAttendanceHistoryQuerySchema>;
+export type TeacherAttendanceMonthQuery = z.infer<typeof teacherAttendanceMonthQuerySchema>;
+export type AttendanceRangeQuery = z.infer<typeof attendanceRangeQuerySchema>;
+export type HolidayCreateInput = z.infer<typeof holidayCreateSchema>;

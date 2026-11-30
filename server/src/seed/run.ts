@@ -1,5 +1,6 @@
 import { connectDatabase, disconnectDatabase } from "../config/db.js";
 import { seedAdmin } from "./seedAdmin.js";
+import { seedAttendance } from "./seedAttendance.js";
 import { seedMasterData } from "./seedMasterData.js";
 import { seedTeachers } from "./seedTeachers.js";
 
@@ -23,6 +24,13 @@ async function main(): Promise<void> {
   console.log(
     `Teachers: ${teachers.activeTeachers} active, ${teachers.pendingApplicants} pending, ` +
       `${teachers.created} created this run, ${teachers.classTeachersAssigned} class teachers assigned`,
+  );
+
+  const attendance = await seedAttendance();
+  console.log(
+    `Attendance: ${attendance.historyRecordsCreated} history records and ` +
+      `${attendance.todayRecordsCreated} records for ${attendance.todayDateKey} created; ` +
+      `${attendance.notMarkedToday} teacher(s) left unmarked today`,
   );
 
   await disconnectDatabase();

@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Circle,
   ClipboardList,
-  Clock3,
   Layers,
   Sparkles,
   UserCheck,
@@ -26,6 +25,7 @@ import { StatCard } from "@/components/shared/StatCard";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { SubjectBadge } from "@/components/shared/SubjectBadge";
 import { adminApi } from "@/features/admin/api";
+import { attendanceApi } from "@/features/attendance/api";
 import { errorMessage } from "@/lib/errors";
 import { formatLongDate, getGreeting, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -50,10 +50,16 @@ const setupSteps = [
     phase: "Phase 2",
   },
   {
-    title: "Attendance & timetables",
-    description: "Daily attendance board, duty tracking, timetable generation, and fair cover.",
+    title: "Attendance & duty",
+    description: "Daily board, self check-in/out, admin overrides, 6-hour duty, and live updates.",
+    status: "done" as const,
+    phase: "Phase 3",
+  },
+  {
+    title: "Assignments & timetable",
+    description: "Subject allocation, conflict-checked timetables, and fair substitution cover.",
     status: "next" as const,
-    phase: "Phases 3–6",
+    phase: "Phases 4–6",
   },
 ];
 
@@ -83,6 +89,12 @@ const quickActions = [
     icon: BookOpen,
   },
   {
+    to: "/admin/attendance",
+    label: "Attendance board",
+    description: "Present, absent, leave, and duty",
+    icon: CalendarCheck,
+  },
+  {
     to: "/admin/audit",
     label: "Audit log",
     description: "Every admin action, time-stamped",
@@ -95,8 +107,14 @@ export function AdminDashboard() {
     queryKey: ["admin", "overview"],
     queryFn: () => adminApi.overview(),
   });
+  const attendanceQuery = useQuery({
+    queryKey: ["admin", "attendance", "summary"],
+    queryFn: () => attendanceApi.adminSummary(),
+    refetchInterval: 60_000,
+  });
 
   const overview = overviewQuery.data;
+  const attendance = attendanceQuery.data;
   const completed = setupSteps.filter((step) => step.status === "done").length;
   const maxSubjectCount = Math.max(
     1,
@@ -108,11 +126,11 @@ export function AdminDashboard() {
       <PageHeader
         eyebrow={formatLongDate()}
         title={`${getGreeting()}, Admin`}
-        description="Master data is live. Review accounts, keep the catalogue accurate, and see every change in the audit trail."
+        description="Attendance is live. Check the daily board, correct duty entries, and keep an eye on who is on campus."
         actions={
           <Badge variant="mint">
             <Sparkles className="h-3 w-3" />
-            Phase 2 · Master data
+            Phase 3 · Attendance live
           </Badge>
         }
       />
@@ -161,12 +179,30 @@ export function AdminDashboard() {
           badge={<Badge variant="neutral">13 levels</Badge>}
         />
         <StatCard
-          label="Active duty"
-          value="6h"
-          hint="Inside an 8-hour campus day"
-          icon={Clock3}
+          label="Present today"
+          value={
+            attendance ? (
+              `${attendance.summary.present + attendance.summary.late}/${attendance.summary.total}`
+            ) : (
+              <Skeleton className="h-8 w-16" />
+            )
+          }
+          hint={
+            attendance
+              ? `${attendance.summary.absent} absent · ${attendance.summary.leave} on leave · ${attendance.summary.notMarked} unmarked`
+              : "Loading today's attendance…"
+          }
+          icon={CalendarCheck}
           tone="amber"
-          badge={<Badge variant="warning">2h breaks</Badge>}
+          badge={
+            attendance ? (
+              <Badge variant={attendance.summary.shortDuty > 0 ? "warning" : "success"}>
+                {attendance.summary.shortDuty > 0
+                  ? `${attendance.summary.shortDuty} short duty`
+                  : "All on target"}
+              </Badge>
+            ) : undefined
+          }
         />
       </div>
 
@@ -187,7 +223,7 @@ export function AdminDashboard() {
             <div>
               <CardTitle>Build progress</CardTitle>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Three of four milestones complete.
+                {completed} of {setupSteps.length} milestones complete.
               </p>
             </div>
             <Badge variant="brand">
@@ -259,7 +295,9 @@ export function AdminDashboard() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle>Today</CardTitle>
-              <Badge variant="neutral">No attendance yet</Badge>
+              <Badge variant={attendance?.summary.notMarked ? "warning" : "success"}>
+                {attendance ? `${attendance.summary.notMarked} unmarked` : "Loading"}
+              </Badge>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -281,6 +319,40 @@ export function AdminDashboard() {
                 </p>
                 <p className="mt-1 text-[11px] text-brand-200">8 hours · 6 active duty</p>
               </div>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {[
+                {
+                  label: "Present",
+                  value: attendance?.summary.present,
+                  tone: "text-emerald-600 dark:text-emerald-400",
+                },
+                {
+                  label: "Absent",
+                  value: attendance?.summary.absent,
+                  tone: "text-rose-600 dark:text-rose-400",
+                },
+                {
+                  label: "Late",
+                  value: attendance?.summary.late,
+                  tone: "text-amber-600 dark:text-amber-400",
+                },
+                {
+                  label: "Leave",
+                  value: attendance?.summary.leave,
+                  tone: "text-teal-600 dark:text-teal-400",
+                },
+              ].map((item) => (
+                <div key={item.label} className="surface-muted px-2 py-2 text-center">
+                  <p className={cn("font-display text-lg font-bold", item.tone)}>
+                    {item.value ?? "—"}
+                  </p>
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                    {item.label}
+                  </p>
+                </div>
+              ))}
             </div>
 
             <dl className="space-y-2.5 text-sm">
@@ -310,13 +382,18 @@ export function AdminDashboard() {
                 </span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
-            ) : (
-              <div className="rounded-xl border border-dashed border-slate-300 p-3 text-center dark:border-white/15">
-                <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  Live present/absent counts arrive with the attendance module in Phase 3.
-                </p>
-              </div>
-            )}
+            ) : null}
+
+            <Link
+              to="/admin/attendance"
+              className="flex items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 text-xs font-semibold text-brand-800 transition hover:bg-brand-100 dark:border-brand-400/20 dark:bg-brand-500/10 dark:text-brand-200"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarCheck className="h-3.5 w-3.5" />
+                Open today&apos;s attendance board
+              </span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
           </CardContent>
         </Card>
       </div>
@@ -420,9 +497,9 @@ export function AdminDashboard() {
           <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
             Jump to
           </h2>
-          <span className="text-xs text-slate-400">Phase 2 workspaces are live</span>
+          <span className="text-xs text-slate-400">Attendance is live · next up: assignments</span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
           {quickActions.map((action) => {
             const Icon = action.icon;
             return (
@@ -456,10 +533,10 @@ export function AdminDashboard() {
           </span>
           <div>
             <p className="text-sm font-semibold text-slate-900 dark:text-white">
-              Attendance is the next big milestone
+              Phase 3 is live: attendance and duty tracking
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Phase 3 brings self check-in, admin overrides, and active-duty tracking.
+              Next, assign subjects and build a conflict-checked timetable for all 48 sections.
             </p>
           </div>
         </div>
@@ -467,7 +544,7 @@ export function AdminDashboard() {
           to="/admin/attendance"
           className="inline-flex items-center gap-2 text-sm font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400"
         >
-          Preview the workspace
+          Open the attendance board
           <ArrowUpRight className="h-4 w-4" />
         </Link>
       </div>

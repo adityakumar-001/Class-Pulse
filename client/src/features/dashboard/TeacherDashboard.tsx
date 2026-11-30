@@ -5,23 +5,17 @@ import {
   CalendarCheck,
   CalendarRange,
   ClipboardList,
-  Clock3,
-  Coffee,
   MapPin,
-  ShieldCheck,
   Sparkles,
-  Sun,
   UserRound,
 } from "lucide-react";
-import { SCHOOL_DAY, formatMinutes } from "@classpulse/shared";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { ProgressRing } from "@/components/ui/ProgressRing";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SubjectBadge } from "@/components/shared/SubjectBadge";
+import { TeacherDutyCard } from "@/features/attendance/TeacherDutyCard";
 import { profileApi } from "@/features/profile/api";
 import { firstName, formatLongDate, getGreeting } from "@/lib/format";
 import { useAuthStore } from "@/stores/authStore";
@@ -39,7 +33,7 @@ const quickLinks = [
     label: "My attendance",
     description: "Check-ins, duty, and history",
     icon: CalendarCheck,
-    phase: "Phase 3",
+    phase: "Live now",
   },
   {
     to: "/teacher/leave",
@@ -68,83 +62,12 @@ export function TeacherDashboard() {
       <PageHeader
         eyebrow={formatLongDate()}
         title={`${getGreeting()}, ${user ? firstName(user.fullName) : "Teacher"}`}
-        description="Your duty, timetable, and cover will live here. The workspace is ready for the attendance module."
+        description="Your duty, timetable, and cover live here. Check in when you reach campus and watch your active-duty target in real time."
         actions={<Badge variant="success">Account active</Badge>}
       />
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="relative overflow-hidden lg:col-span-2">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-mint-500/10 blur-3xl" />
-
-          <CardHeader className="flex-row items-start justify-between gap-4">
-            <div>
-              <CardTitle>Today&apos;s duty</CardTitle>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Check-in starts at {SCHOOL_DAY.defaultStart}. The campus day is 8 hours.
-              </p>
-            </div>
-            <Badge variant="warning">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-              Not checked in
-            </Badge>
-          </CardHeader>
-
-          <CardContent>
-            <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
-              <ProgressRing
-                value={0}
-                max={SCHOOL_DAY.activeDutyMinutes}
-                label="0%"
-                sublabel="6h target"
-                size={140}
-              />
-
-              <div className="w-full flex-1 space-y-3">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="surface-muted p-3">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      <Clock3 className="h-3 w-3" />
-                      Campus day
-                    </div>
-                    <p className="mt-1 font-display text-sm font-semibold text-slate-900 dark:text-white">
-                      {SCHOOL_DAY.defaultStart} – {SCHOOL_DAY.defaultEnd}
-                    </p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                      {formatMinutes(SCHOOL_DAY.campusMinutes)} on campus
-                    </p>
-                  </div>
-                  <div className="surface-muted p-3">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      <Coffee className="h-3 w-3" />
-                      Official breaks
-                    </div>
-                    <p className="mt-1 font-display text-sm font-semibold text-slate-900 dark:text-white">
-                      {formatMinutes(SCHOOL_DAY.officialBreakMinutes)}
-                    </p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                      Lunch, recess, prep
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2.5 rounded-xl border border-brand-200/70 bg-brand-50/70 px-3.5 py-2.5 text-xs text-brand-800 dark:border-brand-400/20 dark:bg-brand-500/10 dark:text-brand-200">
-                  <ShieldCheck className="h-4 w-4 shrink-0" />
-                  Free periods count as active duty — stay available for cover.
-                </div>
-
-                <Button
-                  className="w-full"
-                  size="lg"
-                  disabled
-                  leftIcon={<Sun className="h-4 w-4" />}
-                >
-                  Check in · unlocks in Phase 3
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <TeacherDutyCard className="lg:col-span-2" />
 
         <Card>
           <CardHeader>

@@ -154,6 +154,53 @@ curriculum_rule.updated
 
 ---
 
+## 2.2 Phase 3 implemented surface
+
+> Phase 3 ships the attendance lifecycle on top of the Phase 2 contract. The table below is the exact surface now covered by the OpenAPI spec and Postman collection.
+
+### Teacher self-service
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/teacher/attendance/today` | Teacher | Today's record, working-day/holiday context, and check-in/out availability |
+| POST | `/teacher/attendance/check-in` | Teacher | Start the campus day; idempotent per teacher/date |
+| POST | `/teacher/attendance/check-out` | Teacher | Close the campus day and calculate campus, break, and active-duty minutes |
+| GET | `/teacher/attendance/summary?month=YYYY-MM` | Teacher | Month calendar, counts, duty totals, and compliance rate |
+| GET | `/teacher/attendance?from=&to=&page=&limit=` | Teacher | Paginated history scoped to the signed-in teacher |
+
+### Admin
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/admin/attendance?dateKey=&status=&search=&page=&limit=` | Admin | Daily board with virtual `not_marked` rows and summary counts |
+| GET | `/admin/attendance/summary?dateKey=` | Admin | Full-roster counts plus working-day and holiday flags |
+| PUT | `/admin/attendance/:teacherId` | Admin | Create, override, or clear one teacher's day |
+| POST | `/admin/attendance/bulk` | Admin | Save up to 200 entries for one date |
+| POST | `/admin/attendance/:teacherId/recalculate-duty` | Admin | Rebuild duty from stored check-in/out timestamps |
+| GET | `/admin/attendance/export?from=&to=` | Admin | UTF-8 CSV attendance register |
+| GET | `/admin/attendance/holidays?from=&to=` | Admin | Declared holidays in a range |
+| POST | `/admin/attendance/holidays` | Admin | Declare a holiday |
+| DELETE | `/admin/attendance/holidays/:id` | Admin | Remove a holiday |
+
+`autoCover` is accepted on upsert and bulk requests for forward compatibility, but Phase 3 returns `substitutionsCreated: 0`; cover generation ships in Phase 6.
+
+### Phase 3 audit actions
+
+```text
+attendance.present
+attendance.absent
+attendance.late
+attendance.half_day
+attendance.leave
+attendance.not_marked
+attendance.bulk
+attendance.recalculated
+holiday.created
+holiday.deleted
+```
+
+---
+
 ## 3. Auth
 
 ### `POST /auth/register/teacher`
@@ -466,18 +513,34 @@ Check-in response:
 {
   "success": true,
   "data": {
-    "dateKey": "2026-11-29",
-    "status": "present",
-    "checkInAt": "2026-11-29T02:32:00.000Z",
-    "campusMinutesPerDay": 480,
-    "officialBreakMinutes": 120,
-    "requiredDutyMinutes": 360,
-    "source": "self"
+    "record": {
+      "id": "66f...",
+      "teacherId": "66f...",
+      "dateKey": "2026-11-30",
+      "academicYear": "2026-27",
+      "status": "present",
+      "checkInAt": "2026-11-30T02:32:00.000Z",
+      "checkOutAt": null,
+      "campusMinutes": 0,
+      "breakMinutes": 0,
+      "dutyMinutes": 0,
+      "shortDuty": true,
+      "source": "self",
+      "markedBy": null,
+      "markedByName": null,
+      "note": "",
+      "createdAt": "2026-11-30T02:32:00.000Z",
+      "updatedAt": "2026-11-30T02:32:00.000Z"
+    },
+    "alreadyCheckedIn": false,
+    "serverTime": "2026-11-30T02:32:00.000Z"
   }
 }
 ```
 
-Errors: `ALREADY_CHECKED_IN`, `NOT_CHECKED_IN`, `OUTSIDE_SCHOOL_HOURS`, `ON_LEAVE`, `ACCOUNT_SUSPENDED`.
+Check-in opens at 07:00, the campus day runs 08:00–16:00, and arrivals after 08:15 are marked `late`. Self check-in is rejected on holidays, approved leave, and after suspension.
+
+Errors: `OUTSIDE_SCHOOL_HOURS`, `ON_LEAVE`, `NOT_CHECKED_IN`, `TEACHER_NOT_FOUND`, `ATTENDANCE_NOT_FOUND`, `RATE_LIMITED`.
 
 ### Admin
 
@@ -489,6 +552,9 @@ Errors: `ALREADY_CHECKED_IN`, `NOT_CHECKED_IN`, `OUTSIDE_SCHOOL_HOURS`, `ON_LEAV
 | POST | `/admin/attendance/bulk` | Bulk mark a date |
 | POST | `/admin/attendance/:teacherId/recalculate-duty` | Recompute from timestamps |
 | GET | `/admin/attendance/export?from=&to=&format=csv` | CSV export |
+| GET | `/admin/attendance/holidays?from=&to=` | Declared holidays in a range |
+| POST | `/admin/attendance/holidays` | Declare a holiday |
+| DELETE | `/admin/attendance/holidays/:id` | Remove a holiday |
 
 Override request:
 
@@ -501,7 +567,7 @@ Override request:
 }
 ```
 
-If `autoCover` is true, the substitution engine runs for remaining periods. Response includes `substitutionsCreated` and `uncoveredSlots`.
+`autoCover` is accepted but currently returns `substitutionsCreated: 0` and `uncoveredSlots: 0`; the substitution engine ships in Phase 6. The response always includes both fields so the contract stays stable.
 
 ### Bulk request
 
@@ -773,14 +839,14 @@ Realtime payloads are minimal. Clients invalidate TanStack Query keys and refetc
 
 ## 18. Rate limits
 
-| Endpoint group | Limit |
+| Endpoint group | Shipped limit |
 | --- | --- |
-| Login / refresh | 10/min/IP + account lockout after repeated failures |
-| Registration | 5/hour/IP |
-| General authenticated API | 300/min/user |
-| Timetable generation | 5/hour/admin |
-| Cover generation | 30/min/admin |
-| Exports | 10/min/user |
+| Login | 10 requests / 15 min / IP |
+| Registration | 10 requests / hour / IP |
+| Refresh | 120 requests / 15 min / IP |
+| General API | 600 requests / 15 min / IP |
+
+Account lockout after repeated failures and the tighter timetable/cover/export limits remain on the Phase 4–8 roadmap.
 
 Return `429` with `Retry-After`.
 
@@ -808,6 +874,10 @@ NOT_CHECKED_IN
 OUTSIDE_SCHOOL_HOURS
 ON_LEAVE
 ATTENDANCE_ALREADY_MARKED
+TEACHER_NOT_FOUND
+ATTENDANCE_NOT_FOUND
+HOLIDAY_EXISTS
+HOLIDAY_NOT_FOUND
 LEAVE_OVERLAP
 INVALID_DATE_RANGE
 LEAVE_ALREADY_REVIEWED

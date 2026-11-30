@@ -134,6 +134,72 @@ export const WEEKLY_QUOTA = {
   totalSlots: 48,
 } as const;
 
+/* ------------------------------------------------------------------ */
+/* Attendance                                                          */
+/* ------------------------------------------------------------------ */
+
+export const ATTENDANCE_STATUSES = [
+  "present",
+  "absent",
+  "late",
+  "half_day",
+  "leave",
+  "not_marked",
+] as const;
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
+
+export const ATTENDANCE_STATUS_LABELS: Record<AttendanceStatus, string> = {
+  present: "Present",
+  absent: "Absent",
+  late: "Late",
+  half_day: "Half day",
+  leave: "On leave",
+  not_marked: "Not marked",
+};
+
+export const ATTENDANCE_SOURCES = ["self", "admin", "system", "leave"] as const;
+export type AttendanceSource = (typeof ATTENDANCE_SOURCES)[number];
+
+export const ATTENDANCE_SOURCE_LABELS: Record<AttendanceSource, string> = {
+  self: "Self check-in",
+  admin: "Admin",
+  system: "System",
+  leave: "Leave",
+};
+
+/**
+ * The 8-hour campus day and 6-hour active-duty target. Break windows are
+ * illustrative defaults until the school settings module arrives in Phase 7.
+ * They total the 120 official break minutes, so a full 08:00-16:00 day yields
+ * exactly 360 active-duty minutes.
+ */
+export const ATTENDANCE_POLICY = {
+  timezone: "Asia/Kolkata",
+  utcOffset: "+05:30",
+  dayStart: "08:00",
+  dayEnd: "16:00",
+  cutoff: "08:15",
+  campusMinutes: 480,
+  officialBreakMinutes: 120,
+  requiredDutyMinutes: 360,
+  breakWindows: [
+    { label: "Lunch", start: "10:30", end: "11:00" },
+    { label: "Prep & recess", start: "13:00", end: "14:30" },
+  ],
+  /** Self check-in opens 60 minutes before the campus day. */
+  checkInOpens: "07:00",
+} as const;
+
+/** Operational sort order: unmarked and absent teachers surface first. */
+export const ATTENDANCE_STATUS_PRIORITY: Record<AttendanceStatus, number> = {
+  not_marked: 0,
+  absent: 1,
+  leave: 2,
+  half_day: 3,
+  late: 4,
+  present: 5,
+};
+
 /** Indian academic years run April to March. */
 export const ACADEMIC_YEAR_START_MONTH = 4;
 
