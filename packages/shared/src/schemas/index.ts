@@ -311,3 +311,52 @@ export type AttendanceRangeQuery = z.infer<typeof attendanceRangeQuerySchema>;
 export type HolidayCreateInput = z.infer<typeof holidayCreateSchema>;
 export type AssignmentUpsertInput = z.infer<typeof assignmentUpsertSchema>;
 export type AutoAllocateAssignmentsInput = z.infer<typeof autoAllocateAssignmentsSchema>;
+
+/* ------------------------------------------------------------------ */
+/* Phase 5 — timetable schemas                                         */
+/* ------------------------------------------------------------------ */
+
+export const timetableGenerateSchema = z.object({
+  academicYear: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}$/, "Use an academic year such as 2026-27.")
+    .optional(),
+  effectiveFrom: dateKeySchema,
+  seed: z.coerce.number().int().min(0).max(2_147_483_647).optional(),
+  replaceDraftId: optionalObjectIdSchema,
+  name: z.string().trim().max(80).optional(),
+});
+
+export const timetablePublishSchema = z.object({
+  confirmSoftWarnings: z.boolean().optional().default(false),
+  effectiveFrom: dateKeySchema.optional(),
+});
+
+export const timetableSlotQuerySchema = z.object({
+  sectionId: optionalObjectIdSchema,
+  teacherId: optionalObjectIdSchema,
+  dayOfWeek: z.coerce.number().int().min(1).max(6).optional(),
+});
+
+export const timetableSlotUpdateSchema = z
+  .object({
+    subjectId: objectIdSchema.optional(),
+    teacherId: z.union([objectIdSchema, z.null()]).optional(),
+    room: z.string().trim().max(20).optional(),
+    label: z.string().trim().max(60).optional(),
+    swapWithSlotId: objectIdSchema.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "Change at least one slot field.",
+  });
+
+export const timetableWeekQuerySchema = z.object({
+  weekStart: dateKeySchema.optional(),
+});
+
+export type TimetableGenerateInputSchema = z.infer<typeof timetableGenerateSchema>;
+export type TimetablePublishInputSchema = z.infer<typeof timetablePublishSchema>;
+export type TimetableSlotQuery = z.infer<typeof timetableSlotQuerySchema>;
+export type TimetableSlotUpdateInputSchema = z.infer<typeof timetableSlotUpdateSchema>;
+export type TimetableWeekQuery = z.infer<typeof timetableWeekQuerySchema>;

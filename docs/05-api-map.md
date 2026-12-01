@@ -448,18 +448,45 @@ Section creation is restricted by class-level capacity rules; the seeded data al
 
 ## 8. Timetable
 
+The timetable is versioned per academic year. Generation always writes a **draft**; publishing promotes one draft and archives the previously published version. Published versions are immutable, so slot edits and draft deletion are rejected once a timetable is published. The full generated grid is persisted on creation — 48 sections × 48 slots = **2,304** slot documents.
+
 ### Admin — generation and publishing
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/admin/timetables?academicYear=` | List versions |
-| GET | `/admin/timetables/:id` | Metadata + validation summary |
-| GET | `/admin/timetables/:id/slots?sectionId=&teacherId=&dayOfWeek=` | Slot grid |
-| POST | `/admin/timetables/generate` | Generate a draft |
+| GET | `/admin/timetables?academicYear=` | List versions, published id, and current draft id |
+| GET | `/admin/timetables/:id` | Metadata, validation report, and master-data references |
+| GET | `/admin/timetables/:id/slots?sectionId=&teacherId=&dayOfWeek=` | Slot grid with section/subject/teacher references |
+| POST | `/admin/timetables/generate` | Generate a draft synchronously |
 | GET | `/admin/timetables/:id/validation` | Full validation report |
-| PATCH | `/admin/timetables/:id/slots/:slotId` | Edit one draft slot |
+| PATCH | `/admin/timetables/:id/slots/:slotId` | Edit or swap one draft slot |
 | POST | `/admin/timetables/:id/publish` | Publish a valid draft |
-| DELETE | `/admin/timetables/:id` | Delete a draft |
+| DELETE | `/admin/timetables/:id` | Delete a draft and its slots |
+
+### List response
+
+```json
+{
+  "success": true,
+  "data": {
+    "academicYear": "2026-27",
+    "publishedId": "...",
+    "draftId": null,
+    "items": [
+      {
+        "id": "...",
+        "version": 2,
+        "status": "published",
+        "effectiveFrom": "2026-12-01",
+        "slotCount": 2304,
+        "sectionCount": 48,
+        "validationSummary": { "hardConflicts": 0, "softWarnings": 0, "teacherLoadWarnings": 0 },
+        "generationMeta": { "seed": 20261130, "durationMs": 941, "attempts": 1 }
+      }
+    ]
+  }
+}
+```
 
 ### Generate request
 
@@ -468,11 +495,17 @@ Section creation is restricted by class-level capacity rules; the seeded data al
   "academicYear": "2026-27",
   "effectiveFrom": "2026-12-01",
   "seed": 42,
-  "replaceDraftId": null
+  "replaceDraftId": null,
+  "name": "Timetable v3"
 }
 ```
 
-Response `201`:
+- `academicYear` defaults to the current academic year.
+- `seed` is optional and makes generation deterministic.
+- `replaceDraftId` replaces a specific draft; otherwise the current academic-year draft is replaced.
+- Generation loads a fresh scheduling snapshot, validates the resulting grid before writing, and returns `201` only after persistence succeeds.
+
+Response `201` (`TimetableGenerateResult`):
 
 ```json
 {
@@ -482,46 +515,86 @@ Response `201`:
       "id": "...",
       "version": 3,
       "status": "draft",
-      "effectiveFrom": "2026-12-01"
+      "effectiveFrom": "2026-12-01",
+      "validationSummary": { "hardConflicts": 0, "softWarnings": 0, "teacherLoadWarnings": 0 },
+      "generationMeta": { "seed": 42, "durationMs": 912, "attempts": 1 }
     },
     "validation": {
       "publishable": true,
       "hardConflicts": [],
-      "softWarnings": 7,
-      "teacherLoadWarnings": 0
+      "softWarnings": [],
+      "teacherLoads": [{ "periods": 36, "weeklyCap": 36, "maxDayLoad": 7 }],
+      "summary": {
+        "hardConflicts": 0,
+        "softWarnings": 0,
+        "teacherLoadWarnings": 0,
+        "totalSlots": 2304,
+        "placedSlots": 2304,
+        "coveredSections": 48,
+        "totalSections": 48,
+        "teacherCount": 60
+      }
+    },
+    "counts": {
+      "slots": 2304,
+      "sections": 48,
+      "teachers": 60,
+      "durationMs": 912,
+      "attempts": 1,
+      "seed": 42
     }
   }
 }
 ```
 
-If generation takes longer than the synchronous budget, return `202` with a job ID:
+Generation is synchronous; there is no queued/`202` path. Failures return `400`/`409` and nothing partial is stored.
+
+### Slot edit and swap
 
 ```json
 {
-  "success": true,
-  "data": { "jobId": "gen_...", "status": "queued" }
+  "subjectId": "...",
+  "teacherId": "...",
+  "room": "R-204",
+  "label": "Reading circle"
 }
 ```
+
+Send `swapWithSlotId` to swap two periods inside the same section:
+
+```json
+{ "swapWithSlotId": "..." }
+```
+
+Swaps validate teacher availability on both sides, temporarily release both teachers to avoid the unique teacher/period index, and rewrite the two slots. The response is `{ slot, validation }` so the UI can refresh the conflict panel immediately.
 
 ### Publish request
 
 ```json
-{ "confirmSoftWarnings": true }
+{
+  "confirmSoftWarnings": true,
+  "effectiveFrom": "2026-12-01"
+}
 ```
 
-Errors: `TIMETABLE_NOT_PUBLISHABLE`, `ALREADY_PUBLISHED`, `NO_TEACHING_ASSIGNMENTS`, `PUBLISH_CONFLICT`.
+- Publishing requires `publishable: true` (zero hard conflicts).
+- Soft warnings require `confirmSoftWarnings: true`; without it the API returns `409 PUBLISH_CONFIRM_REQUIRED`.
+- Publishing archives the previously published version and returns `{ timetable, archivedTimetableId, validation }`.
+- Publishing an already-published version returns `409 ALREADY_PUBLISHED`; deleting a published version returns `409 PUBLISH_CONFLICT`.
+
+Errors: `TIMETABLE_NOT_PUBLISHABLE`, `PUBLISH_CONFIRM_REQUIRED`, `PUBLISH_CONFLICT`, `ALREADY_PUBLISHED`, `TIMETABLE_NOT_FOUND`, `INVALID_ACADEMIC_YEAR`, `NO_TEACHING_ASSIGNMENTS`.
 
 ### Read timetable
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/timetable?weekStart=&sectionId=&teacherId=` | Role-scoped timetable |
-| GET | `/timetable/today` | Today's periods for current user |
-| GET | `/timetable/section/:sectionId?weekStart=` | Section week view |
-| GET | `/teacher/timetable?weekStart=` | Own timetable |
-| GET | `/teacher/timetable/today` | Own day view |
+| GET | `/timetable?sectionId=&teacherId=&dayOfWeek=` | Published timetable, role-scoped |
+| GET | `/timetable/today` | Today's published periods for the signed-in user |
+| GET | `/timetable/section/:sectionId` | Published section week view |
+| GET | `/teacher/timetable` | Own published weekly timetable |
+| GET | `/teacher/timetable/today` | Own published day view |
 
-Admin can query any section/teacher. Teacher can query own timetable and sections they teach.
+All read endpoints resolve the current academic year's **published** timetable and never expose drafts. Teachers can read only their own timetable or sections they teach; admin scoped reads are unrestricted. Responses contain `{ timetable, slots, sections, subjects }` (or `{ timetable, dateKey, dayOfWeek, slots }` for today).
 
 ---
 

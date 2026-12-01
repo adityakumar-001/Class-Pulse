@@ -2,7 +2,7 @@
 
 A school management system for **teacher attendance, subject allocation, timetable generation, substitutions, and workload fairness**.
 
-> **Current status:** Phase 4 is complete — 432 teaching assignments across 48 sections and 9 subjects, 100% coverage, load-balanced auto-allocation, admin overrides, and teacher weekly-load views. Phase 3 attendance and duty tracking remains fully live, along with Phase 2 master data, approvals, and teacher management. Phase 5 (timetable generation and publishing) is next.
+> **Current status:** Phase 5 is complete — versioned timetable generation across 48 sections and 60 teachers, 2,304 conflict-free slots, draft editing/validation, publishing, and published-only teacher timetable views. Phase 4 subject assignments, Phase 3 attendance, and Phase 2 master data remain fully live. Phase 6 (leave, substitutions, and fairness) is next.
 
 ---
 
@@ -39,7 +39,7 @@ Open **http://localhost:5173**.
 | `npm run dev` | Shared package watcher, API on `:4000`, client on `:5173` |
 | `npm run typecheck` | Type-check shared, server, and client |
 | `npm run build` | Production build for all three workspaces |
-| `npm run seed` | Create/refresh the admin, master data, 64 teacher accounts, and demo attendance (idempotent) |
+| `npm run seed` | Create/refresh the admin, master data, 64 teacher accounts, demo attendance, and the published timetable (idempotent) |
 | `npm run format` | Format the repository with Prettier |
 
 ### API contract
@@ -55,7 +55,7 @@ postman collection run postman/ClassPulse.postman_collection.json \
   -e postman/ClassPulse.local.postman_environment.json
 ```
 
-The run covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, revoked-session rejection, the Phase 2 approval lifecycle, RBAC, catalog round-trips, the audit trail, the Phase 3 attendance lifecycle (check-in/out, duty, overrides, holidays, CSV, and cleanup), and the Phase 4 assignment lifecycle (workspace, manual swap, coverage gap, auto-allocation) — 67 requests. The Phase 4 folder passes 12/12 requests and 12/12 assertions.
+The run covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, revoked-session rejection, the Phase 2 approval lifecycle, RBAC, catalog round-trips, the audit trail, the Phase 3 attendance lifecycle (check-in/out, duty, overrides, holidays, CSV, and cleanup), the Phase 4 assignment lifecycle (workspace, manual swap, coverage gap, auto-allocation), and the Phase 5 timetable lifecycle (versions, published grid, validation, generation, slot edit, swap, re-publish, and teacher reads) — 85 requests. The Phase 4 folder passes 12/12 and the Phase 5 folder passes 18/18.
 
 ---
 
@@ -77,7 +77,7 @@ The run covers health/readiness, pending registration, the pending-account login
 ## Non-negotiable business rules
 
 1. **60 teachers**, **48 sections** from Pre-Nursery to Class 10.
-2. The school day runs **08:00–16:00** (8 hours including 120 minutes of official breaks = 360 active-duty minutes); the timetable has **8 periods**, and every teacher teaches **6 periods/day** (36/week), keeping 2 periods for prep, duty, and cover.
+2. The school day runs **08:00–16:00** (8 hours including 120 minutes of official breaks = 360 active-duty minutes); the timetable has **8 periods**, and every teacher teaches exactly **36 periods/week**. A flat 6 periods every day is mathematically impossible (48 sections × 8 weekday periods = 384 teacher-periods/day vs. 60 × 6 = 360), so the scheduler balances two 7-period weekdays, three 6-period weekdays, and a 4-period Saturday per teacher, with hard caps of 7 weekdays / 5 Saturday.
 3. **8 periods per day**, Monday to Saturday.
 4. Period lengths: P1 = 40 min, P2–P4 = 30 min, lunch = 30 min, P5–P8 = 30 min.
 5. Admin assigns teachers to the **5 main subjects**: Math, Science, English, Hindi, Social Science.
@@ -196,6 +196,29 @@ ClassPulse/
 
 ---
 
+## What Phase 5 includes
+
+**Backend**
+
+- `Timetable` and `TimetableSlot` models with unique section/period and teacher/period indexes, version history, and published/draft status.
+- Deterministic scheduler: subject/day quotas, Period 1 matching, teacher-day balancing, and per-day max-flow colouring.
+- Hard-rule validation for missing/duplicate slots, teacher clashes, missing teachers, subject/assignment mismatches, Period 1, Saturday specials, quotas, and weekly/daily caps. Soft warnings cover teacher day-target drift.
+- Draft lifecycle: generate (replacing the current draft), edit one slot, same-section swaps, delete draft, and publish. Published versions are immutable and the previous published version is archived.
+- In-process validation and scheduling-snapshot caches to keep the admin studio responsive on Atlas.
+- Seeded Phase 5 grid: 2,304 slots, 48 sections, 60 teachers at exactly 36 periods/week, 0 hard conflicts, 0 soft warnings.
+- Scheduler and validation tests for slot count, clashes, quotas, exact 36-period loads, Period 1/Saturday rules, determinism, and intentional corruption.
+
+**Frontend**
+
+- Admin timetable studio with version history, coverage/generation stats, section and teacher grids, and published/draft badges.
+- Generate dialog with effective date, optional seed, replacement of the current draft, and progress state.
+- Checks tab with hard/soft conflict summaries, coverage, and a 60-teacher load report showing daily targets.
+- Draft slot editor with a swap tab, subject/teacher/room editing, and live revalidation.
+- Publish dialog with effective date, hard-conflict blocking, and explicit soft-warning confirmation.
+- Teacher timetable page showing only the published weekly grid, today's schedule, teaching load, sections, and subjects.
+
+---
+
 ## Development status
 
 | Phase | Status |
@@ -205,9 +228,9 @@ ClassPulse/
 | 2. Teacher onboarding, master data, subject assignment | ✅ Complete |
 | 3. Attendance and dashboards | ✅ Complete |
 | 4. Subject assignments and coverage | ✅ Complete |
-| 5. Timetable generation and publishing | ⏳ Next |
-| 6. Leave, substitutions, fairness | ⏳ Planned |
+| 5. Timetable generation and publishing | ✅ Complete |
+| 6. Leave, substitutions, fairness | ⏳ Next |
 | 7. Reports, settings, audit, polish | ⏳ Planned |
 | 8. Hardening and deployment | ⏳ Planned |
 
-**Next step:** Phase 4 — teaching assignments and coverage. See [07 — Build plan](docs/07-build-plan.md#phase-4--subject-assignments-and-coverage).
+**Next step:** Phase 6 — leave, substitutions, and fairness. See [07 — Build plan](docs/07-build-plan.md#phase-6--leave-substitutions-and-fairness).

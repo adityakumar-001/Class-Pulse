@@ -7,6 +7,7 @@ import { catalogRouter } from "../modules/catalog/catalog.routes.js";
 import { profileRouter } from "../modules/profile/profile.routes.js";
 import { healthRouter } from "../modules/public/health.routes.js";
 import { publicRouter } from "../modules/public/public.routes.js";
+import { teacherTimetableRouter, timetableRouter } from "../modules/timetables/timetable.routes.js";
 
 export const apiRouter = Router();
 
@@ -24,6 +25,8 @@ apiRouter.get("/", (_req, res) => {
 apiRouter.use("/admin", adminRouter);
 apiRouter.use("/teacher/assignments", teacherAssignmentRouter);
 apiRouter.use("/teacher/attendance", teacherAttendanceRouter);
+apiRouter.use("/teacher/timetable", teacherTimetableRouter);
+apiRouter.use("/timetable", timetableRouter);
 apiRouter.use("/auth", authRouter);
 apiRouter.use("/catalog", catalogRouter);
 apiRouter.use("/profile", profileRouter);

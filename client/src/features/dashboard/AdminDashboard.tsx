@@ -7,6 +7,7 @@ import {
   Building2,
   CalendarCheck,
   CalendarClock,
+  CalendarRange,
   CheckCircle2,
   Circle,
   ClipboardList,
@@ -57,16 +58,22 @@ const setupSteps = [
     phase: "Phase 3",
   },
   {
-    title: "Assignments & timetable",
-    description: "Subject allocation, coverage matrix, teacher load caps, and auto-allocation.",
+    title: "Subject assignments",
+    description: "Coverage matrix, teacher eligibility, 36-period load caps, and auto-allocation.",
     status: "done" as const,
     phase: "Phase 4",
   },
   {
-    title: "Timetable & cover",
-    description: "Conflict-checked timetables and fair substitution cover.",
+    title: "Conflict-free timetables",
+    description: "48-section weekly grids, versioned drafts, period repair, validation, and publishing.",
+    status: "done" as const,
+    phase: "Phase 5",
+  },
+  {
+    title: "Substitution cover",
+    description: "Fair, subject-aware cover ranking with reasons and a live cover board.",
     status: "next" as const,
-    phase: "Phases 5–6",
+    phase: "Phase 6",
   },
 ];
 
@@ -100,6 +107,12 @@ const quickActions = [
     label: "Subject assignments",
     description: "Coverage matrix and teacher load",
     icon: BookOpenCheck,
+  },
+  {
+    to: "/admin/timetable",
+    label: "Timetable studio",
+    description: "Generate, repair, validate, publish",
+    icon: CalendarRange,
   },
   {
     to: "/admin/attendance",
@@ -139,11 +152,11 @@ export function AdminDashboard() {
       <PageHeader
         eyebrow={formatLongDate()}
         title={`${getGreeting()}, Admin`}
-        description="Attendance and subject allocation are live. Check the daily board, inspect coverage, and keep an eye on teacher load."
+        description="Attendance, assignments, and timetables are live. Check the daily board, inspect coverage, and publish the weekly grid."
         actions={
           <Badge variant="mint">
             <Sparkles className="h-3 w-3" />
-            Phase 4 · Assignments live
+            Phase 5 · Timetables live
           </Badge>
         }
       />
@@ -542,23 +555,23 @@ export function AdminDashboard() {
       <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-dashed border-slate-300 p-4 dark:border-white/15 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300">
-            <CalendarCheck className="h-5 w-5" />
+            <CalendarRange className="h-5 w-5" />
           </span>
           <div>
             <p className="text-sm font-semibold text-slate-900 dark:text-white">
-              Phase 4 is live: subject allocation and coverage
+              Phase 5 is live: conflict-checked timetables
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              All 48 sections are covered across 9 subjects. Next: conflict-checked timetables and
-              fair substitution cover.
+              All 48 sections are scheduled across 2,304 slots with zero hard conflicts. Next: fair
+              substitute cover and leave planning.
             </p>
           </div>
         </div>
         <Link
-          to="/admin/assignments"
+          to="/admin/timetable"
           className="inline-flex items-center gap-2 text-sm font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400"
         >
-          Open the assignment workspace
+          Open the timetable studio
           <ArrowUpRight className="h-4 w-4" />
         </Link>
       </div>

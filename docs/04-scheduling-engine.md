@@ -44,9 +44,9 @@ A timetable cannot be published if any hard constraint fails.
 | H6 | Saturday P7–P8 are Extra Curriculum Activity for every section. |
 | H7 | Each extra subject appears exactly 2 times/week per section. |
 | H8 | An extra subject never appears in Period 1 Monday–Friday and never twice in one day. |
-| H9 | Every section-subject quota is satisfied exactly (total = 48). |
+| H9 | Every section-subject quota is satisfied exactly: 45 teaching periods plus the 3 fixed Saturday specials fill the 48-slot grid. |
 | H10 | Lunch is not a period and never appears in the slot grid. |
-| H11 | A teacher's daily load never exceeds `maxPeriodsPerDay` (6 teaching periods). |
+| H11 | A teacher's daily load never exceeds 7 teaching periods Monday–Friday or 5 on Saturday. |
 | H12 | A teacher's weekly load never exceeds `maxPeriodsPerWeek` (36 teaching periods). |
 | H13 | Every slot's teacher owns that section-subject assignment. |
 | H14 | Inactive teachers, subjects, or sections are not scheduled. |
@@ -57,7 +57,7 @@ A timetable cannot be published if any hard constraint fails.
 | ID | Preference |
 | --- | --- |
 | S1 | Avoid the same subject in consecutive periods for a section. |
-| S2 | Spread a teacher's periods evenly across the week (avoid 7/3 days). |
+| S2 | Balance each teacher to their fair daily target: two 7-period weekdays, three 6-period weekdays, and a 4-period Saturday. |
 | S3 | Keep core subjects in morning slots where possible. |
 | S4 | Avoid more than 2 periods of the same subject in a day. |
 | S5 | Keep a teacher's room/class-level changes reasonable. |
@@ -165,7 +165,7 @@ For each section S and extra subject E:
 5. Save assignments; admin can override any row.
 ```
 
-### 4.3 Load target
+### 4.3 Load target and the daily-cap reality
 
 With 60 teachers covering 2,160 main + extra periods:
 
@@ -173,11 +173,24 @@ With 60 teachers covering 2,160 main + extra periods:
 2,160 / 60 = 36 periods/week
 ```
 
-That is a **6-period daily teaching load**. The hard cap is 6 periods/day and 36/week; no teacher is assigned a seventh class. The timetable distributes the 36 subject periods across the six-day week, while Saturday P1 Yoga/PT and P7–P8 activity slots are handled as supervision/duty rather than extra subject periods. The two non-teaching periods each day stay free for prep, duty, and substitution cover.
+The weekly contract is exact and stays at 36 periods. A flat **6 periods every day is mathematically impossible** once all 48 sections have eight weekday periods:
 
-Campus attendance remains an 8-hour operating window, but that is separate from the teaching load: a teacher's assigned classes are capped at 6 periods/day, not 8 hours of continuous teaching.
+```text
+weekday demand   48 sections × 8 periods = 384 teacher-periods/day
+supply at 6/day  60 teachers × 6 periods  = 360 teacher-periods/day
+shortfall                                  24 teacher-periods/day
+```
 
-Saturday special supervision, if assigned, is tracked as active duty rather than subject teaching and does not consume the 36-period assignment budget.
+The scheduler therefore uses the honest daily shape implemented by `teacherDayTargets` and `TIMETABLE_POLICY`:
+
+| Day | Teacher target |
+| --- | ---: |
+| Monday–Friday | 6 periods, with two weekdays at 7 |
+| Saturday | 4 periods |
+
+Each weekday needs 24 teachers at 7 periods and 36 at 6 periods (`24 × 7 + 36 × 6 = 384`). The seven-period weekdays rotate by teacher, so every weekday carries the same load and every teacher still totals exactly `3 × 6 + 2 × 7 + 4 = 36`. The hard per-day caps are **7 on weekdays and 5 on Saturday**.
+
+Campus attendance remains an 8-hour operating window, but that is separate from teaching load. Saturday Yoga/PT and activity slots are supervision/duty and do not consume the 36-period subject budget.
 
 ### 4.4 Admin override
 
@@ -193,43 +206,32 @@ The admin can manually change any section-subject teacher. The system immediatel
 
 ### 5.1 Strategy
 
-A deterministic, seeded **greedy + bipartite matching + local repair** approach:
+The implemented generator is deterministic for a given seed and runs in four stages:
 
-1. **Prepare** the slot grid and quotas.
-2. **Lock fixed slots** (Saturday specials).
-3. **Place extras** using a constrained round-robin.
-4. **Fill remaining slots** with a per-slot bipartite matching that respects teacher availability.
-5. **Repair** quota or conflict failures with swaps/relocations.
-6. **Validate** hard constraints; score soft preferences.
-7. **Repeat** with a new seed if hard failures remain (up to N attempts).
-8. **Save** the best valid draft.
+1. **Build each section's subject/day grid.** Main-subject quotas are dealt across Monday–Saturday while respecting `maxPerDay`. Extras are placed on two distinct weekdays, never Period 1, never twice in a day. Saturday is reduced to its five regular periods; Yoga/PT and activities are locked separately.
+2. **Match Period 1.** Weekday P1 lessons are paired across sections so a teacher cannot be booked for two P1 sections on the same day. The first-period teacher is then removed from that day's pool.
+3. **Balance teacher days with local search.** Starting from the subject/day grid, bounded swaps move a lesson from an overloaded day to an underloaded day while protecting quotas and subject caps. The objective is the sum of absolute deviations from `teacherDayTargets` (two 7-period weekdays, three 6-period weekdays, a 4-period Saturday). Attempts continue until the objective is zero or the attempt budget is exhausted.
+4. **Assign periods by per-day edge colouring.** For each day, sections are left nodes, teachers are right nodes, and a section's remaining subjects select the teachers it can use. A Dinic max-flow finds a complete matching; repeated matchings colour the day's teacher-period slots with no teacher in two sections at once.
 
-This avoids an external solver while handling 2,304 slots quickly. If the school grows, replace the core with a CP-SAT solver behind the same interface.
+The result is a complete 2,304-slot grid. Generation is retried with the next seed if any stage fails; the winning attempt is validated and stored with its seed, duration, and attempt count. The seeded Phase 5 run produced 2,304 slots in 941 ms.
 
-### 5.2 Per-slot matching
+### 5.2 Per-day matching
 
-At a given day/period:
+At each day:
 
-- Sections needing a lesson form the left side.
-- Available teachers form the right side.
-- An edge exists if the teacher owns a remaining subject quota for that section and is free at that time.
-- Each section needs at most 1 lesson; each teacher can take at most 1.
-- A max-flow / Hopcroft–Karp matching assigns as many sections as possible.
-- If a section cannot be matched, the slot is marked for repair.
+- every section contributes one node per remaining subject lesson;
+- the teacher who owns each section-subject is the only teacher that lesson can use;
+- each section can place at most one lesson in a period, and each teacher can teach at most one section per period;
+- a max-flow / edge-colouring step assigns lessons to the day's period columns.
 
 ```text
-source → section (cap 1)
-section → (section, subject) (cap 1, only remaining quota and slot eligible)
-(section, subject) → teacher (cap 1, only if free)
-teacher → sink (cap 1)
+source → section-day lesson (cap 1)
+section-day lesson → its assigned teacher (cap 1)
+teacher → period availability (cap 1 per day/period)
+period → sink
 ```
 
-Costs (for min-cost matching) prefer:
-
-- subjects with more remaining quota;
-- subjects not already taught that day;
-- main subjects in morning slots;
-- teachers with lower current weekly load.
+If a day cannot be coloured (a teacher is demanded in more periods than the day has), the generator rejects that attempt and retries with a new seed rather than emitting a partial grid.
 
 ### 5.3 Extra-subject placement
 
@@ -250,19 +252,19 @@ If placement fails, release and retry with a different day pair. The scheduler r
 - Saturday: P1 is fixed Yoga/PT, which is an explicit exception to the main-subject rule.
 - If a section has no available main teacher at P1, the scheduler swaps another main lesson into P1 and moves the blocked lesson.
 
-### 5.5 Repair operations
+### 5.5 Failure handling
 
-| Failure | Repair |
+| Failure | Behavior |
 | --- | --- |
-| Teacher double-booked | Swap one lesson with a free slot for the same section; or swap the teacher assignment for that section-subject (admin approval) |
-| Quota short at end of week | Move a matching lesson from an earlier slot; swap two subjects |
-| P1 blocked | Move a main lesson into P1; relocate the other lesson |
-| Extra subject twice in a day | Swap one occurrence with another day |
-| Daily cap exceeded | Move a lesson to a day where the teacher has room |
-| No matching | Regenerate with a new seed; report unresolved conflict |
-| Persistent failure | Return draft with conflict list; admin edits manually |
+| Teacher double-booked | Prevented by edge colouring; any manual edit that creates a clash is flagged by validation and blocks publishing |
+| Quota short at end of week | Attempt is rejected and regenerated with the next seed; the quota check runs before persistence |
+| P1 blocked | P1 lessons are matched before colouring, so a teacher is never in two P1 sections on the same day |
+| Extra subject twice in a day | Prevented by the extra-subject day grid |
+| Daily cap exceeded | Local search moves lessons from overloaded days; caps are rechecked by validation |
+| No complete colouring | Attempt is rejected; retry with the next seed |
+| Persistent failure | Return a clear generation error with the failing constraint; nothing partial is saved |
 
-Repair uses a bounded local search (e.g., 500–2,000 swaps) with a score function; it never silently publishes an invalid timetable.
+The scheduler never silently publishes an invalid grid. Manual draft edits are validated on every change, and publishing is blocked while any hard conflict remains.
 
 ### 5.6 Determinism
 
@@ -276,22 +278,30 @@ Repair uses a bounded local search (e.g., 500–2,000 swaps) with a score functi
 
 ```ts
 {
+  publishable: boolean;
   hardConflicts: [
-    { type: "TEACHER_DOUBLE_BOOKED", teacherId, day, period, sections: [...] },
-    { type: "MISSING_SUBJECT_QUOTA", sectionId, subjectId, expected, actual },
-    { type: "P1_NOT_MAIN", sectionId, day },
-    { type: "SATURDAY_SPECIAL_MISSING", sectionId },
-    { type: "TEACHER_OVER_CAP", teacherId, weeklyPeriods, cap }
-  ],
-  softWarnings: [...],
-  teacherLoads: [
-    { teacherId, periods, minutes, freePeriods, maxDayLoad }
-  ],
-  publishable: boolean
+    { code: "TEACHER_DOUBLE_BOOKED", teacherId, dayOfWeek, periodNo },
+    { code: "MISSING_SUBJECT_QUOTA", sectionId, subjectId, expected, actual },
+    { code: "P1_NOT_MAIN", sectionId, dayOfWeek },
+    { code: "SATURDAY_SPECIAL_MISSING", sectionId },
+    { code: "TEACHER_OVER_DAY_CAP" | "TEACHER_OVER_WEEKLY_CAP", teacherId, expected, actual }
+  ];
+  softWarnings: [
+    { code: "TEACHER_DAY_OVER_TARGET", teacherId, dayOfWeek, expected, actual }
+  ];
+  teacherLoads: [{
+    teacherId, teacherName, employeeCode,
+    periods, weeklyCap, mainPeriods, extraPeriods, freePeriods,
+    maxDayLoad, days, targetDays, overTargetDays
+  }];
+  summary: {
+    hardConflicts, softWarnings, teacherLoadWarnings,
+    totalSlots, placedSlots, coveredSections, totalSections, teacherCount
+  };
 }
 ```
 
-Only `publishable: true` enables the Publish button. Soft warnings require an explicit confirmation.
+Only `publishable: true` enables the Publish button. Soft warnings require an explicit `confirmSoftWarnings: true` confirmation. The validation report is also the source of the Checks tab in the admin UI and the 60-row teacher load report.
 
 ---
 
@@ -493,13 +503,15 @@ complianceRate = actual / expected
 
 | Operation | Target | Approach |
 | --- | --- | --- |
-| Generate timetable | < 5s p50, < 15s p95 | In-memory grid, matching, bounded repair, bulk insert |
-| Publish timetable | < 1s | Validation + atomic status update |
+| Generate timetable | < 5s p50, < 15s p95 | In-memory day grid, local search, per-day max-flow, bulk insert |
+| Publish timetable | < 1s | Cached validation + atomic status update |
 | Load section timetable | < 300ms | Indexed query by timetable/section |
 | Load teacher day | < 300ms | Indexed query by timetable/teacher/day |
 | Mark absent + cover | < 2s | Load affected slots, match candidates, bulk upsert |
 | Weekly stats rebuild | < 5s for 60 teachers | Aggregation + upsert |
 | Dashboard | < 500ms | Cached stats + indexed counts |
+
+The in-process snapshot and validation caches keep the admin studio responsive when the same version is reopened. The Phase 5 seed generated and persisted the full grid in **941 ms**; validation is pure CPU and completes in tens of milliseconds for 2,304 slots. The dominant cost in development is Atlas round-trip latency, not the scheduler.
 
 If generation exceeds the synchronous timeout:
 
@@ -516,20 +528,21 @@ For v1, start synchronous; add the job path if measurements require it.
 
 ### Timetable
 
-- [ ] 48 sections × 48 slots = 2,304 slots.
-- [ ] No teacher double-booked.
-- [ ] Every section has exactly 8 periods/day.
-- [ ] P1 Mon–Fri is a main subject.
-- [ ] Saturday P1 is Yoga/PT.
-- [ ] Saturday P7–P8 are Activity.
-- [ ] Each extra subject appears exactly twice.
-- [ ] No extra subject in P1 Mon–Fri.
-- [ ] No extra subject twice in a day.
-- [ ] Quotas sum to 48 per section.
-- [ ] Teacher daily/weekly caps respected.
-- [ ] Same seed produces the same timetable.
-- [ ] Different seed produces a different valid timetable.
-- [ ] Validation catches an intentionally broken slot.
+- [x] 48 sections × 48 slots = 2,304 slots.
+- [x] No teacher double-booked.
+- [x] Every section has exactly 8 periods/day, with 5 teaching periods on Saturday plus 3 fixed specials.
+- [x] P1 Mon–Fri is a main subject.
+- [x] Saturday P1 is Yoga/PT.
+- [x] Saturday P7–P8 are Activity.
+- [x] Each extra subject appears exactly twice.
+- [x] No extra subject in P1 Mon–Fri.
+- [x] No extra subject twice in a day.
+- [x] Teaching quotas sum to 45 per section; the 3 fixed specials fill the 48-slot grid.
+- [x] Teacher daily caps (7 weekdays, 5 Saturday) and the 36-period weekly cap are respected.
+- [x] Every teacher lands on their fair day targets with zero over-target warnings.
+- [x] Same seed produces the same timetable.
+- [x] Different seed produces a different valid timetable.
+- [x] Validation catches an intentionally broken slot (clash, P1, missing teacher, missing slot).
 
 ### Substitution
 
@@ -560,17 +573,21 @@ For v1, start synchronous; add the job path if measurements require it.
 
 ```ts
 async function generateTimetable(input: GenerateInput) {
-  validateMasterData(input);                 // coverage, quotas, caps
-  const grid = createEmptyGrid(input);       // 48 × 6 × 8
-  lockSaturdaySpecials(grid);
-  placeExtras(grid, input.seed);
-  fillWithMatching(grid);
-  repair(grid, { maxSwaps: 2000 });
-  const report = validate(grid);
-  if (!report.publishable) {
-    return { status: "draft_with_conflicts", report };
+  validateMasterData(input);                 // coverage, quotas, 36-period load
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const seed = nextSeed(input.seed, attempt);
+    const subjectDays = buildSectionDays(input, seed);  // quotas + extras per day
+    if (!subjectDays) continue;
+    matchPeriodOne(subjectDays, input);                 // one P1 teacher per weekday
+    const balanced = balanceTeacherDays(subjectDays, input, seed);
+    if (!balanced) continue;
+    const grid = colourDaysWithMaxFlow(balanced, input); // no teacher clashes
+    const report = validate(grid);
+    if (report.summary.hardConflicts === 0) {
+      return { status: "draft", grid, report, seed, attempts: attempt + 1 };
+    }
   }
-  return { status: "draft", grid, report };
+  throw new GenerationFailed("No valid layout for the current assignments");
 }
 
 async function coverAbsence(teacherId: string, dateKey: string) {

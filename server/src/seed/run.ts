@@ -4,6 +4,7 @@ import { seedAssignments } from "./seedAssignments.js";
 import { seedAttendance } from "./seedAttendance.js";
 import { seedMasterData } from "./seedMasterData.js";
 import { seedTeachers } from "./seedTeachers.js";
+import { seedTimetable } from "./seedTimetable.js";
 
 async function main(): Promise<void> {
   await connectDatabase();
@@ -38,6 +39,15 @@ async function main(): Promise<void> {
       `${assignments.extraCovered}/${assignments.extraRequired} activity; ` +
       `load ${loadLabel} periods/week` +
       (assignments.applied ? " (balanced this run)" : " (already balanced)"),
+  );
+
+  const timetable = await seedTimetable();
+  console.log(
+    timetable.created
+      ? `Timetable: v${timetable.version} published with ${timetable.slots} slots ` +
+          `(seed ${timetable.seed}, ${timetable.durationMs}ms, ` +
+          `${timetable.hardConflicts} hard conflicts, ${timetable.softWarnings} soft warnings)`
+      : `Timetable: v${timetable.version} already published with ${timetable.slots} slots (no changes)`,
   );
 
   const attendance = await seedAttendance();

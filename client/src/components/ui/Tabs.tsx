@@ -28,6 +28,7 @@ export function TabsTrigger({
       className={cn(
         "rounded-lg px-3.5 py-1.5 text-sm font-semibold text-slate-500 transition-all",
         "hover:text-slate-800 dark:text-slate-400 dark:hover:text-white",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
         "data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm",
         "dark:data-[state=active]:bg-white/10 dark:data-[state=active]:text-white",
         className,

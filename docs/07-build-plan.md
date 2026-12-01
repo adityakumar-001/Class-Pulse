@@ -138,7 +138,7 @@
 
 ### Phase 4 — Subject assignments and coverage ✅
 
-**Status:** ✅ Complete — 432 assignments across 48 sections and 9 subjects, 100% coverage, exactly 36 periods/week (6 classes/day) per teacher, deterministic auto-allocation with section-conflict repair, admin overrides, and teacher load views shipped.
+**Status:** ✅ Complete — 432 assignments across 48 sections and 9 subjects, 100% coverage, exactly 36 periods/week per teacher, deterministic auto-allocation with section-conflict repair, admin overrides, and teacher load views shipped.
 
 **Backend**
 
@@ -166,18 +166,20 @@
 
 ---
 
-### Phase 5 — Timetable generation and publishing
+### Phase 5 — Timetable generation and publishing ✅
+
+**Status:** ✅ Complete — 2,304 conflict-free slots across 48 sections and 60 teachers, deterministic scheduling, draft editing/versioning, validation, publishing, and published-only teacher views shipped. Print/export styles are deferred to Phase 7.
 
 **Backend**
 
 - Models: `Timetable`, `TimetableSlot`.
 - Slot grid builder and fixed Saturday specials.
 - Extra-subject placement.
-- Per-slot matching + local repair.
+- Subject/day grid, Period 1 matching, teacher-day balancing, per-day edge colouring.
 - Validation engine (all hard constraints).
-- Draft save, slot edit, versioning, publish/archive.
+- Draft save, slot edit, same-section swap, versioning, publish/archive.
 - Seeded generation and performance guard.
-- Tests: 2,304 slots, no double-booking, P1 rule, extras twice, Saturday, quotas, determinism.
+- Tests: 2,304 slots, no double-booking, P1 rule, extras twice, Saturday, quotas, exact 36-period loads, determinism, and validation corruption.
 
 **Frontend**
 
@@ -185,8 +187,8 @@
 - Conflict panel and validation summary.
 - Slot edit dialog with live conflict check.
 - Publish flow with effective date.
-- Print/export styles.
 - Generation progress states.
+- Print/export styles (deferred to Phase 7).
 
 **Exit criteria**
 

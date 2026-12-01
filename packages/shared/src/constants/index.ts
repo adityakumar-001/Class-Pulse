@@ -245,3 +245,111 @@ export const API_PREFIX = "/api/v1";
 export const REFRESH_COOKIE_NAME = "cp_refresh";
 /** Non-httpOnly hint so the client only attempts a refresh when a session may exist. */
 export const SESSION_HINT_COOKIE_NAME = "cp_session";
+
+/* ------------------------------------------------------------------ */
+/* Timetable                                                           */
+/* ------------------------------------------------------------------ */
+
+export const TIMETABLE_STATUSES = ["draft", "published", "archived"] as const;
+export type TimetableStatus = (typeof TIMETABLE_STATUSES)[number];
+
+export const TIMETABLE_STATUS_LABELS: Record<TimetableStatus, string> = {
+  draft: "Draft",
+  published: "Published",
+  archived: "Archived",
+};
+
+export const TIMETABLE_SLOT_TYPES = ["main", "extra", "special", "activity"] as const;
+export type TimetableSlotType = (typeof TIMETABLE_SLOT_TYPES)[number];
+
+export const TIMETABLE_SLOT_TYPE_LABELS: Record<TimetableSlotType, string> = {
+  main: "Main subject",
+  extra: "Activity subject",
+  special: "Saturday special",
+  activity: "Saturday activity",
+};
+
+/**
+ * Timetable clock rules. The 36-period weekly load is exact; because a school
+ * day has eight section periods but Saturday carries three fixed specials, a
+ * teacher's six-period average becomes 6/7 periods on weekdays and four on
+ * Saturday. These are hard caps, not targets the generator may exceed.
+ */
+export const TIMETABLE_POLICY = {
+  weekdayTeacherPeriodCap: 7,
+  saturdayTeacherPeriodCap: 5,
+  targetWeekdayPeriods: [6, 7] as const,
+  targetSaturdayPeriods: 4,
+  maxGenerationAttempts: 6,
+  maxDayBalanceIterations: 1_200_000,
+} as const;
+
+export const TIMETABLE_DAY_LABELS: Record<number, string> = {
+  1: "Monday",
+  2: "Tuesday",
+  3: "Wednesday",
+  4: "Thursday",
+  5: "Friday",
+  6: "Saturday",
+};
+
+export const TIMETABLE_DAY_SHORT_LABELS: Record<number, string> = {
+  1: "Mon",
+  2: "Tue",
+  3: "Wed",
+  4: "Thu",
+  5: "Fri",
+  6: "Sat",
+};
+
+export const TIMETABLE_PERIOD_LABELS: Record<number, string> = {
+  1: "P1",
+  2: "P2",
+  3: "P3",
+  4: "P4",
+  5: "P5",
+  6: "P6",
+  7: "P7",
+  8: "P8",
+};
+
+export const TIMETABLE_CONFLICT_CODES = [
+  "MISSING_SLOT",
+  "DUPLICATE_SLOT",
+  "TEACHER_DOUBLE_BOOKED",
+  "MISSING_TEACHER",
+  "TEACHER_OVER_WEEKLY_CAP",
+  "TEACHER_OVER_DAY_CAP",
+  "MISSING_SUBJECT_QUOTA",
+  "EXCESS_SUBJECT_QUOTA",
+  "P1_NOT_MAIN",
+  "SATURDAY_SPECIAL_MISSING",
+  "SUBJECT_MAX_PER_DAY",
+  "EXTRA_DUPLICATE_DAY",
+  "FIXED_SLOT_MODIFIED",
+  "TEACHER_SUBJECT_MISMATCH",
+  "ASSIGNMENT_MISMATCH",
+  "ROOM_MISSING",
+  "TEACHER_DAY_OVER_TARGET",
+] as const;
+export type TimetableConflictCode = (typeof TIMETABLE_CONFLICT_CODES)[number];
+
+export const TIMETABLE_CONFLICT_LABELS: Record<TimetableConflictCode, string> = {
+  MISSING_SLOT: "Missing slot",
+  DUPLICATE_SLOT: "Duplicate slot",
+  TEACHER_DOUBLE_BOOKED: "Teacher double-booked",
+  MISSING_TEACHER: "Missing teacher",
+  TEACHER_OVER_WEEKLY_CAP: "Weekly cap exceeded",
+  TEACHER_OVER_DAY_CAP: "Daily cap exceeded",
+  MISSING_SUBJECT_QUOTA: "Subject quota short",
+  EXCESS_SUBJECT_QUOTA: "Subject quota exceeded",
+  P1_NOT_MAIN: "P1 is not a main subject",
+  SATURDAY_SPECIAL_MISSING: "Saturday special missing",
+  SUBJECT_MAX_PER_DAY: "Too many periods in a day",
+  EXTRA_DUPLICATE_DAY: "Activity repeated on a day",
+  FIXED_SLOT_MODIFIED: "Fixed slot changed",
+  TEACHER_SUBJECT_MISMATCH: "Teacher-subject mismatch",
+  ASSIGNMENT_MISMATCH: "Assignment changed",
+  ROOM_MISSING: "Room missing",
+  TEACHER_DAY_OVER_TARGET: "Heavy teaching day",
+};

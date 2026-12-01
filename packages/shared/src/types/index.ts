@@ -7,6 +7,9 @@ import type {
   Role,
   Stage,
   SubjectType,
+  TimetableConflictCode,
+  TimetableSlotType,
+  TimetableStatus,
   UserStatus,
 } from "../constants/index.js";
 
@@ -650,4 +653,229 @@ export interface TeacherAssignmentData {
   assignments: TeacherAssignmentSummary[];
   weeklyLoad: TeacherWeeklyLoad;
   subjectBreakdown: TeacherSubjectBreakdown[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 5 — timetable                                                 */
+/* ------------------------------------------------------------------ */
+
+export interface TimetableValidationSummary {
+  hardConflicts: number;
+  softWarnings: number;
+  teacherLoadWarnings: number;
+}
+
+export interface TimetableGenerationMeta {
+  seed: number;
+  durationMs: number;
+  attempts: number;
+}
+
+export interface TimetableSummary {
+  id: string;
+  academicYear: string;
+  version: number;
+  status: TimetableStatus;
+  effectiveFrom: string;
+  name: string;
+  notes: string;
+  createdBy: string | null;
+  createdByName: string | null;
+  publishedBy: string | null;
+  publishedByName: string | null;
+  publishedAt: string | null;
+  validationSummary: TimetableValidationSummary | null;
+  generationMeta: TimetableGenerationMeta | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TimetableListItem extends TimetableSummary {
+  slotCount: number;
+  sectionCount: number;
+}
+
+export interface TimetableListData {
+  academicYear: string;
+  publishedId: string | null;
+  draftId: string | null;
+  items: TimetableListItem[];
+}
+
+export interface TimetableSectionRef {
+  id: string;
+  classLevelId: string;
+  className: string;
+  classOrder: number;
+  name: string;
+  code: string;
+  room: string;
+}
+
+export interface TimetableSubjectRef {
+  id: string;
+  key: string;
+  name: string;
+  shortName: string;
+  code: string;
+  type: SubjectType;
+  color: string;
+  order: number;
+}
+
+export interface TimetableTeacherRef {
+  id: string;
+  fullName: string;
+  employeeCode: string | null;
+  mainSubjectId: string | null;
+  extraSubjectIds: string[];
+}
+
+export interface TimetableSlotItem {
+  id: string;
+  timetableId: string;
+  sectionId: string;
+  sectionCode: string;
+  sectionName: string;
+  className: string;
+  classOrder: number;
+  dayOfWeek: number;
+  periodNo: number;
+  subjectId: string;
+  subjectName: string;
+  subjectShortName: string;
+  subjectColor: string;
+  subjectType: SubjectType;
+  teacherId: string | null;
+  teacherName: string | null;
+  teacherEmployeeCode: string | null;
+  room: string;
+  slotType: TimetableSlotType;
+  label: string;
+  isFixed: boolean;
+  updatedAt: string;
+}
+
+export type TimetableConflictSeverity = "danger" | "warning" | "info";
+
+export interface TimetableConflict {
+  code: TimetableConflictCode;
+  severity: TimetableConflictSeverity;
+  message: string;
+  sectionId?: string;
+  sectionName?: string;
+  subjectId?: string;
+  subjectName?: string;
+  teacherId?: string;
+  teacherName?: string;
+  dayOfWeek?: number;
+  periodNo?: number;
+  expected?: number;
+  actual?: number;
+}
+
+export interface TimetableTeacherLoad {
+  teacherId: string;
+  teacherName: string;
+  employeeCode: string | null;
+  periods: number;
+  weeklyCap: number;
+  mainPeriods: number;
+  extraPeriods: number;
+  freePeriods: number;
+  maxDayLoad: number;
+  days: number[];
+  targetDays: number[];
+  overTargetDays: number[];
+}
+
+export interface TimetableValidationReport {
+  publishable: boolean;
+  hardConflicts: TimetableConflict[];
+  softWarnings: TimetableConflict[];
+  teacherLoads: TimetableTeacherLoad[];
+  summary: {
+    hardConflicts: number;
+    softWarnings: number;
+    teacherLoadWarnings: number;
+    totalSlots: number;
+    placedSlots: number;
+    coveredSections: number;
+    totalSections: number;
+    teacherCount: number;
+  };
+}
+
+export interface TimetableDetailData {
+  timetable: TimetableSummary;
+  validation: TimetableValidationReport;
+  sections: TimetableSectionRef[];
+  subjects: TimetableSubjectRef[];
+  teachers: TimetableTeacherRef[];
+}
+
+export interface TimetableSlotsData {
+  timetable: TimetableSummary;
+  slots: TimetableSlotItem[];
+  sections: TimetableSectionRef[];
+  subjects: TimetableSubjectRef[];
+}
+
+export interface TimetableGenerateInput {
+  academicYear?: string;
+  effectiveFrom: string;
+  seed?: number;
+  replaceDraftId?: string;
+  name?: string;
+}
+
+export interface TimetableGenerateResult {
+  timetable: TimetableSummary;
+  validation: TimetableValidationReport;
+  counts: {
+    slots: number;
+    sections: number;
+    teachers: number;
+    durationMs: number;
+    attempts: number;
+    seed: number;
+  };
+}
+
+export interface TimetablePublishInput {
+  confirmSoftWarnings?: boolean;
+  effectiveFrom?: string;
+}
+
+export interface TimetablePublishResult {
+  timetable: TimetableSummary;
+  archivedTimetableId: string | null;
+  validation: TimetableValidationReport;
+}
+
+export interface TimetableSlotUpdateInput {
+  subjectId?: string;
+  teacherId?: string | null;
+  room?: string;
+  label?: string;
+  swapWithSlotId?: string;
+}
+
+export interface TimetableSlotUpdateResult {
+  slot: TimetableSlotItem;
+  validation: TimetableValidationReport;
+}
+
+export interface TeacherTimetableData {
+  timetable: TimetableSummary;
+  slots: TimetableSlotItem[];
+  sections: TimetableSectionRef[];
+  subjects: TimetableSubjectRef[];
+}
+
+export interface TimetableTodayData {
+  timetable: TimetableSummary | null;
+  dateKey: string;
+  dayOfWeek: number | null;
+  slots: TimetableSlotItem[];
 }

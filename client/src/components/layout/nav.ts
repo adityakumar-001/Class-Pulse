@@ -46,7 +46,7 @@ export const adminNav: NavSection[] = [
       { label: "Classes & sections", to: "/admin/classes", icon: Building2 },
       { label: "Subjects & curriculum", to: "/admin/subjects", icon: BookOpen },
       { label: "Assignments", to: "/admin/assignments", icon: BookOpenCheck },
-      { label: "Timetable", to: "/admin/timetable", icon: CalendarRange, soon: "P5" },
+      { label: "Timetable", to: "/admin/timetable", icon: CalendarRange },
       { label: "Substitutions", to: "/admin/substitutions", icon: Shuffle, soon: "P6" },
     ],
   },
@@ -75,7 +75,7 @@ export const teacherNav: NavSection[] = [
     label: "My work",
     items: [
       { label: "My assignments", to: "/teacher/assignments", icon: BookOpenCheck },
-      { label: "My timetable", to: "/teacher/timetable", icon: CalendarRange, soon: "P5" },
+      { label: "My timetable", to: "/teacher/timetable", icon: CalendarRange },
       { label: "My attendance", to: "/teacher/attendance", icon: CalendarCheck },
       { label: "Substitutions", to: "/teacher/substitutions", icon: Shuffle, soon: "P6" },
     ],

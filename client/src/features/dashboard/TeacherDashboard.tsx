@@ -34,7 +34,7 @@ const quickLinks = [
     label: "My timetable",
     description: "Weekly periods and rooms",
     icon: CalendarRange,
-    phase: "Phase 5",
+    phase: "Live now",
   },
   {
     to: "/teacher/attendance",

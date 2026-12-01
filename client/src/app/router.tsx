@@ -1,7 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import {
   BarChart3,
-  CalendarRange,
   ClipboardList,
   Settings,
   Shuffle,
@@ -23,6 +22,8 @@ import { RegisterPage } from "@/features/auth/RegisterPage";
 import { PendingPage } from "@/features/auth/PendingPage";
 import { ProfilePage } from "@/features/profile/ProfilePage";
 import { SubjectsPage } from "@/features/subjects/SubjectsPage";
+import { AdminTimetablePage } from "@/features/timetables/AdminTimetablePage";
+import { TeacherTimetablePage } from "@/features/timetables/TeacherTimetablePage";
 import { TeacherDetailPage } from "@/features/teachers/TeacherDetailPage";
 import { TeachersPage } from "@/features/teachers/TeachersPage";
 import { ComingSoon, type ComingSoonProps } from "@/features/placeholder/ComingSoon";
@@ -37,20 +38,6 @@ interface SoonRoute extends ComingSoonProps {
 }
 
 const adminSoonRoutes: SoonRoute[] = [
-  {
-    path: "timetable",
-    title: "Timetable studio",
-    phase: "Phase 5",
-    icon: CalendarRange,
-    description:
-      "Generate a conflict-checked weekly timetable for all 48 sections, then review, repair, and publish it.",
-    bullets: [
-      "8 periods × 6 days per section",
-      "P1 main-subject and Saturday rules",
-      "Teacher clash and load constraints",
-      "Draft, repair, and publish workflow",
-    ],
-  },
   {
     path: "substitutions",
     title: "Substitution board",
@@ -96,20 +83,6 @@ const adminSoonRoutes: SoonRoute[] = [
 ];
 
 const teacherSoonRoutes: SoonRoute[] = [
-  {
-    path: "timetable",
-    title: "My timetable",
-    phase: "Phase 5",
-    icon: CalendarRange,
-    description:
-      "Your personal weekly view: periods, sections, rooms, free slots, and substitution duties.",
-    bullets: [
-      "Day and week views",
-      "Room and section details",
-      "Free-period visibility",
-      "Substitution duties highlighted",
-    ],
-  },
   {
     path: "substitutions",
     title: "My substitutions",
@@ -163,6 +136,7 @@ export function AppRoutes() {
           <Route path="subjects" element={<SubjectsPage />} />
           <Route path="attendance" element={<AdminAttendancePage />} />
           <Route path="assignments" element={<AssignmentsPage />} />
+          <Route path="timetable" element={<AdminTimetablePage />} />
           <Route path="audit" element={<AuditPage />} />
           {adminSoonRoutes.map((route) => (
             <Route
@@ -188,6 +162,7 @@ export function AppRoutes() {
           <Route path="profile" element={<ProfilePage />} />
           <Route path="attendance" element={<TeacherAttendancePage />} />
           <Route path="assignments" element={<TeacherAssignmentsPage />} />
+          <Route path="timetable" element={<TeacherTimetablePage />} />
           {teacherSoonRoutes.map((route) => (
             <Route
               key={route.path}

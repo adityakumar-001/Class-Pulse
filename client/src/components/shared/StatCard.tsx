@@ -39,9 +39,9 @@ export function StatCard({
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {label}
           </p>
-          <p className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <div className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             {value}
-          </p>
+          </div>
         </div>
         <span
           className={cn(

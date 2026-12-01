@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "c1a55b70-0001-4a0e-9d6a-000000000001",
-    "name": "ClassPulse API — Phase 4",
-    "description": "Runnable contract for the ClassPulse Phase 2 API: health, the full auth lifecycle, public registration options, admin approvals, teacher management, RBAC, catalog round-trips, and the audit trail.\n\nRun against the local server with the ClassPulse Local environment:\n\n    postman collection run postman/ClassPulse.postman_collection.json -e postman/ClassPulse.local.postman_environment.json\n\nThe run registers a unique pending teacher, verifies pending/suspended blocking, signs in as the seeded admin, exercises approval and RBAC, round-trips catalog edits, checks the audit trail, and soft-deletes the test account. Seeded admin credentials come from the environment; seeded teacher and candidate passwords are documented in the README.",
+    "name": "ClassPulse API — Phase 5",
+    "description": "Runnable contract for the ClassPulse API through Phase 5: health, auth, public registration, admin approvals, teacher management, RBAC, catalogs, audit, attendance, assignments, and timetable generation, editing, publishing, and teacher reads.\n\nRun against the local server with the ClassPulse Local environment:\n\n    postman collection run postman/ClassPulse.postman_collection.json -e postman/ClassPulse.local.postman_environment.json\n\nThe run covers health/readiness, the auth lifecycle, the Phase 2 approval lifecycle, Phase 3 attendance, Phase 4 assignments, and the Phase 5 timetable draft/publish lifecycle. Seeded admin credentials come from the environment; seeded teacher and candidate passwords are documented in the README.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -3240,6 +3240,939 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Admin cannot use the teacher assignment route\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Phase 5 — Timetables & publishing",
+      "item": [
+        {
+          "name": "Admin login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@classpulse.school\",\"password\":\"Admin@12345\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin signs in\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.role).to.eql(\"admin\");",
+                  "  pm.collectionVariables.set(\"adminToken\", data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Timetable versions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Versions include exactly one published timetable\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.academicYear).to.match(/^\\d{4}-\\d{2}$/);",
+                  "  pm.expect(data.items.length).to.be.at.least(1);",
+                  "  const published = data.items.filter((item) => item.status === \"published\");",
+                  "  pm.expect(published.length).to.eql(1);",
+                  "  const item = published[0];",
+                  "  pm.expect(item.slotCount).to.eql(2304);",
+                  "  pm.expect(item.sectionCount).to.eql(48);",
+                  "  pm.expect(item.validationSummary.hardConflicts).to.eql(0);",
+                  "  const versions = data.items.map((entry) => entry.version);",
+                  "  pm.collectionVariables.set(\"p5AcademicYear\", data.academicYear);",
+                  "  pm.collectionVariables.set(\"p5PublishedId\", item.id);",
+                  "  pm.collectionVariables.set(\"p5PublishedVersion\", String(item.version));",
+                  "  pm.collectionVariables.set(\"p5NextVersion\", String(Math.max(...versions) + 1));",
+                  "  pm.collectionVariables.set(\"p5ExistingDraftId\", data.draftId || \"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Published timetable detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables/{{p5PublishedId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables",
+                "{{p5PublishedId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Published detail covers 48 sections, 60 teachers, and 11 subjects\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.timetable.id).to.eql(pm.collectionVariables.get(\"p5PublishedId\"));",
+                  "  pm.expect(data.timetable.status).to.eql(\"published\");",
+                  "  pm.expect(data.sections.length).to.eql(48);",
+                  "  pm.expect(data.subjects.length).to.eql(11);",
+                  "  pm.expect(data.teachers.length).to.eql(60);",
+                  "  pm.expect(data.validation.publishable).to.eql(true);",
+                  "  pm.expect(data.validation.summary.coveredSections).to.eql(48);",
+                  "  pm.expect(data.validation.teacherLoads.length).to.eql(60);",
+                  "  const loadTotals = data.validation.teacherLoads.map((load) => load.periods);",
+                  "  pm.expect(loadTotals.every((periods) => periods === 36)).to.eql(true);",
+                  "  pm.expect(data.validation.teacherLoads.every((load) => load.maxDayLoad <= 7)).to.eql(true);",
+                  "  const main = data.subjects.filter((subject) => subject.type === \"main\");",
+                  "  const extra = data.subjects.filter((subject) => subject.type === \"extra\");",
+                  "  const special = data.subjects.filter((subject) => subject.type === \"special\");",
+                  "  pm.expect(main.length).to.eql(5);",
+                  "  pm.expect(extra.length).to.eql(4);",
+                  "  pm.expect(special.length).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Published timetable slots",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables/{{p5PublishedId}}/slots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables",
+                "{{p5PublishedId}}",
+                "slots"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Published grid has 2,304 slots and fixed Saturday specials\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.slots.length).to.eql(2304);",
+                  "  pm.expect(data.sections.length).to.eql(48);",
+                  "  const sectionIds = new Set(data.slots.map((slot) => slot.sectionId));",
+                  "  pm.expect(sectionIds.size).to.eql(48);",
+                  "  const teaching = data.slots.filter((slot) => Boolean(slot.teacherId));",
+                  "  pm.expect(teaching.length).to.eql(2160);",
+                  "  const weekdayP1 = data.slots.filter((slot) => slot.dayOfWeek <= 5 && slot.periodNo === 1);",
+                  "  pm.expect(weekdayP1.length).to.eql(240);",
+                  "  pm.expect(weekdayP1.every((slot) => slot.subjectType === \"main\")).to.eql(true);",
+                  "  const saturdayP1 = data.slots.filter((slot) => slot.dayOfWeek === 6 && slot.periodNo === 1);",
+                  "  pm.expect(saturdayP1.length).to.eql(48);",
+                  "  pm.expect(saturdayP1.every((slot) => slot.slotType === \"special\")).to.eql(true);",
+                  "  const saturdayEnd = data.slots.filter((slot) => slot.dayOfWeek === 6 && slot.periodNo >= 7);",
+                  "  pm.expect(saturdayEnd.length).to.eql(96);",
+                  "  pm.expect(saturdayEnd.every((slot) => slot.slotType === \"activity\")).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Published validation report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables/{{p5PublishedId}}/validation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables",
+                "{{p5PublishedId}}",
+                "validation"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Published validation is clean and balanced\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.publishable).to.eql(true);",
+                  "  pm.expect(data.summary.hardConflicts).to.eql(0);",
+                  "  pm.expect(data.hardConflicts.length).to.eql(0);",
+                  "  pm.expect(data.softWarnings.length).to.eql(data.summary.softWarnings);",
+                  "  pm.expect(data.summary.teacherLoadWarnings).to.eql(0);",
+                  "  pm.expect(data.summary.totalSlots).to.eql(2304);",
+                  "  pm.expect(data.summary.placedSlots).to.eql(2304);",
+                  "  pm.expect(data.summary.coveredSections).to.eql(48);",
+                  "  pm.expect(data.summary.teacherCount).to.eql(60);",
+                  "  pm.expect(data.teacherLoads.length).to.eql(60);",
+                  "  pm.expect(data.teacherLoads.every((load) => load.periods === 36)).to.eql(true);",
+                  "  pm.expect(data.teacherLoads.every((load) => load.freePeriods === 12)).to.eql(true);",
+                  "  pm.expect(data.teacherLoads.every((load) => load.overTargetDays.length === 0)).to.eql(true);",
+                  "  pm.expect(data.teacherLoads.every((load) => load.days.reduce((sum, value) => sum + value, 0) === 36)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate next draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"academicYear\":\"{{p5AcademicYear}}\",\"effectiveFrom\":\"2026-12-01\",\"seed\":20261201,\"name\":\"Phase 5 Postman v{{p5NextVersion}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Generation returns a complete, publishable draft\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.timetable.status).to.eql(\"draft\");",
+                  "  pm.expect(data.timetable.version).to.eql(Number(pm.collectionVariables.get(\"p5NextVersion\")));",
+                  "  pm.expect(data.counts.slots).to.eql(2304);",
+                  "  pm.expect(data.counts.sections).to.eql(48);",
+                  "  pm.expect(data.counts.teachers).to.eql(60);",
+                  "  pm.expect(data.validation.publishable).to.eql(true);",
+                  "  pm.expect(data.validation.summary.hardConflicts).to.eql(0);",
+                  "  pm.expect(data.validation.summary.placedSlots).to.eql(2304);",
+                  "  pm.collectionVariables.set(\"p5DraftId\", data.timetable.id);",
+                  "  pm.collectionVariables.set(\"p5DraftVersion\", String(data.timetable.version));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Draft timetable detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables/{{p5DraftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables",
+                "{{p5DraftId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Draft detail is editable and conflict-free\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.timetable.id).to.eql(pm.collectionVariables.get(\"p5DraftId\"));",
+                  "  pm.expect(data.timetable.status).to.eql(\"draft\");",
+                  "  pm.expect(data.timetable.version).to.eql(Number(pm.collectionVariables.get(\"p5DraftVersion\")));",
+                  "  pm.expect(data.sections.length).to.eql(48);",
+                  "  pm.expect(data.validation.publishable).to.eql(true);",
+                  "  pm.expect(data.validation.summary.hardConflicts).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Draft timetable slots",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables/{{p5DraftId}}/slots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables",
+                "{{p5DraftId}}",
+                "slots"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Draft grid exposes an editable pair for editing and swapping\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.slots.length).to.eql(2304);",
+                  "  const editable = data.slots.filter(",
+                  "    (slot) => !slot.isFixed && Boolean(slot.teacherId) && slot.periodNo > 1,",
+                  "  );",
+                  "  pm.expect(editable.length).to.be.at.least(100);",
+                  "  const bySection = new Map();",
+                  "  for (const slot of data.slots) {",
+                  "    const group = bySection.get(slot.sectionId) || [];",
+                  "    group.push(slot);",
+                  "    bySection.set(slot.sectionId, group);",
+                  "  }",
+                  "  const busy = new Set(",
+                  "    data.slots",
+                  "      .filter((slot) => Boolean(slot.teacherId))",
+                  "      .map((slot) => `${slot.teacherId}:${slot.dayOfWeek}:${slot.periodNo}`),",
+                  "  );",
+                  "  const dayLoad = new Map();",
+                  "  for (const slot of data.slots) {",
+                  "    if (!slot.teacherId) continue;",
+                  "    const key = `${slot.teacherId}:${slot.dayOfWeek}`;",
+                  "    dayLoad.set(key, (dayLoad.get(key) || 0) + 1);",
+                  "  }",
+                  "  let pair = null;",
+                  "  for (const group of bySection.values()) {",
+                  "    for (let a = 0; a < group.length && !pair; a += 1) {",
+                  "      for (let b = a + 1; b < group.length && !pair; b += 1) {",
+                  "        const first = group[a];",
+                  "        const second = group[b];",
+                  "        if (first.isFixed || second.isFixed) continue;",
+                  "        if (!first.teacherId || !second.teacherId) continue;",
+                  "        if (first.periodNo === 1 || second.periodNo === 1) continue;",
+                  "        if (first.dayOfWeek === second.dayOfWeek) continue;",
+                  "        if (first.teacherId === second.teacherId) continue;",
+                  "        if (first.subjectId === second.subjectId) continue;",
+                  "        if (first.subjectType !== \"main\" || second.subjectType !== \"main\") continue;",
+                  "        const firstDayHasSecond = group.some(",
+                  "          (slot) =>",
+                  "            slot.id !== second.id &&",
+                  "            slot.dayOfWeek === first.dayOfWeek &&",
+                  "            slot.subjectId === second.subjectId,",
+                  "        );",
+                  "        const secondDayHasFirst = group.some(",
+                  "          (slot) =>",
+                  "            slot.id !== first.id &&",
+                  "            slot.dayOfWeek === second.dayOfWeek &&",
+                  "            slot.subjectId === first.subjectId,",
+                  "        );",
+                  "        if (firstDayHasSecond || secondDayHasFirst) continue;",
+                  "        const firstTeacherBusy = busy.has(",
+                  "          `${first.teacherId}:${second.dayOfWeek}:${second.periodNo}`,",
+                  "        );",
+                  "        const secondTeacherBusy = busy.has(",
+                  "          `${second.teacherId}:${first.dayOfWeek}:${first.periodNo}`,",
+                  "        );",
+                  "        if (firstTeacherBusy || secondTeacherBusy) continue;",
+                  "        const firstTargetLoad = dayLoad.get(`${first.teacherId}:${second.dayOfWeek}`) || 0;",
+                  "        const secondTargetLoad = dayLoad.get(`${second.teacherId}:${first.dayOfWeek}`) || 0;",
+                  "        if (firstTargetLoad + 1 > 7 || secondTargetLoad + 1 > 7) continue;",
+                  "        pair = [first, second];",
+                  "      }",
+                  "    }",
+                  "    if (pair) break;",
+                  "  }",
+                  "  pm.expect(pair, \"a safe same-section swap pair\").to.be.an(\"array\");",
+                  "  const [first, second] = pair;",
+                  "  pm.collectionVariables.set(\"p5SlotId\", first.id);",
+                  "  pm.collectionVariables.set(\"p5SlotSubjectId\", first.subjectId);",
+                  "  pm.collectionVariables.set(\"p5SlotTeacherId\", first.teacherId);",
+                  "  pm.collectionVariables.set(\"p5SwapSlotId\", second.id);",
+                  "  pm.collectionVariables.set(\"p5SwapSubjectId\", second.subjectId);",
+                  "  pm.collectionVariables.set(\"p5SwapTeacherId\", second.teacherId);",
+                  "  pm.collectionVariables.set(\"p5SwapSubjectName\", second.subjectName);",
+                  "  pm.collectionVariables.set(\"p5SwapTeacherName\", second.teacherName);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit one draft period",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables/{{p5DraftId}}/slots/{{p5SlotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables",
+                "{{p5DraftId}}",
+                "slots",
+                "{{p5SlotId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"room\":\"R-101\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Draft slot edit persists and revalidates\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.slot.id).to.eql(pm.collectionVariables.get(\"p5SlotId\"));",
+                  "  pm.expect(data.slot.room).to.eql(\"R-101\");",
+                  "  pm.expect(data.validation.publishable).to.eql(true);",
+                  "  pm.expect(data.validation.summary.hardConflicts).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Swap two draft periods",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables/{{p5DraftId}}/slots/{{p5SlotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables",
+                "{{p5DraftId}}",
+                "slots",
+                "{{p5SlotId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"swapWithSlotId\":\"{{p5SwapSlotId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Same-section swap exchanges the two teachers and subjects\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.slot.id).to.eql(pm.collectionVariables.get(\"p5SlotId\"));",
+                  "  pm.expect(data.slot.subjectId).to.eql(pm.collectionVariables.get(\"p5SwapSubjectId\"));",
+                  "  pm.expect(data.slot.teacherId).to.eql(pm.collectionVariables.get(\"p5SwapTeacherId\"));",
+                  "  pm.expect(data.slot.subjectName).to.eql(pm.collectionVariables.get(\"p5SwapSubjectName\"));",
+                  "  pm.expect(data.slot.teacherName).to.eql(pm.collectionVariables.get(\"p5SwapTeacherName\"));",
+                  "  pm.expect(data.validation.publishable).to.eql(true);",
+                  "  pm.expect(data.validation.summary.hardConflicts).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Swap the periods back",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables/{{p5DraftId}}/slots/{{p5SlotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables",
+                "{{p5DraftId}}",
+                "slots",
+                "{{p5SlotId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"swapWithSlotId\":\"{{p5SwapSlotId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Swapping back restores the original teacher and subject\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.slot.id).to.eql(pm.collectionVariables.get(\"p5SlotId\"));",
+                  "  pm.expect(data.slot.subjectId).to.eql(pm.collectionVariables.get(\"p5SlotSubjectId\"));",
+                  "  pm.expect(data.slot.teacherId).to.eql(pm.collectionVariables.get(\"p5SlotTeacherId\"));",
+                  "  pm.expect(data.validation.publishable).to.eql(true);",
+                  "  pm.expect(data.validation.summary.hardConflicts).to.eql(0);",
+                  "  pm.expect(data.validation.summary.softWarnings).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publish the draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables/{{p5DraftId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables",
+                "{{p5DraftId}}",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"confirmSoftWarnings\":true,\"effectiveFrom\":\"2026-12-01\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Publishing promotes the draft and archives the old version\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.timetable.id).to.eql(pm.collectionVariables.get(\"p5DraftId\"));",
+                  "  pm.expect(data.timetable.status).to.eql(\"published\");",
+                  "  pm.expect(data.timetable.version).to.eql(Number(pm.collectionVariables.get(\"p5DraftVersion\")));",
+                  "  pm.expect(data.archivedTimetableId).to.eql(pm.collectionVariables.get(\"p5PublishedId\"));",
+                  "  pm.expect(data.validation.publishable).to.eql(true);",
+                  "  pm.expect(data.validation.summary.hardConflicts).to.eql(0);",
+                  "  pm.expect(data.validation.summary.softWarnings).to.eql(0);",
+                  "  pm.collectionVariables.set(\"p5PreviousPublishedId\", pm.collectionVariables.get(\"p5PublishedId\"));",
+                  "  pm.collectionVariables.set(\"p5PublishedId\", data.timetable.id);",
+                  "  pm.collectionVariables.set(\"p5PublishedVersion\", String(data.timetable.version));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Published versions after publish",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"New version is live and exactly one version is published\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.publishedId).to.eql(pm.collectionVariables.get(\"p5PublishedId\"));",
+                  "  pm.expect(data.draftId).to.eql(null);",
+                  "  const published = data.items.filter((item) => item.status === \"published\");",
+                  "  pm.expect(published.length).to.eql(1);",
+                  "  pm.expect(published[0].id).to.eql(pm.collectionVariables.get(\"p5PublishedId\"));",
+                  "  pm.expect(published[0].slotCount).to.eql(2304);",
+                  "  pm.expect(published[0].validationSummary.hardConflicts).to.eql(0);",
+                  "  pm.expect(published[0].validationSummary.softWarnings).to.eql(0);",
+                  "  const previous = data.items.find(",
+                  "    (item) => item.id === pm.collectionVariables.get(\"p5PreviousPublishedId\"),",
+                  "  );",
+                  "  pm.expect(previous.status).to.eql(\"archived\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"pooja.khan@classpulse.school\",\"password\":\"Teacher@12345\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher signs in\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.role).to.eql(\"teacher\");",
+                  "  pm.collectionVariables.set(\"teacherToken\", data.accessToken);",
+                  "  pm.collectionVariables.set(\"p5TeacherId\", data.user.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher reads published timetable",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/timetable",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "timetable"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher sees only the new published timetable with 36 periods\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.timetable.id).to.eql(pm.collectionVariables.get(\"p5PublishedId\"));",
+                  "  pm.expect(data.timetable.status).to.eql(\"published\");",
+                  "  pm.expect(data.slots.length).to.eql(36);",
+                  "  pm.expect(data.slots.every((slot) => slot.teacherId === pm.collectionVariables.get(\"p5TeacherId\"))).to.eql(true);",
+                  "  pm.expect(data.slots.every((slot) => slot.dayOfWeek >= 1 && slot.dayOfWeek <= 6)).to.eql(true);",
+                  "  const cells = new Set(data.slots.map((slot) => `${slot.dayOfWeek}:${slot.periodNo}`));",
+                  "  pm.expect(cells.size).to.eql(36);",
+                  "  pm.expect(data.sections.length).to.be.at.least(1);",
+                  "  pm.expect(data.subjects.length).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher reads today's timetable",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/timetable/today",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "timetable",
+                "today"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Today resolves against the published timetable\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.dateKey).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                  "  pm.expect(data.timetable.id).to.eql(pm.collectionVariables.get(\"p5PublishedId\"));",
+                  "  if (data.dayOfWeek === null) {",
+                  "    pm.expect(data.slots.length).to.eql(0);",
+                  "  } else {",
+                  "    pm.expect(data.slots.length).to.be.at.most(8);",
+                  "    pm.expect(data.slots.every((slot) => slot.teacherId === pm.collectionVariables.get(\"p5TeacherId\"))).to.eql(true);",
+                  "    pm.expect(data.slots.every((slot) => slot.dayOfWeek === data.dayOfWeek)).to.eql(true);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher is blocked from admin timetables",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/timetables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "timetables"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher cannot read the admin timetable studio\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin is blocked from teacher timetable",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/timetable",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "timetable"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin cannot use the teacher timetable route\", function () {",
                   "  pm.response.to.have.status(403);",
                   "  pm.expect(pm.response.json().success).to.eql(false);",
                   "});"

@@ -1792,6 +1792,486 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /admin/timetables:
+    get:
+      tags: [Admin]
+      operationId: listTimetables
+      summary: List timetable versions for an academic year
+      description: Returns every version with its slot count, section count, validation summary, and the current published/draft ids.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: academicYear
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+            example: 2026-27
+      responses:
+        "200":
+          description: Timetable versions for the academic year.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetableListData"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/timetables/generate:
+    post:
+      tags: [Admin]
+      operationId: generateTimetableDraft
+      summary: Generate a validated timetable draft
+      description: |
+        Builds a complete grid for every section, validates it, and persists it as a draft.
+        The current academic-year draft is replaced unless `replaceDraftId` is supplied. Nothing
+        partial is saved; a failed generation returns an error and leaves the existing versions intact.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimetableGenerateRequest"
+      responses:
+        "201":
+          description: The persisted draft, its validation report, and generation counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetableGenerateResult"
+        "400":
+          description: Missing assignments, invalid academic year, or an impossible layout.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/timetables/{id}:
+    get:
+      tags: [Admin]
+      operationId: getTimetableDetail
+      summary: Read timetable metadata, validation, and master-data references
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TimetableId"
+      responses:
+        "200":
+          description: The timetable detail payload.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetableDetailData"
+        "404":
+          description: Timetable not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: [Admin]
+      operationId: deleteTimetableDraft
+      summary: Delete a draft timetable and its slots
+      description: Published and archived versions cannot be deleted; the API returns `PUBLISH_CONFLICT`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TimetableId"
+      responses:
+        "200":
+          description: The deleted draft id.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetableDeleteResult"
+        "404":
+          description: Timetable not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The timetable is published or archived.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/timetables/{id}/slots:
+    get:
+      tags: [Admin]
+      operationId: getTimetableSlots
+      summary: Read a timetable's slot grid
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TimetableId"
+        - name: sectionId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: teacherId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: dayOfWeek
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 6 }
+      responses:
+        "200":
+          description: Slots plus the section, subject, and teacher references used to render grids.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetableSlotsData"
+        "404":
+          description: Timetable not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/timetables/{id}/validation:
+    get:
+      tags: [Admin]
+      operationId: getTimetableValidation
+      summary: Read the full validation report
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TimetableId"
+      responses:
+        "200":
+          description: Hard conflicts, soft warnings, and the 60-teacher load report.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetableValidationReport"
+        "404":
+          description: Timetable not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/timetables/{id}/slots/{slotId}:
+    patch:
+      tags: [Admin]
+      operationId: updateTimetableSlot
+      summary: Edit or swap one draft slot
+      description: |
+        Only draft timetables can be edited. Supplying `swapWithSlotId` swaps two periods within the
+        same section after checking teacher availability. The response includes the updated slot and
+        the revalidated report so the UI can refresh immediately.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TimetableId"
+        - name: slotId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimetableSlotUpdateRequest"
+      responses:
+        "200":
+          description: The updated slot and validation report.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetableSlotUpdateResult"
+        "400":
+          description: Invalid slot change or teacher unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Timetable or slot not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The timetable is published and read-only.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/timetables/{id}/publish:
+    post:
+      tags: [Admin]
+      operationId: publishTimetable
+      summary: Publish a validated draft
+      description: |
+        Publishes the draft and archives the previously published version. Zero hard conflicts are
+        required; soft warnings need `confirmSoftWarnings: true`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TimetableId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimetablePublishRequest"
+      responses:
+        "200":
+          description: The published timetable, archived version id, and validation report.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetablePublishResult"
+        "404":
+          description: Timetable not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Hard conflicts remain, soft warnings were not confirmed, or the version is already published.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /timetable:
+    get:
+      tags: [Timetable]
+      operationId: getScopedTimetable
+      summary: Read the published timetable, scoped to the signed-in user
+      description: Admin reads are unrestricted. Teachers can read their own slots or sections they teach. Drafts are never returned.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sectionId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: teacherId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: dayOfWeek
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 6 }
+      responses:
+        "200":
+          description: The published timetable slots and references.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetableSlotsData"
+        "403":
+          description: The teacher does not teach the requested section.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: No published timetable for the current academic year.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /timetable/today:
+    get:
+      tags: [Timetable]
+      operationId: getTodayTimetable
+      summary: Read today's published periods for the signed-in user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Today's date key, day-of-week, and slots.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetableTodayData"
+        "404":
+          description: No published timetable for the current academic year.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /timetable/section/{sectionId}:
+    get:
+      tags: [Timetable]
+      operationId: getSectionTimetable
+      summary: Read a published section timetable
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: dayOfWeek
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 6 }
+      responses:
+        "200":
+          description: The section's published slots and references.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetableSlotsData"
+        "403":
+          description: A teacher may only read sections they teach.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Section or published timetable not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/timetable:
+    get:
+      tags: [Teacher]
+      operationId: getMyTimetable
+      summary: Read the signed-in teacher's published weekly timetable
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The teacher's published slots and references.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetableSlotsData"
+        "403":
+          description: Teacher role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: No published timetable for the current academic year.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/timetable/today:
+    get:
+      tags: [Teacher]
+      operationId: getMyTodayTimetable
+      summary: Read the signed-in teacher's published periods for today
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Today's date key, day-of-week, and the teacher's slots.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TimetableTodayData"
+        "403":
+          description: Teacher role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: No published timetable for the current academic year.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     bearerAuth:
@@ -1804,6 +2284,14 @@ components:
       in: cookie
       name: cp_refresh
       description: Opaque rotating refresh token stored in an httpOnly cookie.
+  parameters:
+    TimetableId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Timetable id.
   schemas:
     HealthResponse:
       type: object
@@ -3357,3 +3845,406 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TeacherSubjectBreakdown"
+    TimetableSummary:
+      type: object
+      required:
+        - id
+        - academicYear
+        - version
+        - status
+        - effectiveFrom
+        - name
+        - notes
+        - createdBy
+        - createdByName
+        - publishedBy
+        - publishedByName
+        - publishedAt
+        - validationSummary
+        - generationMeta
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string }
+        academicYear: { type: string, example: 2026-27 }
+        version: { type: integer, example: 2 }
+        status: { type: string, enum: [draft, published, archived] }
+        effectiveFrom: { type: string, example: "2026-12-01" }
+        name: { type: string }
+        notes: { type: string }
+        createdBy: { type: [string, "null"] }
+        createdByName: { type: [string, "null"] }
+        publishedBy: { type: [string, "null"] }
+        publishedByName: { type: [string, "null"] }
+        publishedAt: { type: [string, "null"], format: date-time }
+        validationSummary:
+          oneOf:
+            - $ref: "#/components/schemas/TimetableValidationSummary"
+            - type: "null"
+        generationMeta:
+          oneOf:
+            - $ref: "#/components/schemas/TimetableGenerationMeta"
+            - type: "null"
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    TimetableValidationSummary:
+      type: object
+      required: [hardConflicts, softWarnings, teacherLoadWarnings]
+      properties:
+        hardConflicts: { type: integer }
+        softWarnings: { type: integer }
+        teacherLoadWarnings: { type: integer }
+    TimetableGenerationMeta:
+      type: object
+      required: [seed, durationMs, attempts]
+      properties:
+        seed: { type: integer }
+        durationMs: { type: integer }
+        attempts: { type: integer }
+    TimetableListItem:
+      allOf:
+        - $ref: "#/components/schemas/TimetableSummary"
+        - type: object
+          required: [slotCount, sectionCount]
+          properties:
+            slotCount: { type: integer, example: 2304 }
+            sectionCount: { type: integer, example: 48 }
+    TimetableListData:
+      type: object
+      required: [academicYear, publishedId, draftId, items]
+      properties:
+        academicYear: { type: string, example: 2026-27 }
+        publishedId: { type: [string, "null"] }
+        draftId: { type: [string, "null"] }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimetableListItem"
+    TimetableSectionRef:
+      type: object
+      required: [id, classLevelId, className, classOrder, name, code, room]
+      properties:
+        id: { type: string }
+        classLevelId: { type: string }
+        className: { type: string }
+        classOrder: { type: integer }
+        name: { type: string }
+        code: { type: string }
+        room: { type: string }
+    TimetableSubjectRef:
+      type: object
+      required: [id, key, name, shortName, code, type, color, order]
+      properties:
+        id: { type: string }
+        key: { type: string }
+        name: { type: string }
+        shortName: { type: string }
+        code: { type: string }
+        type: { type: string, enum: [main, extra, special] }
+        color: { type: string }
+        order: { type: integer }
+    TimetableTeacherRef:
+      type: object
+      required: [id, fullName, employeeCode, mainSubjectId, extraSubjectIds]
+      properties:
+        id: { type: string }
+        fullName: { type: string }
+        employeeCode: { type: [string, "null"] }
+        mainSubjectId: { type: [string, "null"] }
+        extraSubjectIds:
+          type: array
+          items: { type: string }
+    TimetableSlotItem:
+      type: object
+      required:
+        - id
+        - timetableId
+        - sectionId
+        - sectionCode
+        - sectionName
+        - className
+        - classOrder
+        - dayOfWeek
+        - periodNo
+        - subjectId
+        - subjectName
+        - subjectShortName
+        - subjectColor
+        - subjectType
+        - teacherId
+        - teacherName
+        - teacherEmployeeCode
+        - room
+        - slotType
+        - label
+        - isFixed
+        - updatedAt
+      properties:
+        id: { type: string }
+        timetableId: { type: string }
+        sectionId: { type: string }
+        sectionCode: { type: string }
+        sectionName: { type: string }
+        className: { type: string }
+        classOrder: { type: integer }
+        dayOfWeek: { type: integer, minimum: 1, maximum: 6 }
+        periodNo: { type: integer, minimum: 1, maximum: 8 }
+        subjectId: { type: string }
+        subjectName: { type: string }
+        subjectShortName: { type: string }
+        subjectColor: { type: string }
+        subjectType: { type: string, enum: [main, extra, special] }
+        teacherId: { type: [string, "null"] }
+        teacherName: { type: [string, "null"] }
+        teacherEmployeeCode: { type: [string, "null"] }
+        room: { type: string }
+        slotType: { type: string, enum: [main, extra, special, activity] }
+        label: { type: string }
+        isFixed: { type: boolean }
+        updatedAt: { type: string, format: date-time }
+    TimetableConflict:
+      type: object
+      required: [code, severity, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - MISSING_SLOT
+            - DUPLICATE_SLOT
+            - TEACHER_DOUBLE_BOOKED
+            - MISSING_TEACHER
+            - TEACHER_OVER_WEEKLY_CAP
+            - TEACHER_OVER_DAY_CAP
+            - MISSING_SUBJECT_QUOTA
+            - EXCESS_SUBJECT_QUOTA
+            - P1_NOT_MAIN
+            - SATURDAY_SPECIAL_MISSING
+            - SUBJECT_MAX_PER_DAY
+            - EXTRA_DUPLICATE_DAY
+            - FIXED_SLOT_MODIFIED
+            - TEACHER_SUBJECT_MISMATCH
+            - ASSIGNMENT_MISMATCH
+            - ROOM_MISSING
+            - TEACHER_DAY_OVER_TARGET
+        severity: { type: string, enum: [danger, warning, info] }
+        message: { type: string }
+        sectionId: { type: string }
+        sectionName: { type: string }
+        subjectId: { type: string }
+        subjectName: { type: string }
+        teacherId: { type: string }
+        teacherName: { type: string }
+        dayOfWeek: { type: integer }
+        periodNo: { type: integer }
+        expected: { type: integer }
+        actual: { type: integer }
+    TimetableTeacherLoad:
+      type: object
+      required:
+        - teacherId
+        - teacherName
+        - employeeCode
+        - periods
+        - weeklyCap
+        - mainPeriods
+        - extraPeriods
+        - freePeriods
+        - maxDayLoad
+        - days
+        - targetDays
+        - overTargetDays
+      properties:
+        teacherId: { type: string }
+        teacherName: { type: string }
+        employeeCode: { type: [string, "null"] }
+        periods: { type: integer, example: 36 }
+        weeklyCap: { type: integer, example: 36 }
+        mainPeriods: { type: integer }
+        extraPeriods: { type: integer }
+        freePeriods: { type: integer }
+        maxDayLoad: { type: integer }
+        days:
+          type: array
+          items: { type: integer }
+        targetDays:
+          type: array
+          items: { type: integer }
+        overTargetDays:
+          type: array
+          items: { type: integer }
+    TimetableValidationReport:
+      type: object
+      required: [publishable, hardConflicts, softWarnings, teacherLoads, summary]
+      properties:
+        publishable: { type: boolean }
+        hardConflicts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimetableConflict"
+        softWarnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimetableConflict"
+        teacherLoads:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimetableTeacherLoad"
+        summary:
+          type: object
+          required:
+            - hardConflicts
+            - softWarnings
+            - teacherLoadWarnings
+            - totalSlots
+            - placedSlots
+            - coveredSections
+            - totalSections
+            - teacherCount
+          properties:
+            hardConflicts: { type: integer }
+            softWarnings: { type: integer }
+            teacherLoadWarnings: { type: integer }
+            totalSlots: { type: integer, example: 2304 }
+            placedSlots: { type: integer, example: 2304 }
+            coveredSections: { type: integer, example: 48 }
+            totalSections: { type: integer, example: 48 }
+            teacherCount: { type: integer, example: 60 }
+    TimetableDetailData:
+      type: object
+      required: [timetable, validation, sections, subjects, teachers]
+      properties:
+        timetable:
+          $ref: "#/components/schemas/TimetableSummary"
+        validation:
+          $ref: "#/components/schemas/TimetableValidationReport"
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimetableSectionRef"
+        subjects:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimetableSubjectRef"
+        teachers:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimetableTeacherRef"
+    TimetableSlotsData:
+      type: object
+      required: [timetable, slots, sections, subjects]
+      properties:
+        timetable:
+          $ref: "#/components/schemas/TimetableSummary"
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimetableSlotItem"
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimetableSectionRef"
+        subjects:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimetableSubjectRef"
+    TimetableGenerateRequest:
+      type: object
+      required: [effectiveFrom]
+      properties:
+        academicYear:
+          type: string
+          pattern: '^\d{4}-\d{2}$'
+          example: 2026-27
+        effectiveFrom:
+          type: string
+          example: "2026-12-01"
+        seed:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        replaceDraftId:
+          type: string
+        name:
+          type: string
+          maxLength: 80
+    TimetableGenerateResult:
+      type: object
+      required: [timetable, validation, counts]
+      properties:
+        timetable:
+          $ref: "#/components/schemas/TimetableSummary"
+        validation:
+          $ref: "#/components/schemas/TimetableValidationReport"
+        counts:
+          type: object
+          required: [slots, sections, teachers, durationMs, attempts, seed]
+          properties:
+            slots: { type: integer, example: 2304 }
+            sections: { type: integer, example: 48 }
+            teachers: { type: integer, example: 60 }
+            durationMs: { type: integer }
+            attempts: { type: integer }
+            seed: { type: integer }
+    TimetablePublishRequest:
+      type: object
+      properties:
+        confirmSoftWarnings:
+          type: boolean
+          default: false
+        effectiveFrom:
+          type: string
+          example: "2026-12-01"
+    TimetablePublishResult:
+      type: object
+      required: [timetable, archivedTimetableId, validation]
+      properties:
+        timetable:
+          $ref: "#/components/schemas/TimetableSummary"
+        archivedTimetableId: { type: [string, "null"] }
+        validation:
+          $ref: "#/components/schemas/TimetableValidationReport"
+    TimetableSlotUpdateRequest:
+      type: object
+      minProperties: 1
+      properties:
+        subjectId:
+          type: string
+        teacherId:
+          type: [string, "null"]
+        room:
+          type: string
+          maxLength: 20
+        label:
+          type: string
+          maxLength: 60
+        swapWithSlotId:
+          type: string
+          description: Swap this slot with another slot in the same section.
+    TimetableSlotUpdateResult:
+      type: object
+      required: [slot, validation]
+      properties:
+        slot:
+          $ref: "#/components/schemas/TimetableSlotItem"
+        validation:
+          $ref: "#/components/schemas/TimetableValidationReport"
+    TimetableDeleteResult:
+      type: object
+      required: [id, deleted]
+      properties:
+        id: { type: string }
+        deleted: { type: boolean, const: true }
+    TimetableTodayData:
+      type: object
+      required: [timetable, dateKey, dayOfWeek, slots]
+      properties:
+        timetable:
+          oneOf:
+            - $ref: "#/components/schemas/TimetableSummary"
+            - type: "null"
+        dateKey: { type: string, example: "2026-12-01" }
+        dayOfWeek: { type: [integer, "null"], minimum: 1, maximum: 6 }
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimetableSlotItem"

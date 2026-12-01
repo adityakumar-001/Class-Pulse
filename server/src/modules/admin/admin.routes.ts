@@ -19,6 +19,7 @@ import {
 } from "../catalog/catalog.controller.js";
 import { adminAttendanceRouter } from "../attendance/attendance.routes.js";
 import { adminAssignmentRouter } from "../assignments/assignment.routes.js";
+import { adminTimetableRouter } from "../timetables/timetable.routes.js";
 import {
   auditLogs,
   createTeacherHandler,
@@ -39,6 +40,7 @@ adminRouter.get("/overview", overview);
 
 adminRouter.use("/attendance", adminAttendanceRouter);
 adminRouter.use("/assignments", adminAssignmentRouter);
+adminRouter.use("/timetables", adminTimetableRouter);
 
 adminRouter.get("/teachers", teachers);
 adminRouter.post("/teachers", createTeacherHandler);

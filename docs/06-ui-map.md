@@ -133,8 +133,7 @@ Admin (AdminShell)
 ├── /admin/teachers/:id    Teacher detail
 ├── /admin/attendance      Daily attendance
 ├── /admin/assignments     Subject assignment + coverage
-├── /admin/timetable       Timetable versions / generate
-├── /admin/timetable/:id   Preview / edit / publish
+├── /admin/timetable       Timetable studio (versions, generate, checks)
 ├── /admin/substitutions   Daily cover board
 ├── /admin/leaves          Leave requests
 ├── /admin/classes         Class levels & sections
@@ -310,16 +309,17 @@ Mobile: stat cards 2×2, coverage card full width, activity feed below.
 
 ### 5.11 Timetable `/admin/timetable`
 
-- Version selector (draft/published/archived) + effective date.
-- Toolbar: Generate draft, Regenerate, Validate, Publish, Print.
-- Toggle: Section view / Teacher view.
+- Version selector (draft/published/archived) with effective date, slot count, and validation badge.
+- Toolbar: Generate draft, Publish, Delete draft, Refresh.
+- Tabs: Section grid / Teacher grid / Checks.
 - Section picker (e.g., Class 6-B) or teacher picker.
-- Grid: days × periods, colored subject cards with teacher initials and room.
-- Conflict drawer: hard conflicts in red, soft warnings in amber, click to focus slot.
-- Publish dialog: version summary, effective date, warnings confirmation.
-- Generate progress: staged messages (“Locking specials…”, “Placing extras…”, “Matching teachers…”, “Validating…”).
-- Edit slot dialog: subject, teacher, room; live conflict check; save to draft only.
+- Grid: days × periods, colored subject cards with teacher and room.
+- Checks tab: hard conflicts, soft warnings, coverage summary, and the 60-teacher load report.
+- Publish dialog: version summary, effective date, hard-conflict blocking, soft-warning confirmation.
+- Generate progress: effective date, optional seed, replace-current-draft note, and pending state.
+- Slot editor: Swap periods / Change details tabs; subject, teacher, room; live revalidation; draft only.
 - Empty state: “No timetable yet — generate your first draft.”
+- Print/export styles are deferred to Phase 7.
 
 ### 5.12 Substitutions `/admin/substitutions`
 
@@ -396,11 +396,12 @@ Sections:
 
 ### 5.19 Teacher timetable `/teacher/timetable`
 
-- Week grid, today highlighted, subject colors, room, section.
-- Toggle week/day; mobile defaults to day view with horizontal day chips.
-- Substitution badges (“Covering 6-B”) distinct from regular classes.
-- Print/export button.
-- Tap a period → detail sheet.
+- Weekly grid from the published timetable only, with subject colors, room, and section.
+- Today’s schedule card and published-version badge.
+- Load summary: teaching periods, free periods, sections, and subjects.
+- Mobile: horizontally scrollable grid with a sticky period column.
+- Substitution badges arrive with Phase 6.
+- Print/export is deferred to Phase 7.
 
 ### 5.20 Teacher substitutions `/teacher/substitutions`
 
