@@ -1,6 +1,11 @@
 import type { Server as HttpServer } from "node:http";
 import { Server } from "socket.io";
-import type { AttendanceRealtimeEvent, Role } from "@classpulse/shared";
+import type {
+  AttendanceRealtimeEvent,
+  LeaveRealtimeEvent,
+  Role,
+  SubstitutionRealtimeEvent,
+} from "@classpulse/shared";
 import { env } from "../config/env.js";
 import { logger } from "../config/logger.js";
 import { User } from "../models/User.js";
@@ -14,6 +19,11 @@ interface ServerToClientEvents {
   "socket:ready": (payload: { userId: string; role: Role }) => void;
   "attendance:marked": (payload: AttendanceRealtimeEvent) => void;
   "attendance:updated": (payload: AttendanceRealtimeEvent) => void;
+  "substitution:assigned": (payload: SubstitutionRealtimeEvent) => void;
+  "substitution:updated": (payload: SubstitutionRealtimeEvent) => void;
+  "substitution:uncovered": (payload: SubstitutionRealtimeEvent) => void;
+  "leave:submitted": (payload: LeaveRealtimeEvent) => void;
+  "leave:decided": (payload: LeaveRealtimeEvent) => void;
 }
 
 interface SocketData {
@@ -95,6 +105,33 @@ export function emitAttendanceMarked(payload: AttendanceRealtimeEvent): void {
   if (!socketServer) return;
   socketServer.to("role:admin").emit("attendance:marked", payload);
   socketServer.to(`user:${payload.teacherId}`).emit("attendance:updated", payload);
+}
+
+export function emitSubstitutionEvent(
+  payload: SubstitutionRealtimeEvent,
+  kind: "assigned" | "updated" | "uncovered",
+): void {
+  if (!socketServer) return;
+  const event =
+    kind === "assigned"
+      ? "substitution:assigned"
+      : kind === "uncovered"
+        ? "substitution:uncovered"
+        : "substitution:updated";
+  socketServer.to("role:admin").emit(event, payload);
+  if (payload.substituteTeacherId && kind !== "uncovered") {
+    socketServer.to(`user:${payload.substituteTeacherId}`).emit(event, payload);
+  }
+}
+
+export function emitLeaveEvent(
+  payload: LeaveRealtimeEvent,
+  kind: "submitted" | "decided",
+): void {
+  if (!socketServer) return;
+  const event = kind === "submitted" ? "leave:submitted" : "leave:decided";
+  socketServer.to("role:admin").emit(event, payload);
+  socketServer.to(`user:${payload.teacherId}`).emit(event, payload);
 }
 
 export function disconnectSocketClients(): void {

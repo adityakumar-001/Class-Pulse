@@ -33,8 +33,26 @@ export function RealtimeBridge() {
       void queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
     };
 
+    const refreshCover = () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "substitutions"] });
+      void queryClient.invalidateQueries({ queryKey: ["teacher", "substitutions"] });
+      void queryClient.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
+    };
+
+    const refreshLeaves = () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "leaves"] });
+      void queryClient.invalidateQueries({ queryKey: ["teacher", "leaves"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
+    };
+
     socket.on("attendance:marked", refreshAttendance);
     socket.on("attendance:updated", refreshAttendance);
+    socket.on("substitution:assigned", refreshCover);
+    socket.on("substitution:updated", refreshCover);
+    socket.on("substitution:uncovered", refreshCover);
+    socket.on("leave:submitted", refreshLeaves);
+    socket.on("leave:decided", refreshLeaves);
 
     return () => {
       socket.disconnect();

@@ -1,11 +1,5 @@
 import { Route, Routes } from "react-router-dom";
-import {
-  BarChart3,
-  ClipboardList,
-  Settings,
-  Shuffle,
-  type LucideIcon,
-} from "lucide-react";
+import { BarChart3, Settings, type LucideIcon } from "lucide-react";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { TeacherShell } from "@/components/layout/TeacherShell";
 import { ApprovalsPage } from "@/features/approvals/ApprovalsPage";
@@ -20,8 +14,12 @@ import { TeacherDashboard } from "@/features/dashboard/TeacherDashboard";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { RegisterPage } from "@/features/auth/RegisterPage";
 import { PendingPage } from "@/features/auth/PendingPage";
+import { AdminLeavesPage } from "@/features/leaves/AdminLeavesPage";
+import { TeacherLeavePage } from "@/features/leaves/TeacherLeavePage";
 import { ProfilePage } from "@/features/profile/ProfilePage";
 import { SubjectsPage } from "@/features/subjects/SubjectsPage";
+import { AdminSubstitutionsPage } from "@/features/substitutions/AdminSubstitutionsPage";
+import { TeacherSubstitutionsPage } from "@/features/substitutions/TeacherSubstitutionsPage";
 import { AdminTimetablePage } from "@/features/timetables/AdminTimetablePage";
 import { TeacherTimetablePage } from "@/features/timetables/TeacherTimetablePage";
 import { TeacherDetailPage } from "@/features/teachers/TeacherDetailPage";
@@ -38,20 +36,6 @@ interface SoonRoute extends ComingSoonProps {
 }
 
 const adminSoonRoutes: SoonRoute[] = [
-  {
-    path: "substitutions",
-    title: "Substitution board",
-    phase: "Phase 6",
-    icon: Shuffle,
-    description:
-      "Cover absent teachers fairly using subject match, free periods, current load, past covers, and recency — with reasons.",
-    bullets: [
-      "Ranked candidates with score breakdown",
-      "Auto-cover remaining periods",
-      "Accept / reassign / complete states",
-      "Fairness distribution across the week",
-    ],
-  },
   {
     path: "reports",
     title: "Reports & insights",
@@ -82,37 +66,6 @@ const adminSoonRoutes: SoonRoute[] = [
   },
 ];
 
-const teacherSoonRoutes: SoonRoute[] = [
-  {
-    path: "substitutions",
-    title: "My substitutions",
-    phase: "Phase 6",
-    icon: Shuffle,
-    description:
-      "See cover requests assigned to you, accept them, and understand why you were selected.",
-    bullets: [
-      "Accept or flag a cover request",
-      "Section, subject, and room context",
-      "Fairness reason breakdown",
-      "Completed cover history",
-    ],
-  },
-  {
-    path: "leave",
-    title: "Leave requests",
-    phase: "Phase 6",
-    icon: ClipboardList,
-    description:
-      "Plan time off, attach a reason, and track approval. Approved leave automatically blocks cover assignments.",
-    bullets: [
-      "Date range and reason",
-      "Approval status timeline",
-      "Leave balance visibility",
-      "Automatic substitution impact",
-    ],
-  },
-];
-
 export function AppRoutes() {
   return (
     <Routes>
@@ -137,6 +90,8 @@ export function AppRoutes() {
           <Route path="attendance" element={<AdminAttendancePage />} />
           <Route path="assignments" element={<AssignmentsPage />} />
           <Route path="timetable" element={<AdminTimetablePage />} />
+          <Route path="substitutions" element={<AdminSubstitutionsPage />} />
+          <Route path="leaves" element={<AdminLeavesPage />} />
           <Route path="audit" element={<AuditPage />} />
           {adminSoonRoutes.map((route) => (
             <Route
@@ -163,21 +118,9 @@ export function AppRoutes() {
           <Route path="attendance" element={<TeacherAttendancePage />} />
           <Route path="assignments" element={<TeacherAssignmentsPage />} />
           <Route path="timetable" element={<TeacherTimetablePage />} />
-          {teacherSoonRoutes.map((route) => (
-            <Route
-              key={route.path}
-              path={route.path}
-              element={
-                <ComingSoon
-                  title={route.title}
-                  description={route.description}
-                  phase={route.phase}
-                  icon={route.icon}
-                  bullets={route.bullets}
-                />
-              }
-            />
-          ))}
+          <Route path="substitutions" element={<TeacherSubstitutionsPage />} />
+          <Route path="leave" element={<TeacherLeavePage />} />
+          <Route path="leaves" element={<TeacherLeavePage />} />
         </Route>
       </Route>
 

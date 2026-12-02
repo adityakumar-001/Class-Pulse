@@ -494,18 +494,22 @@ Rules:
 {
   _id: ObjectId,
   teacherId: ObjectId,
+  academicYear: string,
   fromDateKey: string,
   toDateKey: string,
   type: "casual" | "sick" | "comp_off" | "other",
   reason: string,
   status: "pending" | "approved" | "rejected" | "cancelled",
-  reviewedBy?: ObjectId,
-  reviewNote?: string,
-  reviewedAt?: Date,
+  reviewedBy: ObjectId | null,
+  reviewerName: string,
+  reviewNote: string,
+  reviewedAt: Date | null,
   createdAt: Date,
   updatedAt: Date
 }
 ```
+
+`calendarDays` and `workingDays` are computed on read; working days exclude Sundays and declared holidays.
 
 Indexes:
 
@@ -513,13 +517,16 @@ Indexes:
 { teacherId: 1, status: 1, fromDateKey: -1 }
 { status: 1, createdAt: 1 }
 { fromDateKey: 1, toDateKey: 1 }
+{ academicYear: 1, status: 1, fromDateKey: 1 }
 ```
 
 Rules:
 
 - No overlapping pending/approved requests for the same teacher.
-- Approving creates/updates `teacher_attendance` records with `status=leave`.
-- Approved leave triggers substitutions for affected dates.
+- Requests cannot start in the past, are capped at 30 calendar days, and only pending requests can be cancelled.
+- Approving rejects a request whose start date is already in the past.
+- Approving creates/updates `teacher_attendance` records with `status=leave` for each working date.
+- Approved leave triggers cover generation for the affected periods.
 - Historical approved leave cannot be hard-deleted.
 
 ---
@@ -532,31 +539,33 @@ Date-specific coverage for a timetable slot.
 {
   _id: ObjectId,
   dateKey: string,
+  academicYear: string,
   timetableId: ObjectId,
   timetableSlotId: ObjectId,
   sectionId: ObjectId,
+  dayOfWeek: 1..6,
   periodNo: 1..8,
   subjectId: ObjectId,
   absentTeacherId: ObjectId,
-  substituteTeacherId?: ObjectId,
+  substituteTeacherId: ObjectId | null,
   status: "pending" | "accepted" | "completed" | "missed" | "uncovered" | "self_study" | "combined" | "cancelled",
   reason: "teacher_absent" | "leave" | "manual" | "reassignment",
   assignedBy: "auto" | "admin",
-  assignedByUserId?: ObjectId,
-  score?: number,
-  scoreBreakdown?: {
+  assignedByUserId: ObjectId | null,
+  score: number | null,
+  scoreBreakdown: {
     subjectMatch: number,
     freePeriods: number,
     substitutionsTaken: number,
     loadRatio: number,
     recencyPenalty: number,
     total: number
-  },
-  candidateCount?: number,
-  notes?: string,
-  acceptedAt?: Date,
-  completedAt?: Date,
-  cancelledAt?: Date,
+  } | null,
+  candidateCount: number | null,
+  notes: string,
+  acceptedAt: Date | null,
+  completedAt: Date | null,
+  cancelledAt: Date | null,
   createdAt: Date,
   updatedAt: Date,
   // immutable display snapshots for history
@@ -564,7 +573,7 @@ Date-specific coverage for a timetable slot.
     sectionCode: string,
     subjectName: string,
     absentTeacherName: string,
-    substituteTeacherName?: string
+    substituteTeacherName: string
   }
 }
 ```
@@ -577,6 +586,8 @@ Indexes:
 { dateKey: 1, status: 1 }
 { absentTeacherId: 1, dateKey: -1 }
 { substituteTeacherId: 1, dateKey: -1 }
+{ academicYear: 1, dateKey: 1, status: 1 }
+{ substituteTeacherId: 1, dateKey: 1, status: 1 }
 ```
 
 Rules:
@@ -584,8 +595,10 @@ Rules:
 - Substitute cannot equal absent teacher.
 - Substitute must be free in that period and not absent/on leave.
 - Reassignment updates the same document and records audit history.
+- Completed cover is immutable.
 - Snapshots preserve names/codes if master data changes later.
 - Idempotent creation: rerunning the engine upserts by `(dateKey, timetableSlotId)`.
+- A `cancelled` row keeps the unique key and is revived by the upsert when the teacher is absent again.
 
 ---
 
@@ -608,9 +621,11 @@ Cached workload per teacher per week, used by fairness and reports.
   dutyMinutes: number,           // active duty only
   absentDays: number,
   leaveDays: number,
-  freePeriods: number,           // 8*workingDays - assignedPeriods
-  fairnessScore: number,         // normalized 0-100, higher = more room
-  computedAt: Date
+  freePeriods: number,           // 48 - assignedPeriods - substitutionPeriods
+  fairnessScore: number,         // 0-100 headroom score, higher = more room
+  computedAt: Date,
+  createdAt: Date,
+  updatedAt: Date
 }
 ```
 
@@ -624,10 +639,12 @@ Indexes:
 
 Rules:
 
-- Rebuilt from timetable + attendance + substitutions; never edited manually.
-- `freePeriods` is the primary "vacant class" signal.
-- `fairnessScore` is explainable and stored for dashboards.
-- A nightly job and event-driven refresh keep it current.
+- Rebuilt from the published timetable + attendance + substitutions; never edited manually.
+- `substitutionPeriods` counts pending, accepted, and completed cover.
+- `freePeriods = 48 - assignedPeriods - substitutionPeriods` (floored at 0).
+- `effectiveTeachingLoad = max(0, assignedPeriods - missedPeriods + substitutionPeriods)`.
+- `fairnessScore = round(headroomRatio * 50 + (1 - substitutionRatio) * 50)`, where `headroomRatio = clamp((48 - effectiveTeachingLoad) / 12, 0, 1)` and `substitutionRatio = clamp(substitutionPeriods / 6, 0, 1)`.
+- Rebuilt after leave/cover mutations and on demand from `GET /admin/substitutions/fairness`.
 
 ---
 
@@ -796,6 +813,7 @@ Never store passwords, tokens, or full secrets in audit documents.
 | `timetable_slots` | `(timetableId, sectionId, day, period)` unique | one class per section slot |
 | `timetable_slots` | `(timetableId, teacherId, day, period)` unique partial | no teacher double-booking |
 | `teacher_attendance` | `(teacherId, dateKey)` unique | one attendance per teacher per day |
+| `leave_requests` | `(teacherId, status, fromDateKey)` | fast own-request and overlap queries |
 | `substitutions` | `(dateKey, timetableSlotId)` unique | one cover per slot per day |
 | `teacher_weekly_stats` | `(weekStartKey, teacherId)` unique | one stat row per week |
 | `auth_sessions` | `refreshTokenHash` unique | no duplicate session token |
@@ -858,10 +876,13 @@ All enums live in `packages/shared/src/constants` and are used by Mongoose, Zod,
 | Teaching assignments | 240 main + 192 extra | Every section covered (Phase 4) |
 | Timetable | 1 draft/published | Optional; generated by the seed command (Phase 5) |
 | Attendance | Six weeks + today | 2,280 history records plus today's demo mix; one teacher left unmarked |
+| Leave requests | 0 | Created through the teacher flow or Postman; not seeded |
+| Substitutions | 0 | Generated by attendance/leave hooks or the admin board; not seeded |
+| Weekly stats | 0 | Rebuilt on demand from timetable + attendance + substitutions |
 
 Seed command must be idempotent (`npm run seed` can run repeatedly without duplicates).
 
-Phases 1–3 ship the admin, subjects, class levels, sections, 143 rules, 60 active plus 4 pending teachers, and the attendance history. Assignments and timetable seed rows arrive in Phases 4–5.
+Phases 1–6 ship the admin, subjects, class levels, sections, 143 rules, 60 active plus 4 pending teachers, the attendance history, assignments, and the published timetable. Leave and cover rows are created by real workflows rather than the seed so their audit trail stays meaningful.
 
 ---
 
@@ -891,6 +912,9 @@ Use this list in service tests:
 - [ ] No teacher in two sections at the same day/period.
 - [ ] No substitution where substitute = absent teacher.
 - [ ] No substitution for an inactive timetable.
+- [ ] No cover assigned to an absent or on-leave teacher.
+- [ ] One cover row per date/timetable slot; reruns and cancelled-row revival do not duplicate.
+- [ ] No overlapping pending/approved leave for a teacher.
 - [ ] Every section has 48 slots per published timetable.
 - [ ] Every section has all 5 main subjects and all 4 extras.
 - [ ] Extra subjects appear exactly twice/week.

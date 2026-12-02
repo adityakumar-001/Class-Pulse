@@ -4,9 +4,14 @@ import type {
   AssignmentStrategy,
   AttendanceSource,
   AttendanceStatus,
+  LeaveStatus,
+  LeaveType,
   Role,
   Stage,
   SubjectType,
+  SubstitutionAssigner,
+  SubstitutionReason,
+  SubstitutionStatus,
   TimetableConflictCode,
   TimetableSlotType,
   TimetableStatus,
@@ -878,4 +883,250 @@ export interface TimetableTodayData {
   dateKey: string;
   dayOfWeek: number | null;
   slots: TimetableSlotItem[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 6 — leave, substitutions, and fairness                        */
+/* ------------------------------------------------------------------ */
+
+export interface LeaveCoverageImpact {
+  workingDays: number;
+  affectedPeriods: number;
+  coverablePeriods: number;
+  uncoveredPeriods: number;
+}
+
+export interface LeaveRequestItem {
+  id: string;
+  teacherId: string;
+  teacherName: string;
+  employeeCode: string | null;
+  mainSubject: TeacherSubjectRef | null;
+  fromDateKey: string;
+  toDateKey: string;
+  type: LeaveType;
+  reason: string;
+  status: LeaveStatus;
+  calendarDays: number;
+  workingDays: number;
+  reviewedBy: string | null;
+  reviewerName: string | null;
+  reviewNote: string;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeaveListData {
+  items: LeaveRequestItem[];
+  total: number;
+  page: number;
+  limit: number;
+  counts: Record<LeaveStatus, number>;
+}
+
+export interface LeaveCreateInput {
+  fromDateKey: string;
+  toDateKey: string;
+  type: LeaveType;
+  reason: string;
+}
+
+export interface LeaveReviewInput {
+  status: "approved" | "rejected";
+  reviewNote?: string;
+}
+
+export interface LeaveReviewResult {
+  request: LeaveRequestItem;
+  impact: LeaveCoverageImpact;
+  substitutionsCreated: number;
+  uncoveredSlots: number;
+  message: string;
+}
+
+export interface LeaveCancelResult {
+  request: LeaveRequestItem;
+  message: string;
+}
+
+export interface SubstitutionPersonRef {
+  id: string;
+  fullName: string;
+  employeeCode: string | null;
+}
+
+export interface SubstitutionScoreBreakdown {
+  subjectMatch: number;
+  freePeriods: number;
+  substitutionsTaken: number;
+  loadRatio: number;
+  recencyPenalty: number;
+  total: number;
+}
+
+export interface SubstitutionItem {
+  id: string;
+  dateKey: string;
+  timetableId: string;
+  timetableSlotId: string;
+  sectionId: string;
+  sectionCode: string;
+  sectionName: string;
+  className: string;
+  dayOfWeek: number;
+  periodNo: number;
+  subjectId: string;
+  subjectName: string;
+  subjectShortName: string;
+  subjectColor: string;
+  absentTeacher: SubstitutionPersonRef;
+  substituteTeacher: SubstitutionPersonRef | null;
+  status: SubstitutionStatus;
+  reason: SubstitutionReason;
+  assignedBy: SubstitutionAssigner;
+  score: number | null;
+  scoreBreakdown: SubstitutionScoreBreakdown | null;
+  candidateCount: number | null;
+  notes: string;
+  acceptedAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SubstitutionSummary {
+  total: number;
+  absentTeachers: number;
+  covered: number;
+  pending: number;
+  accepted: number;
+  completed: number;
+  uncovered: number;
+  selfStudy: number;
+  combined: number;
+  cancelled: number;
+}
+
+export interface SubstitutionListData {
+  dateKey: string;
+  generatedAt: string | null;
+  items: SubstitutionItem[];
+  summary: SubstitutionSummary;
+}
+
+export interface SubstitutionGenerateInput {
+  dateKey: string;
+  teacherId?: string | null;
+  force?: boolean;
+}
+
+export interface SubstitutionGenerateResult {
+  dateKey: string;
+  created: number;
+  reassigned: number;
+  cancelled: number;
+  uncovered: number;
+  candidatesConsidered: number;
+  substitutions: SubstitutionItem[];
+  summary: SubstitutionSummary;
+  message: string;
+}
+
+export interface SubstitutionUpdateInput {
+  substituteTeacherId?: string;
+  status?: "cancelled" | "self_study" | "combined";
+  allowOverload?: boolean;
+  notes?: string;
+}
+
+export interface SubstitutionUpdateResult {
+  substitution: SubstitutionItem;
+  summary: SubstitutionSummary;
+  message: string;
+}
+
+export interface SubstitutionCandidate {
+  teacher: SubstitutionPersonRef;
+  score: number;
+  breakdown: SubstitutionScoreBreakdown;
+  reasons: string[];
+  assignedPeriods: number;
+  substitutionsTaken: number;
+  effectiveLoad: number;
+  remainingFreePeriods: number;
+  dayLoad: number;
+  dayCap: number;
+  eligible: boolean;
+  blockedBy: string[];
+  lastSubstitutedOn: string | null;
+}
+
+export interface SubstitutionCandidatesData {
+  substitutionId: string;
+  dateKey: string;
+  periodNo: number;
+  allowOverload: boolean;
+  items: SubstitutionCandidate[];
+}
+
+export interface TeacherWeeklyStatItem {
+  teacherId: string;
+  teacherName: string;
+  employeeCode: string | null;
+  weekStartKey: string;
+  assignedPeriods: number;
+  substitutionPeriods: number;
+  completedSubstitutions: number;
+  missedPeriods: number;
+  effectiveTeachingLoad: number;
+  teachingMinutes: number;
+  dutyMinutes: number;
+  absentDays: number;
+  leaveDays: number;
+  freePeriods: number;
+  fairnessScore: number;
+}
+
+export interface FairnessData {
+  weekStartKey: string;
+  weekEndKey: string;
+  items: TeacherWeeklyStatItem[];
+  summary: {
+    teachers: number;
+    averageEffectiveLoad: number;
+    averageFairnessScore: number;
+    overloadedTeachers: number;
+    totalSubstitutions: number;
+  };
+}
+
+export interface TeacherSubstitutionsData {
+  fromDateKey: string;
+  toDateKey: string;
+  items: SubstitutionItem[];
+  summary: SubstitutionSummary;
+  pendingAcceptance: number;
+}
+
+export interface SubstitutionRealtimeEvent {
+  substitutionId: string;
+  dateKey: string;
+  status: SubstitutionStatus;
+  substituteTeacherId: string | null;
+  substituteTeacherName: string | null;
+  absentTeacherId: string;
+  sectionCode: string;
+  subjectName: string;
+  periodNo: number;
+}
+
+export interface LeaveRealtimeEvent {
+  leaveId: string;
+  teacherId: string;
+  teacherName: string;
+  status: LeaveStatus;
+  fromDateKey: string;
+  toDateKey: string;
 }

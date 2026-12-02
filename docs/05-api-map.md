@@ -21,7 +21,7 @@
 | Filtering | Explicit query params per endpoint |
 | Success | `{ "success": true, "data": ..., "meta"?: ... }` |
 | Error | `{ "success": false, "error": { "code", "message", "details"? }, "requestId" }` |
-| Idempotency | `Idempotency-Key` supported for timetable generation and cover generation |
+| Idempotency | Timetable/cover generation upserts by natural keys; rerunning does not duplicate rows |
 | Versioning | Breaking changes require `/api/v2` |
 
 ### Common status codes
@@ -182,7 +182,7 @@ curriculum_rule.updated
 | POST | `/admin/attendance/holidays` | Admin | Declare a holiday |
 | DELETE | `/admin/attendance/holidays/:id` | Admin | Remove a holiday |
 
-`autoCover` is accepted on upsert and bulk requests for forward compatibility, but Phase 3 returns `substitutionsCreated: 0`; cover generation ships in Phase 6.
+`autoCover` defaults to `true` on upsert and bulk requests. Marking a teacher absent or on leave generates cover for the remaining periods and returns real `substitutionsCreated` and `uncoveredSlots` counts; marking present cancels remaining cover. A cover failure is logged and never fails the attendance write.
 
 ### Phase 3 audit actions
 
@@ -227,6 +227,58 @@ Auto-allocation scopes are `main`, `extra`, and `all`; strategies are `replace` 
 assignment.updated
 assignment.cleared
 assignment.auto_allocated
+```
+
+---
+
+## 2.4 Phase 6 implemented surface
+
+> Phase 6 ships leave, fair cover, and weekly fairness on top of the Phase 5 timetable contract. The tables below are covered by the OpenAPI spec and the Phase 6 Postman folder.
+
+### Teacher leave and cover
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/teacher/leaves` | Teacher | Submit leave; rejects past starts, >30 days, and overlaps |
+| GET | `/teacher/leaves?status=&page=&limit=` | Teacher | Own requests plus status counts |
+| PATCH | `/teacher/leaves/:id/cancel` | Teacher | Withdraw a pending request |
+| GET | `/teacher/substitutions?from=&to=&status=` | Teacher | Own cover rows, summary, and pending-acceptance count |
+| POST | `/teacher/substitutions/:id/accept` | Teacher | Accept pending cover |
+| POST | `/teacher/substitutions/:id/decline` | Teacher | Decline with a reason; returns the period to the admin as `uncovered` |
+| POST | `/teacher/substitutions/:id/complete` | Teacher | Mark accepted cover complete |
+
+### Admin leave and cover
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/admin/leaves?status=&teacherId=&from=&to=&page=&limit=` | Admin | Review queue plus status counts |
+| PATCH | `/admin/leaves/:id` | Admin | Approve/reject; approval writes leave attendance and generates cover |
+| GET | `/admin/substitutions?dateKey=&status=&teacherId=&sectionId=` | Admin | Daily cover board with summary |
+| GET | `/admin/substitutions/summary?dateKey=` | Admin | Covered/pending/accepted/completed/uncovered/fallback counts |
+| POST | `/admin/substitutions/generate` | Admin | Generate or reconcile cover; idempotent by `(dateKey, timetableSlotId)` |
+| GET | `/admin/substitutions/:id/candidates?allowOverload=` | Admin | Ranked candidates with scores, reasons, load, and hard blocks |
+| PATCH | `/admin/substitutions/:id` | Admin | Reassign or set `cancelled`, `self_study`, or `combined` |
+| GET | `/admin/substitutions/fairness?weekStart=` | Admin | Weekly stats and fairness scores for active teachers |
+| GET | `/admin/substitutions/export?dateKey=` | Admin | UTF-8 cover CSV |
+
+### Phase 6 behavior
+
+- Cover generation considers only the remaining periods on the current date. Future dates use every period; past dates need `force: true`.
+- A candidate must be free in the exact period, not absent/on leave, and not the absent teacher. Subject match is a preference, not a hard filter.
+- Caps are 6 substitutions/week, 7/day on weekdays, and 5 on Saturday. `allowOverload` relaxes caps for an explicit admin override but never hard blocks.
+- Ranking puts eligible candidates first, then sorts by score descending; employee code is the deterministic tie-break.
+- Weekly stats use `freePeriods = 48 - assignedPeriods - activeSubstitutions`; `fairnessScore` is a 0–100 headroom score where higher means more room.
+- Attendance hooks sync cover on absent/leave and cancel remaining cover on present. Cover failures are logged and do not fail the attendance write.
+
+### Phase 6 audit actions
+
+```text
+leave.submitted
+leave.cancelled
+leave.approved
+leave.rejected
+substitution.generated
+substitution.updated
 ```
 
 ---
@@ -670,7 +722,7 @@ Override request:
 }
 ```
 
-`autoCover` is accepted but currently returns `substitutionsCreated: 0` and `uncoveredSlots: 0`; the substitution engine ships in Phase 6. The response always includes both fields so the contract stays stable.
+`autoCover` defaults to `true`. Marking `absent` or `leave` generates cover for the remaining periods on the current date (or every period on a future date); marking `present` cancels pending, accepted, and uncovered cover for remaining periods. The response always includes `substitutionsCreated` and `uncoveredSlots`; a cover failure is logged and never fails the attendance write.
 
 ### Bulk request
 
@@ -694,7 +746,7 @@ Override request:
 | Method | Path | Purpose |
 | --- | --- | --- |
 | POST | `/teacher/leaves` | Submit leave request |
-| GET | `/teacher/leaves?status=&page=` | Own requests |
+| GET | `/teacher/leaves?status=&page=&limit=` | Own requests plus status counts |
 | PATCH | `/teacher/leaves/:id/cancel` | Cancel a pending request |
 
 ```json
@@ -706,20 +758,70 @@ Override request:
 }
 ```
 
+Create returns `201 { request }`. A request cannot start in the past, cannot exceed 30 calendar days, and cannot overlap another pending or approved request. `calendarDays` and `workingDays` are computed on read; working days exclude Sundays and declared holidays.
+
+```json
+{
+  "success": true,
+  "data": {
+    "request": {
+      "id": "66f...",
+      "teacherId": "66f...",
+      "teacherName": "Pooja Khan",
+      "employeeCode": "CP-0042",
+      "mainSubject": { "id": "66f...", "key": "science", "name": "Science", "shortName": "Sci", "color": "#..." },
+      "fromDateKey": "2026-12-02",
+      "toDateKey": "2026-12-03",
+      "type": "sick",
+      "reason": "Viral fever",
+      "status": "pending",
+      "calendarDays": 2,
+      "workingDays": 2,
+      "reviewedBy": null,
+      "reviewerName": null,
+      "reviewNote": "",
+      "reviewedAt": null,
+      "createdAt": "2026-12-01T10:00:00.000Z",
+      "updatedAt": "2026-12-01T10:00:00.000Z"
+    }
+  }
+}
+```
+
 ### Admin
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/admin/leaves?status=&teacherId=&from=&to=` | Review queue |
+| GET | `/admin/leaves?status=&teacherId=&from=&to=&page=&limit=` | Review queue plus status counts |
 | PATCH | `/admin/leaves/:id` | Approve/reject |
 
 ```json
 { "status": "approved", "reviewNote": "Approved. Get well soon." }
 ```
 
-Approval creates attendance `leave` records and runs cover generation for affected dates. Response includes a coverage summary.
+Approval writes `leave` attendance for every working date in the range and runs cover generation for the affected periods. Rejection records the reviewer and leaves attendance and cover untouched. The response includes the reviewed request, coverage impact, and generation counts:
 
-Errors: `LEAVE_OVERLAP`, `INVALID_DATE_RANGE`, `LEAVE_ALREADY_REVIEWED`, `CANNOT_APPROVE_PAST_DATE`.
+```json
+{
+  "success": true,
+  "data": {
+    "request": { "id": "66f...", "status": "approved" },
+    "impact": {
+      "workingDays": 2,
+      "affectedPeriods": 12,
+      "coverablePeriods": 11,
+      "uncoveredPeriods": 1
+    },
+    "substitutionsCreated": 11,
+    "uncoveredSlots": 1,
+    "message": "Leave approved and cover generated."
+  }
+}
+```
+
+`GET /admin/leaves` and `GET /teacher/leaves` return `{ items, total, page, limit, counts }`, where `counts` always contains `pending`, `approved`, `rejected`, and `cancelled` and ignores the `status` filter.
+
+Errors: `INVALID_DATE`, `INVALID_DATE_RANGE`, `LEAVE_OVERLAP`, `LEAVE_NOT_FOUND`, `NOT_YOUR_LEAVE`, `LEAVE_ALREADY_REVIEWED`, `CANNOT_APPROVE_PAST_DATE`.
 
 ---
 
@@ -731,15 +833,19 @@ Errors: `LEAVE_OVERLAP`, `INVALID_DATE_RANGE`, `LEAVE_ALREADY_REVIEWED`, `CANNOT
 | --- | --- | --- |
 | GET | `/admin/substitutions?dateKey=&status=&teacherId=&sectionId=` | List cover |
 | GET | `/admin/substitutions/summary?dateKey=` | Covered / uncovered / pending counts |
-| POST | `/admin/substitutions/generate` | Recalculate cover for a date |
-| PATCH | `/admin/substitutions/:id` | Reassign, cancel, mark self-study, allow overload |
-| GET | `/admin/substitutions/export?dateKey=&format=csv` | Export |
+| POST | `/admin/substitutions/generate` | Generate or reconcile cover for a date |
+| GET | `/admin/substitutions/:id/candidates?allowOverload=` | Ranked candidate drawer |
+| PATCH | `/admin/substitutions/:id` | Reassign, cancel, mark self-study/combined, allow overload |
+| GET | `/admin/substitutions/fairness?weekStart=` | Weekly fairness stats |
+| GET | `/admin/substitutions/export?dateKey=` | UTF-8 CSV export |
 
 Generate request:
 
 ```json
 { "dateKey": "2026-11-29", "teacherId": null, "force": false }
 ```
+
+`teacherId` limits generation to one absent teacher. On the current date only periods that have not started are considered; `force: true` includes every period. Rows are upserted by `(dateKey, timetableSlotId)`, so rerunning is idempotent. A cancelled row is revived if the teacher is marked absent again.
 
 Response:
 
@@ -750,21 +856,87 @@ Response:
     "dateKey": "2026-11-29",
     "created": 6,
     "reassigned": 1,
+    "cancelled": 0,
     "uncovered": 0,
+    "candidatesConsidered": 60,
     "substitutions": [
       {
         "id": "...",
+        "dateKey": "2026-11-29",
+        "sectionCode": "6-B",
+        "className": "Class 6",
         "periodNo": 3,
-        "section": "6-B",
-        "subject": "Science",
-        "substitute": { "id": "...", "name": "R. Verma" },
-        "score": 0.83,
-        "reason": "same_subject + highest_free_periods"
+        "subjectName": "Science",
+        "absentTeacher": { "id": "...", "fullName": "Pooja Khan", "employeeCode": "CP-0042" },
+        "substituteTeacher": { "id": "...", "fullName": "R. Verma", "employeeCode": "CP-0018" },
+        "status": "pending",
+        "reason": "teacher_absent",
+        "assignedBy": "auto",
+        "score": 83,
+        "scoreBreakdown": {
+          "subjectMatch": 40,
+          "freePeriods": 22,
+          "substitutionsTaken": 16,
+          "loadRatio": 5,
+          "recencyPenalty": 0,
+          "total": 83
+        },
+        "candidateCount": 9,
+        "notes": "",
+        "acceptedAt": null,
+        "completedAt": null,
+        "cancelledAt": null
+      }
+    ],
+    "summary": {
+      "total": 6,
+      "absentTeachers": 1,
+      "covered": 6,
+      "pending": 6,
+      "accepted": 0,
+      "completed": 0,
+      "uncovered": 0,
+      "selfStudy": 0,
+      "combined": 0,
+      "cancelled": 0
+    },
+    "message": "Cover generated for 2026-11-29."
+  }
+}
+```
+
+Candidates response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "substitutionId": "...",
+    "dateKey": "2026-11-29",
+    "periodNo": 3,
+    "allowOverload": false,
+    "items": [
+      {
+        "teacher": { "id": "...", "fullName": "R. Verma", "employeeCode": "CP-0018" },
+        "score": 83,
+        "breakdown": { "subjectMatch": 40, "freePeriods": 22, "substitutionsTaken": 16, "loadRatio": 5, "recencyPenalty": 0, "total": 83 },
+        "reasons": ["teaches_this_subject", "high_free_periods"],
+        "assignedPeriods": 36,
+        "substitutionsTaken": 0,
+        "effectiveLoad": 36,
+        "remainingFreePeriods": 12,
+        "dayLoad": 4,
+        "dayCap": 7,
+        "eligible": true,
+        "blockedBy": [],
+        "lastSubstitutedOn": null
       }
     ]
   }
 }
 ```
+
+Eligible candidates sort before ineligible ones, then by score descending. `blockedBy` can contain `absent_or_on_leave`, `not_free_in_period`, `daily_cap_reached`, `weekly_substitution_cap`, and `no_free_periods`. `allowOverload=true` removes the cap/free-period blocks but never removes the absent/on-leave or not-free blocks. The current substitute is released from the slot before ranking so they can be confirmed again.
 
 Reassign request:
 
@@ -776,16 +948,26 @@ Reassign request:
 }
 ```
 
+Fallback request (one of `cancelled`, `self_study`, `combined`):
+
+```json
+{ "status": "self_study", "notes": "Supervised self study." }
+```
+
+Both return `{ substitution, summary, message }`. Completed cover cannot be changed.
+
 ### Teacher
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/teacher/substitutions?from=&to=&status=` | Own cover assignments |
+| GET | `/teacher/substitutions?from=&to=&status=` | Own cover assignments, summary, and pending-acceptance count |
 | POST | `/teacher/substitutions/:id/accept` | Acknowledge |
-| POST | `/teacher/substitutions/:id/decline` | Decline with reason |
+| POST | `/teacher/substitutions/:id/decline` | Decline with reason; row becomes `uncovered` |
 | POST | `/teacher/substitutions/:id/complete` | Mark class completed |
 
-Errors: `SUBSTITUTION_NOT_FOUND`, `NOT_ASSIGNED_TO_YOU`, `ALREADY_ACCEPTED`, `SUBSTITUTION_CANCELLED`, `TEACHER_UNAVAILABLE`.
+Accept/complete take no body. Decline requires `{ "reason": "Schedule conflict" }` (3–300 characters). All three return `{ substitution, summary, message }`.
+
+Errors: `SUBSTITUTION_NOT_FOUND`, `NOT_ASSIGNED_TO_YOU`, `ALREADY_ACCEPTED`, `ALREADY_COMPLETED`, `SUBSTITUTION_CANCELLED`, `SUBSTITUTION_COMPLETED`, `TEACHER_UNAVAILABLE`, `NOTE_REQUIRED`, `TIMETABLE_NOT_FOUND`.
 
 ---
 
@@ -924,19 +1106,16 @@ Rooms:
 
 | Event | Payload | Room |
 | --- | --- | --- |
-| `teacher:registered` | `{ teacherId, name, createdAt }` | `role:admin` |
-| `attendance:marked` | `{ teacherId, dateKey, status, updatedBy }` | `role:admin` + `user:{teacherId}` |
-| `substitution:assigned` | `{ substitutionId, dateKey, periodNo, section, subject }` | `user:{substituteId}` + `role:admin` |
-| `substitution:accepted` | `{ substitutionId, teacherId }` | `role:admin` |
-| `substitution:uncovered` | `{ dateKey, slotId, section, periodNo }` | `role:admin` |
-| `timetable:generation-progress` | `{ jobId, progress, stage }` | `role:admin` |
-| `timetable:generation-complete` | `{ jobId, timetableId, publishable }` | `role:admin` |
-| `timetable:published` | `{ timetableId, version, effectiveFrom }` | all authenticated |
-| `leave:decided` | `{ leaveId, status }` | `user:{teacherId}` |
-| `notification:new` | `{ notificationId, type, title }` | `user:{userId}` |
-| `server:error` | `{ code, message }` | sender only |
+| `socket:ready` | `{ userId, role }` | sender only |
+| `attendance:marked` | `{ teacherId, dateKey, status, source, updatedAt }` | `role:admin` |
+| `attendance:updated` | `{ teacherId, dateKey, status, source, updatedAt }` | `user:{teacherId}` |
+| `substitution:assigned` | `{ substitutionId, dateKey, status, substituteTeacherId, substituteTeacherName, absentTeacherId, sectionCode, subjectName, periodNo }` | `role:admin` + `user:{substituteTeacherId}` |
+| `substitution:updated` | same as `substitution:assigned` | `role:admin` + `user:{substituteTeacherId}` when assigned |
+| `substitution:uncovered` | same shape with `substituteTeacherId: null` | `role:admin` |
+| `leave:submitted` | `{ leaveId, teacherId, teacherName, status, fromDateKey, toDateKey }` | `role:admin` + `user:{teacherId}` |
+| `leave:decided` | same as `leave:submitted` | `role:admin` + `user:{teacherId}` |
 
-Realtime payloads are minimal. Clients invalidate TanStack Query keys and refetch authoritative data.
+Clients also have a `ping` acknowledgement for connection checks. Realtime payloads are minimal; clients invalidate TanStack Query keys and refetch authoritative data.
 
 ---
 
@@ -982,8 +1161,12 @@ ATTENDANCE_NOT_FOUND
 HOLIDAY_EXISTS
 HOLIDAY_NOT_FOUND
 LEAVE_OVERLAP
+INVALID_DATE
 INVALID_DATE_RANGE
+LEAVE_NOT_FOUND
+NOT_YOUR_LEAVE
 LEAVE_ALREADY_REVIEWED
+CANNOT_APPROVE_PAST_DATE
 NO_TEACHING_ASSIGNMENTS
 COVERAGE_GAP
 TEACHER_OVER_CAP
@@ -994,8 +1177,15 @@ PUBLISH_CONFLICT
 SUBSTITUTION_NOT_FOUND
 NOT_ASSIGNED_TO_YOU
 ALREADY_ACCEPTED
+ALREADY_COMPLETED
 SUBSTITUTION_CANCELLED
+SUBSTITUTION_COMPLETED
 TEACHER_UNAVAILABLE
+INVALID_INPUT
+INVALID_ID
+INVALID_SUBSTITUTE
+NOTE_REQUIRED
+TIMETABLE_NOT_FOUND
 TIMETABLE_REGEN_REQUIRED
 INTERNAL_ERROR
 ```

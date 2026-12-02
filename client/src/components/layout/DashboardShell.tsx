@@ -115,13 +115,13 @@ function SidebarContent({ role, nav }: DashboardShellProps) {
       <div className="relative shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-indigo-900 p-3.5 text-white shadow-lg shadow-brand-900/20">
         <Sparkles className="absolute -right-3 -top-3 h-16 w-16 text-white/10" />
         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-200">
-          Phase 5 live
+          Phase 6 live
         </p>
-        <p className="mt-1 text-sm font-semibold">Conflict-free timetables</p>
+        <p className="mt-1 text-sm font-semibold">Fair cover for every absence</p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/20">
-          <div className="h-full w-[85%] rounded-full bg-mint-400" />
+          <div className="h-full w-full rounded-full bg-mint-400" />
         </div>
-        <p className="mt-2 text-[11px] text-brand-100">Next: fair substitution cover</p>
+        <p className="mt-2 text-[11px] text-brand-100">Next: reports & settings</p>
       </div>
 
       <div className="flex shrink-0 items-center gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
@@ -291,7 +291,7 @@ export function DashboardShell({ role, nav }: DashboardShellProps) {
             <div className="ml-auto flex items-center gap-2">
               <Badge variant="mint" className="hidden sm:inline-flex">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                Phase 5
+                Phase 6
               </Badge>
               <ThemeToggle />
               <button

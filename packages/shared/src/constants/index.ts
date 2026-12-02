@@ -353,3 +353,115 @@ export const TIMETABLE_CONFLICT_LABELS: Record<TimetableConflictCode, string> = 
   ROOM_MISSING: "Room missing",
   TEACHER_DAY_OVER_TARGET: "Heavy teaching day",
 };
+
+/* ------------------------------------------------------------------ */
+/* Phase 6 — leave, substitutions, and fairness                        */
+/* ------------------------------------------------------------------ */
+
+export const LEAVE_TYPES = ["casual", "sick", "comp_off", "other"] as const;
+export type LeaveType = (typeof LEAVE_TYPES)[number];
+
+export const LEAVE_TYPE_LABELS: Record<LeaveType, string> = {
+  casual: "Casual leave",
+  sick: "Sick leave",
+  comp_off: "Comp off",
+  other: "Other",
+};
+
+export const LEAVE_STATUSES = ["pending", "approved", "rejected", "cancelled"] as const;
+export type LeaveStatus = (typeof LEAVE_STATUSES)[number];
+
+export const LEAVE_STATUS_LABELS: Record<LeaveStatus, string> = {
+  pending: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
+  cancelled: "Cancelled",
+};
+
+export const SUBSTITUTION_STATUSES = [
+  "pending",
+  "accepted",
+  "completed",
+  "missed",
+  "uncovered",
+  "self_study",
+  "combined",
+  "cancelled",
+] as const;
+export type SubstitutionStatus = (typeof SUBSTITUTION_STATUSES)[number];
+
+export const SUBSTITUTION_STATUS_LABELS: Record<SubstitutionStatus, string> = {
+  pending: "Awaiting acceptance",
+  accepted: "Accepted",
+  completed: "Completed",
+  missed: "Missed",
+  uncovered: "Uncovered",
+  self_study: "Self study",
+  combined: "Combined class",
+  cancelled: "Cancelled",
+};
+
+/** Statuses that still occupy the substitute's free period. */
+export const ACTIVE_SUBSTITUTION_STATUSES: readonly SubstitutionStatus[] = [
+  "pending",
+  "accepted",
+] as const;
+
+export const SUBSTITUTION_REASONS = [
+  "teacher_absent",
+  "leave",
+  "manual",
+  "reassignment",
+] as const;
+export type SubstitutionReason = (typeof SUBSTITUTION_REASONS)[number];
+
+export const SUBSTITUTION_REASON_LABELS: Record<SubstitutionReason, string> = {
+  teacher_absent: "Teacher absent",
+  leave: "Approved leave",
+  manual: "Manual assignment",
+  reassignment: "Reassignment",
+};
+
+export const SUBSTITUTION_ASSIGNERS = ["auto", "admin"] as const;
+export type SubstitutionAssigner = (typeof SUBSTITUTION_ASSIGNERS)[number];
+
+/**
+ * Fair-cover policy. Teachers stay at exactly 36 assigned periods; cover uses
+ * their free periods, so the weekly substitution cap is a separate guard rail.
+ * Daily caps match the timetable caps (7 weekdays, 5 Saturday).
+ */
+export const FAIRNESS_POLICY = {
+  maxWeeklySubstitutions: 6,
+  weekdayDailyCap: 7,
+  saturdayDailyCap: 5,
+  targetWeeklyPeriods: 36,
+  totalWeeklyPeriods: 48,
+  recencyWindowDays: 14,
+  maxLeaveDays: 30,
+  weights: {
+    subjectMatch: 40,
+    freePeriods: 25,
+    substitutionsTaken: 20,
+    loadRatio: 10,
+    recency: 5,
+  },
+} as const;
+
+/**
+ * Bell times used by cover generation. Periods already under way are excluded
+ * when a teacher is marked absent during the school day. The last period ends
+ * at 13:00, matching the published workflow timeline; the campus day continues
+ * to 16:00 for duty and preparation.
+ */
+export const PERIOD_TIMES: Record<number, { start: string; end: string }> = {
+  1: { start: "08:20", end: "09:00" },
+  2: { start: "09:00", end: "09:30" },
+  3: { start: "09:30", end: "10:00" },
+  4: { start: "10:00", end: "10:30" },
+  5: { start: "11:00", end: "11:30" },
+  6: { start: "11:30", end: "12:00" },
+  7: { start: "12:00", end: "12:30" },
+  8: { start: "12:30", end: "13:00" },
+};
+
+export const WEEK_START_DAY = 1;

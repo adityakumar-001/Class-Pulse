@@ -1,16 +1,13 @@
 openapi: 3.1.0
 info:
   title: ClassPulse API
-  version: 0.1.0
-  summary: Foundation API for teacher attendance, timetables, and fair substitutions.
+  version: 0.6.0
+  summary: School API for attendance, timetables, leave, and fair substitutions.
   description: |
-    Phase 1 of the ClassPulse API covers health checks and the complete authentication
-    lifecycle:
-
-    - teacher self-registration with admin approval (`pending` status);
-    - admin / active-teacher login with a short-lived access JWT;
-    - opaque rotating refresh token stored in an httpOnly cookie;
-    - protected current-user endpoint and password change.
+    The ClassPulse API now covers the Phase 1–6 surface: health checks, the full
+    authentication lifecycle, master data, teacher approvals, attendance, subject
+    assignments, timetable generation/publishing, leave approval, fair cover generation,
+    admin overrides, teacher accept/decline/complete, weekly fairness, and CSV export.
 
     **Auth model**
 
@@ -18,6 +15,17 @@ info:
     - `cp_refresh` httpOnly cookie for `POST /auth/refresh` and `POST /auth/logout`.
     - Access tokens last 15 minutes by default. Refresh sessions last 7 days and rotate on
       every refresh; a replayed token is rejected.
+
+    **Phase 6 cover model**
+
+    - Cover rows are unique per `(dateKey, timetableSlotId)`; rerunning generation is
+      idempotent and never duplicates a period.
+    - Marking a teacher absent or approving leave generates cover only for the remaining
+      periods on the current date; future dates use every period.
+    - Candidates are ranked by subject match, free periods, weekly substitutions, load
+      ratio, and a 14-day recency penalty. Caps are 6 substitutions/week, 7/day on
+      weekdays, and 5 on Saturday; `allowOverload` relaxes caps for an admin override.
+    - An absent or on-leave teacher is never eligible, including the absent teacher.
 
     All success responses use `{ "success": true, "data": ... }`.
     All failures use `{ "success": false, "error": { "code", "message" }, "requestId" }`.
@@ -37,6 +45,10 @@ tags:
     description: Admin-only master data, teachers, attendance, and assignments.
   - name: Teacher
     description: Signed-in teacher self-service endpoints.
+  - name: Leave
+    description: Teacher leave requests and admin approval with coverage impact.
+  - name: Substitutions
+    description: Fair cover generation, candidate ranking, teacher actions, fairness, and export.
 paths:
   /health:
     get:
@@ -2272,6 +2284,678 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /admin/leaves:
+    get:
+      tags: [Admin, Leave]
+      operationId: listAdminLeaves
+      summary: List leave requests for review
+      description: Returns paginated requests plus status counts that ignore the status filter.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/LeaveStatus" }
+        - name: teacherId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: from
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: Leave requests and status counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/LeaveListData"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/leaves/{id}:
+    patch:
+      tags: [Admin, Leave]
+      operationId: reviewLeave
+      summary: Approve or reject a pending leave request
+      description: |
+        Approval writes `leave` attendance for every working date in the range and generates
+        cover for the affected periods. Rejection records the reviewer and leaves attendance
+        and cover untouched.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeaveReviewRequest"
+      responses:
+        "200":
+          description: The reviewed request, coverage impact, and generation counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/LeaveReviewResult"
+        "400":
+          description: The request starts in the past or the range is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Leave request not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The request was already reviewed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/leaves:
+    get:
+      tags: [Teacher, Leave]
+      operationId: listMyLeaves
+      summary: List the signed-in teacher's leave requests
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/LeaveStatus" }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: The teacher's requests and status counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/LeaveListData"
+        "403":
+          description: Teacher role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags: [Teacher, Leave]
+      operationId: createLeaveRequest
+      summary: Submit a leave request
+      description: |
+        Requests cannot start in the past, are capped at 30 calendar days, and cannot
+        overlap another pending or approved request.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeaveCreateRequest"
+      responses:
+        "201":
+          description: The pending request.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/LeaveCreateResult"
+        "400":
+          description: Invalid range, a past start date, or more than 30 days.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The range overlaps a pending or approved request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/leaves/{id}/cancel:
+    patch:
+      tags: [Teacher, Leave]
+      operationId: cancelLeaveRequest
+      summary: Cancel a pending leave request
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The cancelled request.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/LeaveCancelResult"
+        "403":
+          description: The request belongs to another teacher.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Leave request not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Only pending requests can be cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/substitutions:
+    get:
+      tags: [Admin, Substitutions]
+      operationId: listSubstitutions
+      summary: Read the daily cover board
+      description: Returns one row per affected timetable slot, plus summary counts.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dateKey
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/SubstitutionStatus" }
+        - name: teacherId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: sectionId
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Cover rows and summary for the date.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/SubstitutionListData"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/substitutions/summary:
+    get:
+      tags: [Admin, Substitutions]
+      operationId: getSubstitutionSummary
+      summary: Read cover counts for a date
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dateKey
+          in: query
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Covered, pending, accepted, completed, uncovered, and fallback counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/SubstitutionSummary"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/substitutions/export:
+    get:
+      tags: [Admin, Substitutions]
+      operationId: exportSubstitutions
+      summary: Export a date's cover board as CSV
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dateKey
+          in: query
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: UTF-8 CSV with one row per cover assignment.
+          content:
+            text/csv:
+              schema: { type: string }
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/substitutions/fairness:
+    get:
+      tags: [Admin, Substitutions]
+      operationId: getFairnessOverview
+      summary: Read weekly fairness statistics
+      description: Rebuilds and returns one row per active teacher for the selected week.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: weekStart
+          in: query
+          required: false
+          schema: { type: string, format: date, description: Any date in the week; the response snaps to Monday. }
+      responses:
+        "200":
+          description: Weekly stats, fairness scores, and summary averages.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/FairnessData"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/substitutions/generate:
+    post:
+      tags: [Admin, Substitutions]
+      operationId: generateCover
+      summary: Generate or reconcile cover for a date
+      description: |
+        Upserts by `(dateKey, timetableSlotId)`. Re-running is idempotent. On the current
+        date only periods that have not started are considered unless `force` is true.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubstitutionGenerateRequest"
+      responses:
+        "200":
+          description: Generation counts, the refreshed board, and a message.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/SubstitutionGenerateResult"
+        "400":
+          description: Invalid date or request body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/substitutions/{id}/candidates:
+    get:
+      tags: [Admin, Substitutions]
+      operationId: listSubstitutionCandidates
+      summary: Rank eligible substitutes for a cover row
+      description: |
+        Returns every active teacher with a score, score breakdown, reasons, load context,
+        and hard blocks. Eligible teachers sort first by score, then ineligible teachers.
+        The current substitute is released from the slot before ranking.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: allowOverload
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["true", "false"]
+            default: "false"
+      responses:
+        "200":
+          description: Ranked candidates for the cover row.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/SubstitutionCandidatesData"
+        "404":
+          description: Substitution not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: No published timetable is available for the date.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/substitutions/{id}:
+    patch:
+      tags: [Admin, Substitutions]
+      operationId: updateSubstitution
+      summary: Reassign or apply an admin fallback to a cover row
+      description: |
+        Supply either `substituteTeacherId` or a fallback `status`
+        (`cancelled`, `self_study`, `combined`). `allowOverload` relaxes the daily and
+        weekly caps for an explicit admin override. Completed cover cannot be changed.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubstitutionUpdateRequest"
+      responses:
+        "200":
+          description: The updated cover row, board summary, and a message.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/SubstitutionUpdateResult"
+        "400":
+          description: Neither a substitute nor a fallback status was supplied.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Substitution or teacher not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Completed cover, unavailable teacher, or a cap violation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/substitutions:
+    get:
+      tags: [Teacher, Substitutions]
+      operationId: listMySubstitutions
+      summary: List the signed-in teacher's cover assignments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/SubstitutionStatus" }
+      responses:
+        "200":
+          description: The teacher's cover rows, summary, and pending-acceptance count.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherSubstitutionsData"
+        "400":
+          description: The start date is after the end date.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Teacher role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/substitutions/{id}/accept:
+    post:
+      tags: [Teacher, Substitutions]
+      operationId: acceptSubstitution
+      summary: Accept a pending cover assignment
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The accepted cover, board summary, and a message.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/SubstitutionUpdateResult"
+        "403":
+          description: The cover is assigned to another teacher.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Substitution not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The cover is cancelled, completed, or not pending.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/substitutions/{id}/decline:
+    post:
+      tags: [Teacher, Substitutions]
+      operationId: declineSubstitution
+      summary: Decline a pending cover assignment
+      description: The row becomes `uncovered` and returns to the admin board.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubstitutionDeclineRequest"
+      responses:
+        "200":
+          description: The uncovered row, board summary, and a message.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/SubstitutionUpdateResult"
+        "400":
+          description: The decline reason is missing or too short.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: The cover is assigned to another teacher.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Only pending cover can be declined.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/substitutions/{id}/complete:
+    post:
+      tags: [Teacher, Substitutions]
+      operationId: completeSubstitution
+      summary: Mark an accepted cover assignment complete
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The completed cover, board summary, and a message.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/SubstitutionUpdateResult"
+        "403":
+          description: The cover is assigned to another teacher.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Substitution not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The cover is cancelled or already completed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     bearerAuth:
@@ -4248,3 +4932,448 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TimetableSlotItem"
+    LeaveType:
+      type: string
+      enum: [casual, sick, comp_off, other]
+    LeaveStatus:
+      type: string
+      enum: [pending, approved, rejected, cancelled]
+    LeaveCoverageImpact:
+      type: object
+      required: [workingDays, affectedPeriods, coverablePeriods, uncoveredPeriods]
+      properties:
+        workingDays: { type: integer, minimum: 0 }
+        affectedPeriods: { type: integer, minimum: 0 }
+        coverablePeriods: { type: integer, minimum: 0 }
+        uncoveredPeriods: { type: integer, minimum: 0 }
+    LeaveRequestItem:
+      type: object
+      required:
+        - id
+        - teacherId
+        - teacherName
+        - employeeCode
+        - mainSubject
+        - fromDateKey
+        - toDateKey
+        - type
+        - reason
+        - status
+        - calendarDays
+        - workingDays
+        - reviewedBy
+        - reviewerName
+        - reviewNote
+        - reviewedAt
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string }
+        teacherId: { type: string }
+        teacherName: { type: string }
+        employeeCode: { type: [string, "null"] }
+        mainSubject:
+          oneOf:
+            - $ref: "#/components/schemas/TeacherSubjectRef"
+            - type: "null"
+        fromDateKey: { type: string, format: date }
+        toDateKey: { type: string, format: date }
+        type: { $ref: "#/components/schemas/LeaveType" }
+        reason: { type: string }
+        status: { $ref: "#/components/schemas/LeaveStatus" }
+        calendarDays: { type: integer, minimum: 1 }
+        workingDays: { type: integer, minimum: 0 }
+        reviewedBy: { type: [string, "null"] }
+        reviewerName: { type: [string, "null"] }
+        reviewNote: { type: string }
+        reviewedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    LeaveListData:
+      type: object
+      required: [items, total, page, limit, counts]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaveRequestItem"
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+        counts:
+          type: object
+          required: [pending, approved, rejected, cancelled]
+          properties:
+            pending: { type: integer }
+            approved: { type: integer }
+            rejected: { type: integer }
+            cancelled: { type: integer }
+    LeaveCreateRequest:
+      type: object
+      required: [fromDateKey, toDateKey, type, reason]
+      additionalProperties: false
+      properties:
+        fromDateKey: { type: string, format: date }
+        toDateKey: { type: string, format: date }
+        type: { $ref: "#/components/schemas/LeaveType" }
+        reason: { type: string, minLength: 3, maxLength: 300 }
+    LeaveReviewRequest:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status: { type: string, enum: [approved, rejected] }
+        reviewNote: { type: string, maxLength: 300 }
+    LeaveCreateResult:
+      type: object
+      required: [request]
+      properties:
+        request:
+          $ref: "#/components/schemas/LeaveRequestItem"
+    LeaveReviewResult:
+      type: object
+      required: [request, impact, substitutionsCreated, uncoveredSlots, message]
+      properties:
+        request:
+          $ref: "#/components/schemas/LeaveRequestItem"
+        impact:
+          $ref: "#/components/schemas/LeaveCoverageImpact"
+        substitutionsCreated: { type: integer, minimum: 0 }
+        uncoveredSlots: { type: integer, minimum: 0 }
+        message: { type: string }
+    LeaveCancelResult:
+      type: object
+      required: [request, message]
+      properties:
+        request:
+          $ref: "#/components/schemas/LeaveRequestItem"
+        message: { type: string }
+    SubstitutionStatus:
+      type: string
+      enum:
+        - pending
+        - accepted
+        - completed
+        - missed
+        - uncovered
+        - self_study
+        - combined
+        - cancelled
+    SubstitutionReason:
+      type: string
+      enum: [teacher_absent, leave, manual, reassignment]
+    SubstitutionAssigner:
+      type: string
+      enum: [auto, admin]
+    SubstitutionPersonRef:
+      type: object
+      required: [id, fullName, employeeCode]
+      properties:
+        id: { type: string }
+        fullName: { type: string }
+        employeeCode: { type: [string, "null"] }
+    SubstitutionScoreBreakdown:
+      type: object
+      required:
+        - subjectMatch
+        - freePeriods
+        - substitutionsTaken
+        - loadRatio
+        - recencyPenalty
+        - total
+      properties:
+        subjectMatch: { type: integer, minimum: 0, maximum: 40 }
+        freePeriods: { type: integer, minimum: 0, maximum: 25 }
+        substitutionsTaken: { type: integer, minimum: 0, maximum: 20 }
+        loadRatio: { type: integer, minimum: 0, maximum: 10 }
+        recencyPenalty: { type: integer, minimum: 0, maximum: 5 }
+        total: { type: integer, minimum: 0, maximum: 100 }
+    SubstitutionItem:
+      type: object
+      required:
+        - id
+        - dateKey
+        - timetableId
+        - timetableSlotId
+        - sectionId
+        - sectionCode
+        - sectionName
+        - className
+        - dayOfWeek
+        - periodNo
+        - subjectId
+        - subjectName
+        - subjectShortName
+        - subjectColor
+        - absentTeacher
+        - substituteTeacher
+        - status
+        - reason
+        - assignedBy
+        - score
+        - scoreBreakdown
+        - candidateCount
+        - notes
+        - acceptedAt
+        - completedAt
+        - cancelledAt
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string }
+        dateKey: { type: string, format: date }
+        timetableId: { type: string }
+        timetableSlotId: { type: string }
+        sectionId: { type: string }
+        sectionCode: { type: string, example: "6-B" }
+        sectionName: { type: string, example: "B" }
+        className: { type: string, example: "Class 6" }
+        dayOfWeek: { type: integer, minimum: 1, maximum: 6 }
+        periodNo: { type: integer, minimum: 1, maximum: 8 }
+        subjectId: { type: string }
+        subjectName: { type: string }
+        subjectShortName: { type: string }
+        subjectColor: { type: string }
+        absentTeacher:
+          $ref: "#/components/schemas/SubstitutionPersonRef"
+        substituteTeacher:
+          oneOf:
+            - $ref: "#/components/schemas/SubstitutionPersonRef"
+            - type: "null"
+        status: { $ref: "#/components/schemas/SubstitutionStatus" }
+        reason: { $ref: "#/components/schemas/SubstitutionReason" }
+        assignedBy: { $ref: "#/components/schemas/SubstitutionAssigner" }
+        score: { type: [integer, "null"], minimum: 0, maximum: 100 }
+        scoreBreakdown:
+          oneOf:
+            - $ref: "#/components/schemas/SubstitutionScoreBreakdown"
+            - type: "null"
+        candidateCount: { type: [integer, "null"], minimum: 0 }
+        notes: { type: string }
+        acceptedAt: { type: [string, "null"], format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
+        cancelledAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    SubstitutionSummary:
+      type: object
+      required:
+        - total
+        - absentTeachers
+        - covered
+        - pending
+        - accepted
+        - completed
+        - uncovered
+        - selfStudy
+        - combined
+        - cancelled
+      properties:
+        total: { type: integer, minimum: 0 }
+        absentTeachers: { type: integer, minimum: 0 }
+        covered: { type: integer, minimum: 0 }
+        pending: { type: integer, minimum: 0 }
+        accepted: { type: integer, minimum: 0 }
+        completed: { type: integer, minimum: 0 }
+        uncovered: { type: integer, minimum: 0 }
+        selfStudy: { type: integer, minimum: 0 }
+        combined: { type: integer, minimum: 0 }
+        cancelled: { type: integer, minimum: 0 }
+    SubstitutionListData:
+      type: object
+      required: [dateKey, generatedAt, items, summary]
+      properties:
+        dateKey: { type: string, format: date }
+        generatedAt: { type: [string, "null"], format: date-time }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubstitutionItem"
+        summary:
+          $ref: "#/components/schemas/SubstitutionSummary"
+    SubstitutionGenerateRequest:
+      type: object
+      required: [dateKey]
+      additionalProperties: false
+      properties:
+        dateKey: { type: string, format: date }
+        teacherId: { type: [string, "null"] }
+        force: { type: boolean, default: false }
+    SubstitutionGenerateResult:
+      type: object
+      required:
+        - dateKey
+        - created
+        - reassigned
+        - cancelled
+        - uncovered
+        - candidatesConsidered
+        - substitutions
+        - summary
+        - message
+      properties:
+        dateKey: { type: string, format: date }
+        created: { type: integer, minimum: 0 }
+        reassigned: { type: integer, minimum: 0 }
+        cancelled: { type: integer, minimum: 0 }
+        uncovered: { type: integer, minimum: 0 }
+        candidatesConsidered: { type: integer, minimum: 0 }
+        substitutions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubstitutionItem"
+        summary:
+          $ref: "#/components/schemas/SubstitutionSummary"
+        message: { type: string }
+    SubstitutionUpdateRequest:
+      type: object
+      additionalProperties: false
+      description: Supply either `substituteTeacherId` or one fallback `status`, not both.
+      properties:
+        substituteTeacherId: { type: string }
+        status:
+          type: string
+          enum: [cancelled, self_study, combined]
+        allowOverload: { type: boolean, default: false }
+        notes: { type: string, maxLength: 300 }
+    SubstitutionUpdateResult:
+      type: object
+      required: [substitution, summary, message]
+      properties:
+        substitution:
+          $ref: "#/components/schemas/SubstitutionItem"
+        summary:
+          $ref: "#/components/schemas/SubstitutionSummary"
+        message: { type: string }
+    SubstitutionCandidate:
+      type: object
+      required:
+        - teacher
+        - score
+        - breakdown
+        - reasons
+        - assignedPeriods
+        - substitutionsTaken
+        - effectiveLoad
+        - remainingFreePeriods
+        - dayLoad
+        - dayCap
+        - eligible
+        - blockedBy
+        - lastSubstitutedOn
+      properties:
+        teacher:
+          $ref: "#/components/schemas/SubstitutionPersonRef"
+        score: { type: integer, minimum: 0, maximum: 100 }
+        breakdown:
+          $ref: "#/components/schemas/SubstitutionScoreBreakdown"
+        reasons:
+          type: array
+          items: { type: string }
+        assignedPeriods: { type: integer, minimum: 0 }
+        substitutionsTaken: { type: integer, minimum: 0 }
+        effectiveLoad: { type: integer, minimum: 0 }
+        remainingFreePeriods: { type: integer, minimum: 0 }
+        dayLoad: { type: integer, minimum: 0 }
+        dayCap: { type: integer, minimum: 0 }
+        eligible: { type: boolean }
+        blockedBy:
+          type: array
+          items:
+            type: string
+            enum:
+              - absent_or_on_leave
+              - not_free_in_period
+              - daily_cap_reached
+              - weekly_substitution_cap
+              - no_free_periods
+        lastSubstitutedOn: { type: [string, "null"], format: date }
+    SubstitutionCandidatesData:
+      type: object
+      required: [substitutionId, dateKey, periodNo, allowOverload, items]
+      properties:
+        substitutionId: { type: string }
+        dateKey: { type: string, format: date }
+        periodNo: { type: integer, minimum: 1, maximum: 8 }
+        allowOverload: { type: boolean }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubstitutionCandidate"
+    SubstitutionDeclineRequest:
+      type: object
+      required: [reason]
+      additionalProperties: false
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 300 }
+    TeacherWeeklyStatItem:
+      type: object
+      required:
+        - teacherId
+        - teacherName
+        - employeeCode
+        - weekStartKey
+        - assignedPeriods
+        - substitutionPeriods
+        - completedSubstitutions
+        - missedPeriods
+        - effectiveTeachingLoad
+        - teachingMinutes
+        - dutyMinutes
+        - absentDays
+        - leaveDays
+        - freePeriods
+        - fairnessScore
+      properties:
+        teacherId: { type: string }
+        teacherName: { type: string }
+        employeeCode: { type: [string, "null"] }
+        weekStartKey: { type: string, format: date }
+        assignedPeriods: { type: integer, minimum: 0 }
+        substitutionPeriods: { type: integer, minimum: 0 }
+        completedSubstitutions: { type: integer, minimum: 0 }
+        missedPeriods: { type: integer, minimum: 0 }
+        effectiveTeachingLoad: { type: integer, minimum: 0 }
+        teachingMinutes: { type: integer, minimum: 0 }
+        dutyMinutes: { type: integer, minimum: 0 }
+        absentDays: { type: integer, minimum: 0 }
+        leaveDays: { type: integer, minimum: 0 }
+        freePeriods: { type: integer, minimum: 0 }
+        fairnessScore: { type: integer, minimum: 0, maximum: 100 }
+    FairnessData:
+      type: object
+      required: [weekStartKey, weekEndKey, items, summary]
+      properties:
+        weekStartKey: { type: string, format: date }
+        weekEndKey: { type: string, format: date }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeacherWeeklyStatItem"
+        summary:
+          type: object
+          required:
+            - teachers
+            - averageEffectiveLoad
+            - averageFairnessScore
+            - overloadedTeachers
+            - totalSubstitutions
+          properties:
+            teachers: { type: integer, minimum: 0 }
+            averageEffectiveLoad: { type: number }
+            averageFairnessScore: { type: number }
+            overloadedTeachers: { type: integer, minimum: 0 }
+            totalSubstitutions: { type: integer, minimum: 0 }
+    TeacherSubstitutionsData:
+      type: object
+      required: [fromDateKey, toDateKey, items, summary, pendingAcceptance]
+      properties:
+        fromDateKey: { type: string, format: date }
+        toDateKey: { type: string, format: date }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubstitutionItem"
+        summary:
+          $ref: "#/components/schemas/SubstitutionSummary"
+        pendingAcceptance: { type: integer, minimum: 0 }

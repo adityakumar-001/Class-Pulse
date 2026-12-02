@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "c1a55b70-0001-4a0e-9d6a-000000000001",
-    "name": "ClassPulse API — Phase 5",
-    "description": "Runnable contract for the ClassPulse API through Phase 5: health, auth, public registration, admin approvals, teacher management, RBAC, catalogs, audit, attendance, assignments, and timetable generation, editing, publishing, and teacher reads.\n\nRun against the local server with the ClassPulse Local environment:\n\n    postman collection run postman/ClassPulse.postman_collection.json -e postman/ClassPulse.local.postman_environment.json\n\nThe run covers health/readiness, the auth lifecycle, the Phase 2 approval lifecycle, Phase 3 attendance, Phase 4 assignments, and the Phase 5 timetable draft/publish lifecycle. Seeded admin credentials come from the environment; seeded teacher and candidate passwords are documented in the README.",
+    "name": "ClassPulse API — Phase 6",
+    "description": "Runnable contract for the ClassPulse API through Phase 6: health, auth, public registration, admin approvals, teacher management, RBAC, catalogs, audit, attendance, assignments, timetable generation/editing/publishing, leave approval, fair cover generation, admin overrides, teacher accept/decline/complete, fairness stats, and CSV export.\n\nRun against the local server with the ClassPulse Local environment:\n\n    postman collection run postman/ClassPulse.postman_collection.json -e postman/ClassPulse.local.postman_environment.json\n\nThe Phase 6 folder picks a random active teacher and a random future working date, so repeated runs do not reuse the same leave row. Seeded admin credentials come from the environment; seeded teacher passwords are documented in the README.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -136,6 +136,102 @@
     },
     {
       "key": "p4PartnerTeacherName",
+      "value": ""
+    },
+    {
+      "key": "p6DateKey",
+      "value": ""
+    },
+    {
+      "key": "p6DateKey2",
+      "value": ""
+    },
+    {
+      "key": "p6DateKey3",
+      "value": ""
+    },
+    {
+      "key": "p6LeaveId",
+      "value": ""
+    },
+    {
+      "key": "p6Leave2Id",
+      "value": ""
+    },
+    {
+      "key": "p6Leave3Id",
+      "value": ""
+    },
+    {
+      "key": "p6SubId",
+      "value": ""
+    },
+    {
+      "key": "p6SecondSubId",
+      "value": ""
+    },
+    {
+      "key": "p6SubstituteId",
+      "value": ""
+    },
+    {
+      "key": "p6SubstituteName",
+      "value": ""
+    },
+    {
+      "key": "p6SubstituteEmail",
+      "value": ""
+    },
+    {
+      "key": "p6SubstituteToken",
+      "value": ""
+    },
+    {
+      "key": "p6AbsentTeacherId",
+      "value": ""
+    },
+    {
+      "key": "p6AbsentTeacherName",
+      "value": ""
+    },
+    {
+      "key": "p6AbsentTeacherEmail",
+      "value": ""
+    },
+    {
+      "key": "p6AbsentTeacherToken",
+      "value": ""
+    },
+    {
+      "key": "p6CandidateId",
+      "value": ""
+    },
+    {
+      "key": "p6CandidateName",
+      "value": ""
+    },
+    {
+      "key": "p6CandidateEmail",
+      "value": ""
+    },
+    {
+      "key": "p6Directory",
+      "value": ""
+    },
+    {
+      "key": "p6SubstitutionsCreated",
+      "value": ""
+    },
+    {
+      "key": "p6EligibleCount",
+      "value": ""
+    },
+    {
+      "key": "p6Total",
+      "value": ""
+    },
+    {
+      "key": "p6FirstGenerationCreated",
       "value": ""
     }
   ],
@@ -4175,6 +4271,1822 @@
                   "pm.test(\"Admin cannot use the teacher timetable route\", function () {",
                   "  pm.response.to.have.status(403);",
                   "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Phase 6 — Leave, substitutions & fairness",
+      "item": [
+        {
+          "name": "Admin login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@classpulse.school\",\"password\":\"Admin@12345\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "[\"p6DateKey\",\"p6DateKey2\",\"p6DateKey3\",\"p6LeaveId\",\"p6Leave2Id\",\"p6Leave3Id\",\"p6SubId\",\"p6SecondSubId\",\"p6SubstituteId\",\"p6SubstituteName\",\"p6SubstituteEmail\",\"p6SubstituteToken\",\"p6AbsentTeacherId\",\"p6AbsentTeacherName\",\"p6AbsentTeacherEmail\",\"p6AbsentTeacherToken\",\"p6CandidateId\",\"p6CandidateName\",\"p6CandidateEmail\",\"p6Directory\",\"p6SubstitutionsCreated\",\"p6EligibleCount\",\"p6Total\",\"p6FirstGenerationCreated\"].forEach((key) => pm.collectionVariables.unset(key));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin signs in for Phase 6\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.role).to.eql(\"admin\");",
+                  "  pm.collectionVariables.set(\"adminToken\", data.accessToken);",
+                  "  pm.collectionVariables.set(\"p6AdminId\", data.user.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher directory for cover",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/teachers?status=active&limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "teachers"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "active"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Active teacher directory is available\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const teachers = data.items.filter((item) => item.role === \"teacher\" && item.status === \"active\");",
+                  "  pm.expect(teachers.length).to.be.at.least(60);",
+                  "  pm.collectionVariables.set(",
+                  "    \"p6Directory\",",
+                  "    JSON.stringify(teachers.map((item) => ({ id: item.id, fullName: item.fullName, email: item.email }))),",
+                  "  );",
+                  "  const picked = teachers[Math.floor(Math.random() * teachers.length)];",
+                  "  pm.collectionVariables.set(\"p6AbsentTeacherId\", picked.id);",
+                  "  pm.collectionVariables.set(\"p6AbsentTeacherName\", picked.fullName);",
+                  "  pm.collectionVariables.set(\"p6AbsentTeacherEmail\", picked.email);",
+                  "  pm.expect(picked.email).to.match(/@classpulse\\.school$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Absent teacher login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{p6AbsentTeacherEmail}}\",\"password\":\"Teacher@12345\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Selected teacher signs in\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.role).to.eql(\"teacher\");",
+                  "  pm.expect(data.user.id).to.eql(pm.collectionVariables.get(\"p6AbsentTeacherId\"));",
+                  "  pm.collectionVariables.set(\"p6AbsentTeacherToken\", data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher requests one day of leave",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6AbsentTeacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/leaves",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "leaves"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fromDateKey\":\"{{p6DateKey}}\",\"toDateKey\":\"{{p6DateKey}}\",\"type\":\"casual\",\"reason\":\"Postman verification: family appointment.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function addDays(date, days) {",
+                  "  const copy = new Date(date);",
+                  "  copy.setDate(copy.getDate() + days);",
+                  "  return copy;",
+                  "}",
+                  "function nextWorkingDay(date) {",
+                  "  const copy = new Date(date);",
+                  "  while (copy.getDay() === 0) copy.setDate(copy.getDate() + 1);",
+                  "  return copy;",
+                  "}",
+                  "function toKey(date) {",
+                  "  const year = date.getFullYear();",
+                  "  const month = String(date.getMonth() + 1).padStart(2, \"0\");",
+                  "  const day = String(date.getDate()).padStart(2, \"0\");",
+                  "  return year + \"-\" + month + \"-\" + day;",
+                  "}",
+                  "const now = new Date();",
+                  "now.setHours(12, 0, 0, 0);",
+                  "const offset = 14 + Math.floor(Math.random() * 80);",
+                  "const first = nextWorkingDay(addDays(now, offset));",
+                  "const second = nextWorkingDay(addDays(first, 1));",
+                  "const third = nextWorkingDay(addDays(second, 1));",
+                  "pm.collectionVariables.set(\"p6DateKey\", toKey(first));",
+                  "pm.collectionVariables.set(\"p6DateKey2\", toKey(second));",
+                  "pm.collectionVariables.set(\"p6DateKey3\", toKey(third));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher creates a pending one-day leave request\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const data = pm.response.json().data;",
+                  "  const request = data.request;",
+                  "  const dateKey = pm.collectionVariables.get(\"p6DateKey\");",
+                  "  pm.expect(request.status).to.eql(\"pending\");",
+                  "  pm.expect(request.fromDateKey).to.eql(dateKey);",
+                  "  pm.expect(request.toDateKey).to.eql(dateKey);",
+                  "  pm.expect(request.type).to.eql(\"casual\");",
+                  "  pm.expect(request.workingDays).to.eql(1);",
+                  "  pm.expect(request.calendarDays).to.eql(1);",
+                  "  pm.expect(request.teacherId).to.eql(pm.collectionVariables.get(\"p6AbsentTeacherId\"));",
+                  "  pm.collectionVariables.set(\"p6LeaveId\", request.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher reads own leave request",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6AbsentTeacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/leaves?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "leaves"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"New request appears in the teacher history\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const item = data.items.find((entry) => entry.id === pm.collectionVariables.get(\"p6LeaveId\"));",
+                  "  pm.expect(item).to.be.an(\"object\");",
+                  "  pm.expect(item.status).to.eql(\"pending\");",
+                  "  pm.expect(data.counts.pending).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads the pending leave queue",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/leaves?status=pending&limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "leaves"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request is visible in the admin pending queue\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const item = data.items.find((entry) => entry.id === pm.collectionVariables.get(\"p6LeaveId\"));",
+                  "  pm.expect(item).to.be.an(\"object\");",
+                  "  pm.expect(item.teacherId).to.eql(pm.collectionVariables.get(\"p6AbsentTeacherId\"));",
+                  "  pm.expect(item.mainSubject).to.be.an(\"object\");",
+                  "  pm.expect(data.counts.pending).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin approves leave and generates cover",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/leaves/{{p6LeaveId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "leaves",
+                "{{p6LeaveId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"approved\",\"reviewNote\":\"Approved in the Phase 6 contract run.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Approval writes leave attendance and creates cover\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.request.status).to.eql(\"approved\");",
+                  "  pm.expect(data.request.reviewedBy).to.be.a(\"string\");",
+                  "  pm.expect(data.request.reviewerName).to.be.a(\"string\");",
+                  "  pm.expect(data.request.reviewNote).to.include(\"Phase 6\");",
+                  "  pm.expect(data.impact.workingDays).to.eql(1);",
+                  "  pm.expect(data.impact.affectedPeriods).to.be.at.least(1);",
+                  "  pm.expect(data.impact.coverablePeriods + data.impact.uncoveredPeriods).to.eql(",
+                  "    data.impact.affectedPeriods,",
+                  "  );",
+                  "  pm.expect(data.substitutionsCreated).to.be.at.least(1);",
+                  "  pm.expect(data.uncoveredSlots).to.eql(data.impact.uncoveredPeriods);",
+                  "  pm.collectionVariables.set(\"p6SubstitutionsCreated\", String(data.substitutionsCreated));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads the cover board",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions?dateKey={{p6DateKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions"
+              ],
+              "query": [
+                {
+                  "key": "dateKey",
+                  "value": "{{p6DateKey}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cover board fills only the absent teacher's periods\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const dateKey = pm.collectionVariables.get(\"p6DateKey\");",
+                  "  const absentId = pm.collectionVariables.get(\"p6AbsentTeacherId\");",
+                  "  pm.expect(data.dateKey).to.eql(dateKey);",
+                  "  pm.expect(data.items.length).to.be.at.least(2);",
+                  "  pm.expect(data.summary.absentTeachers).to.eql(1);",
+                  "  pm.expect(data.items.every((item) => item.absentTeacher.id === absentId)).to.eql(true);",
+                  "  pm.expect(data.items.every((item) => item.substituteTeacher?.id !== absentId)).to.eql(true);",
+                  "  pm.expect(data.items.every((item) => item.periodNo >= 1 && item.periodNo <= 8)).to.eql(true);",
+                  "  pm.expect(data.items.every((item) => item.status !== \"cancelled\")).to.eql(true);",
+                  "  const cells = new Set(data.items.map((item) => item.sectionId + \":\" + item.periodNo));",
+                  "  pm.expect(cells.size).to.eql(data.items.length);",
+                  "  const covered = data.items.filter((item) =>",
+                  "    [\"pending\", \"accepted\", \"completed\"].includes(item.status),",
+                  "  ).length;",
+                  "  pm.expect(data.summary.covered).to.eql(covered);",
+                  "  pm.collectionVariables.set(\"p6Total\", String(data.items.length));",
+                  "  const assigned = data.items.find(",
+                  "    (item) => item.substituteTeacher && [\"pending\", \"accepted\"].includes(item.status),",
+                  "  );",
+                  "  pm.expect(assigned).to.be.an(\"object\");",
+                  "  pm.collectionVariables.set(\"p6SubId\", assigned.id);",
+                  "  pm.collectionVariables.set(\"p6SubstituteId\", assigned.substituteTeacher.id);",
+                  "  pm.collectionVariables.set(\"p6SubstituteName\", assigned.substituteTeacher.fullName);",
+                  "  const directory = JSON.parse(pm.collectionVariables.get(\"p6Directory\"));",
+                  "  const substitute = directory.find((entry) => entry.id === assigned.substituteTeacher.id);",
+                  "  pm.expect(substitute).to.be.an(\"object\");",
+                  "  pm.collectionVariables.set(\"p6SubstituteEmail\", substitute.email);",
+                  "  const second = data.items.find((item) => item.id !== assigned.id);",
+                  "  pm.collectionVariables.set(\"p6SecondSubId\", second ? second.id : \"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin opens the ranked candidate drawer",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions/{{p6SubId}}/candidates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions",
+                "{{p6SubId}}",
+                "candidates"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Candidates are ranked with explainable scores\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const substituteId = pm.collectionVariables.get(\"p6SubstituteId\");",
+                  "  const absentId = pm.collectionVariables.get(\"p6AbsentTeacherId\");",
+                  "  pm.expect(data.substitutionId).to.eql(pm.collectionVariables.get(\"p6SubId\"));",
+                  "  pm.expect(data.dateKey).to.eql(pm.collectionVariables.get(\"p6DateKey\"));",
+                  "  pm.expect(data.allowOverload).to.eql(false);",
+                  "  pm.expect(data.items.length).to.be.at.least(60);",
+                  "  pm.expect(data.items[0].eligible).to.eql(true);",
+                  "  const eligible = data.items.filter((item) => item.eligible).length;",
+                  "  pm.expect(eligible).to.be.at.least(1);",
+                  "  pm.collectionVariables.set(\"p6EligibleCount\", String(eligible));",
+                  "  pm.expect(data.items.every((item) => item.breakdown.total === item.score)).to.eql(true);",
+                  "  pm.expect(data.items.every((item) => Array.isArray(item.reasons))).to.eql(true);",
+                  "  pm.expect(",
+                  "    data.items.every(",
+                  "      (item) =>",
+                  "        item.dayCap ===",
+                  "        (new Date(data.dateKey + \"T12:00:00\").getDay() === 6 ? 5 : 7),",
+                  "    ),",
+                  "  ).to.eql(true);",
+                  "  pm.expect(",
+                  "    data.items.some(",
+                  "      (item) =>",
+                  "        item.blockedBy.includes(\"daily_cap_reached\") ||",
+                  "        item.blockedBy.includes(\"weekly_substitution_cap\"),",
+                  "    ),",
+                  "  ).to.eql(true);",
+                  "  const lastEligible = data.items.map((item) => item.eligible).lastIndexOf(true);",
+                  "  const firstIneligible = data.items.map((item) => item.eligible).indexOf(false);",
+                  "  if (firstIneligible !== -1) pm.expect(lastEligible).to.be.below(firstIneligible);",
+                  "  const current = data.items.find((item) => item.teacher.id === substituteId);",
+                  "  pm.expect(current).to.be.an(\"object\");",
+                  "  pm.expect(current.eligible).to.eql(true);",
+                  "  pm.expect(current.teacher.id).to.not.eql(absentId);",
+                  "  const absent = data.items.find((item) => item.teacher.id === absentId);",
+                  "  pm.expect(absent.eligible).to.eql(false);",
+                  "  pm.expect(absent.blockedBy).to.include(\"absent_or_on_leave\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin previews candidates with overload allowed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions/{{p6SubId}}/candidates?allowOverload=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions",
+                "{{p6SubId}}",
+                "candidates"
+              ],
+              "query": [
+                {
+                  "key": "allowOverload",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Allow-overload expands caps but keeps hard blocks\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.allowOverload).to.eql(true);",
+                  "  const eligible = data.items.filter((item) => item.eligible).length;",
+                  "  pm.expect(eligible).to.be.at.least(Number(pm.collectionVariables.get(\"p6EligibleCount\")));",
+                  "  const absent = data.items.find(",
+                  "    (item) => item.teacher.id === pm.collectionVariables.get(\"p6AbsentTeacherId\"),",
+                  "  );",
+                  "  pm.expect(absent.eligible).to.eql(false);",
+                  "  pm.expect(absent.blockedBy).to.include(\"absent_or_on_leave\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assigned substitute login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{p6SubstituteEmail}}\",\"password\":\"Teacher@12345\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Assigned substitute signs in\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.role).to.eql(\"teacher\");",
+                  "  pm.expect(data.user.id).to.eql(pm.collectionVariables.get(\"p6SubstituteId\"));",
+                  "  pm.collectionVariables.set(\"p6SubstituteToken\", data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Substitute reads the pending cover",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6SubstituteToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/substitutions?from={{p6DateKey}}&to={{p6DateKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "substitutions"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{p6DateKey}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{p6DateKey}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Substitute sees the pending assignment with its score\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const item = data.items.find((entry) => entry.id === pm.collectionVariables.get(\"p6SubId\"));",
+                  "  pm.expect(item).to.be.an(\"object\");",
+                  "  pm.expect(item.status).to.eql(\"pending\");",
+                  "  pm.expect(item.substituteTeacher.id).to.eql(pm.collectionVariables.get(\"p6SubstituteId\"));",
+                  "  pm.expect(item.score).to.be.a(\"number\");",
+                  "  pm.expect(item.scoreBreakdown.total).to.eql(item.score);",
+                  "  pm.expect(item.absentTeacher.id).to.eql(pm.collectionVariables.get(\"p6AbsentTeacherId\"));",
+                  "  pm.expect(data.pendingAcceptance).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Substitute declines the cover",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6SubstituteToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/substitutions/{{p6SubId}}/decline",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "substitutions",
+                "{{p6SubId}}",
+                "decline"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\":\"Postman verification: unavoidable schedule conflict.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Decline returns the period to the admin as uncovered\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.substitution.status).to.eql(\"uncovered\");",
+                  "  pm.expect(data.substitution.substituteTeacher).to.eql(null);",
+                  "  pm.expect(data.substitution.notes).to.include(\"Declined by teacher\");",
+                  "  pm.expect(data.substitution.notes).to.include(\"schedule conflict\");",
+                  "  pm.expect(data.summary.uncovered).to.be.at.least(1);",
+                  "  pm.expect(data.message).to.include(\"declined\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin confirms the decline on the board",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions?dateKey={{p6DateKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions"
+              ],
+              "query": [
+                {
+                  "key": "dateKey",
+                  "value": "{{p6DateKey}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Declined cover is uncovered and unassigned\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const item = data.items.find((entry) => entry.id === pm.collectionVariables.get(\"p6SubId\"));",
+                  "  pm.expect(item.status).to.eql(\"uncovered\");",
+                  "  pm.expect(item.substituteTeacher).to.eql(null);",
+                  "  pm.expect(item.notes).to.include(\"Declined by teacher\");",
+                  "  pm.expect(data.summary.uncovered).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin picks a new eligible substitute",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions/{{p6SubId}}/candidates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions",
+                "{{p6SubId}}",
+                "candidates"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"A different eligible substitute is available after the decline\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const excluded = pm.collectionVariables.get(\"p6SubstituteId\");",
+                  "  const absentId = pm.collectionVariables.get(\"p6AbsentTeacherId\");",
+                  "  const pick = data.items.find(",
+                  "    (item) => item.eligible && item.teacher.id !== excluded && item.teacher.id !== absentId,",
+                  "  );",
+                  "  pm.expect(pick).to.be.an(\"object\");",
+                  "  pm.expect(pick.breakdown.total).to.eql(pick.score);",
+                  "  pm.collectionVariables.set(\"p6CandidateId\", pick.teacher.id);",
+                  "  pm.collectionVariables.set(\"p6CandidateName\", pick.teacher.fullName);",
+                  "  const directory = JSON.parse(pm.collectionVariables.get(\"p6Directory\"));",
+                  "  const teacher = directory.find((entry) => entry.id === pick.teacher.id);",
+                  "  pm.expect(teacher).to.be.an(\"object\");",
+                  "  pm.collectionVariables.set(\"p6CandidateEmail\", teacher.email);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reassigns cover after the decline",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions/{{p6SubId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions",
+                "{{p6SubId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"substituteTeacherId\":\"{{p6CandidateId}}\",\"allowOverload\":false,\"notes\":\"Postman verification: reassigned after the teacher declined.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin override assigns the chosen teacher\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const item = data.substitution;",
+                  "  pm.expect(item.status).to.eql(\"pending\");",
+                  "  pm.expect(item.substituteTeacher.id).to.eql(pm.collectionVariables.get(\"p6CandidateId\"));",
+                  "  pm.expect(item.assignedBy).to.eql(\"admin\");",
+                  "  pm.expect(item.reason).to.eql(\"manual\");",
+                  "  pm.expect(item.score).to.be.a(\"number\");",
+                  "  pm.expect(item.notes).to.include(\"reassigned after\");",
+                  "  pm.expect(data.message).to.include(\"assigned\");",
+                  "  pm.expect(data.summary.pending).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replacement substitute login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{p6CandidateEmail}}\",\"password\":\"Teacher@12345\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Replacement substitute signs in\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.id).to.eql(pm.collectionVariables.get(\"p6CandidateId\"));",
+                  "  pm.collectionVariables.set(\"p6SubstituteToken\", data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replacement substitute reads the cover",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6SubstituteToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/substitutions?from={{p6DateKey}}&to={{p6DateKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "substitutions"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{p6DateKey}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{p6DateKey}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Replacement sees the pending cover assigned to them\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const item = data.items.find((entry) => entry.id === pm.collectionVariables.get(\"p6SubId\"));",
+                  "  pm.expect(item).to.be.an(\"object\");",
+                  "  pm.expect(item.status).to.eql(\"pending\");",
+                  "  pm.expect(item.substituteTeacher.id).to.eql(pm.collectionVariables.get(\"p6CandidateId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replacement substitute accepts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6SubstituteToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/substitutions/{{p6SubId}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "substitutions",
+                "{{p6SubId}}",
+                "accept"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Accept records the acknowledgement\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.substitution.status).to.eql(\"accepted\");",
+                  "  pm.expect(data.substitution.acceptedAt).to.be.a(\"string\");",
+                  "  pm.expect(data.message).to.include(\"accepted\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replacement substitute completes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6SubstituteToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/substitutions/{{p6SubId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "substitutions",
+                "{{p6SubId}}",
+                "complete"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Complete records the finished cover\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.substitution.status).to.eql(\"completed\");",
+                  "  pm.expect(data.substitution.completedAt).to.be.a(\"string\");",
+                  "  pm.expect(data.substitution.acceptedAt).to.be.a(\"string\");",
+                  "  pm.expect(data.message).to.include(\"complete\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin sees the completed cover",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions?dateKey={{p6DateKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions"
+              ],
+              "query": [
+                {
+                  "key": "dateKey",
+                  "value": "{{p6DateKey}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Completed cover stays on the board\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const item = data.items.find((entry) => entry.id === pm.collectionVariables.get(\"p6SubId\"));",
+                  "  pm.expect(item.status).to.eql(\"completed\");",
+                  "  pm.expect(item.substituteTeacher.id).to.eql(pm.collectionVariables.get(\"p6CandidateId\"));",
+                  "  pm.expect(data.summary.completed).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin marks another period self study",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions/{{p6SecondSubId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions",
+                "{{p6SecondSubId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"self_study\",\"notes\":\"Postman verification: supervised self study.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"p6SecondSubId\")) {",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Self-study fallback clears the substitute\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.substitution.status).to.eql(\"self_study\");",
+                  "  pm.expect(data.substitution.substituteTeacher).to.eql(null);",
+                  "  pm.expect(data.substitution.notes).to.include(\"self study\");",
+                  "  pm.expect(data.summary.selfStudy).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher requests a second leave date",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6AbsentTeacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/leaves",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "leaves"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fromDateKey\":\"{{p6DateKey2}}\",\"toDateKey\":\"{{p6DateKey2}}\",\"type\":\"sick\",\"reason\":\"Postman verification: second request for rejection.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Second leave request is pending\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const request = pm.response.json().data.request;",
+                  "  pm.expect(request.status).to.eql(\"pending\");",
+                  "  pm.expect(request.fromDateKey).to.eql(pm.collectionVariables.get(\"p6DateKey2\"));",
+                  "  pm.expect(request.workingDays).to.eql(1);",
+                  "  pm.collectionVariables.set(\"p6Leave2Id\", request.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin rejects the second request",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/leaves/{{p6Leave2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "leaves",
+                "{{p6Leave2Id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"rejected\",\"reviewNote\":\"Postman verification: staffing threshold.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejection records the reviewer and leaves cover untouched\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.request.status).to.eql(\"rejected\");",
+                  "  pm.expect(data.request.reviewNote).to.include(\"staffing threshold\");",
+                  "  pm.expect(data.request.reviewedBy).to.be.a(\"string\");",
+                  "  pm.expect(data.impact.workingDays).to.eql(0);",
+                  "  pm.expect(data.impact.affectedPeriods).to.eql(0);",
+                  "  pm.expect(data.substitutionsCreated).to.eql(0);",
+                  "  pm.expect(data.uncoveredSlots).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher reads both review decisions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6AbsentTeacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/leaves?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "leaves"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"History shows the approved and rejected requests\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const approved = data.items.find((entry) => entry.id === pm.collectionVariables.get(\"p6LeaveId\"));",
+                  "  const rejected = data.items.find((entry) => entry.id === pm.collectionVariables.get(\"p6Leave2Id\"));",
+                  "  pm.expect(approved.status).to.eql(\"approved\");",
+                  "  pm.expect(rejected.status).to.eql(\"rejected\");",
+                  "  pm.expect(rejected.reviewNote).to.include(\"staffing threshold\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher requests a third leave date",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6AbsentTeacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/leaves",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "leaves"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fromDateKey\":\"{{p6DateKey3}}\",\"toDateKey\":\"{{p6DateKey3}}\",\"type\":\"other\",\"reason\":\"Postman verification: request to be cancelled.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Third leave request is pending\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const request = pm.response.json().data.request;",
+                  "  pm.expect(request.status).to.eql(\"pending\");",
+                  "  pm.collectionVariables.set(\"p6Leave3Id\", request.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher cancels the pending request",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6AbsentTeacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/leaves/{{p6Leave3Id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "leaves",
+                "{{p6Leave3Id}}",
+                "cancel"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Pending leave can be withdrawn\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.request.status).to.eql(\"cancelled\");",
+                  "  pm.expect(data.message).to.include(\"cancelled\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Overlapping leave is rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6AbsentTeacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/leaves",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "leaves"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fromDateKey\":\"{{p6DateKey}}\",\"toDateKey\":\"{{p6DateKey}}\",\"type\":\"casual\",\"reason\":\"Postman verification: overlapping request.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Overlapping pending or approved leave is blocked\", function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.error.code).to.eql(\"LEAVE_OVERLAP\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher is blocked from the admin cover board",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p6AbsentTeacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions?dateKey={{p6DateKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions"
+              ],
+              "query": [
+                {
+                  "key": "dateKey",
+                  "value": "{{p6DateKey}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher cannot read admin cover\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin is blocked from teacher cover",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/substitutions?from={{p6DateKey}}&to={{p6DateKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "substitutions"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{p6DateKey}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{p6DateKey}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin cannot use the teacher cover route\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reconciles cover for the date",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateKey\":\"{{p6DateKey}}\",\"force\":true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reconciliation keeps one row per timetable slot\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.dateKey).to.eql(pm.collectionVariables.get(\"p6DateKey\"));",
+                  "  const cells = new Set(data.substitutions.map((item) => item.sectionId + \":\" + item.periodNo));",
+                  "  pm.expect(cells.size).to.eql(data.substitutions.length);",
+                  "  pm.expect(data.summary.total).to.eql(Number(pm.collectionVariables.get(\"p6Total\")));",
+                  "  pm.collectionVariables.set(\"p6FirstGenerationCreated\", String(data.created));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reruns cover generation idempotently",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateKey\":\"{{p6DateKey}}\",\"force\":true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Second run creates nothing and changes nothing\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.created).to.eql(0);",
+                  "  pm.expect(data.reassigned).to.eql(0);",
+                  "  pm.expect(data.cancelled).to.eql(0);",
+                  "  pm.expect(data.summary.total).to.eql(Number(pm.collectionVariables.get(\"p6Total\")));",
+                  "  const cells = new Set(data.substitutions.map((item) => item.sectionId + \":\" + item.periodNo));",
+                  "  pm.expect(cells.size).to.eql(data.substitutions.length);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads the daily cover summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions/summary?dateKey={{p6DateKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "dateKey",
+                  "value": "{{p6DateKey}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Summary matches the board\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.total).to.eql(Number(pm.collectionVariables.get(\"p6Total\")));",
+                  "  pm.expect(data.absentTeachers).to.eql(1);",
+                  "  pm.expect(data.completed).to.be.at.least(1);",
+                  "  pm.expect(data.selfStudy).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads weekly fairness",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions/fairness?weekStart={{p6DateKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions",
+                "fairness"
+              ],
+              "query": [
+                {
+                  "key": "weekStart",
+                  "value": "{{p6DateKey}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Weekly fairness explains the cover distribution\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const start = new Date(data.weekStartKey + \"T12:00:00\");",
+                  "  pm.expect(start.getDay()).to.eql(1);",
+                  "  const end = new Date(start);",
+                  "  end.setDate(end.getDate() + 6);",
+                  "  const endKey =",
+                  "    end.getFullYear() +",
+                  "    \"-\" +",
+                  "    String(end.getMonth() + 1).padStart(2, \"0\") +",
+                  "    \"-\" +",
+                  "    String(end.getDate()).padStart(2, \"0\");",
+                  "  pm.expect(data.weekEndKey).to.eql(endKey);",
+                  "  pm.expect(data.items.length).to.be.at.least(60);",
+                  "  pm.expect(data.summary.teachers).to.eql(data.items.length);",
+                  "  pm.expect(data.items.every((item) => item.fairnessScore >= 0 && item.fairnessScore <= 100)).to.eql(",
+                  "    true,",
+                  "  );",
+                  "  pm.expect(",
+                  "    data.items.every(",
+                  "      (item) =>",
+                  "        item.effectiveTeachingLoad ===",
+                  "        Math.max(0, item.assignedPeriods - item.missedPeriods + item.substitutionPeriods),",
+                  "    ),",
+                  "  ).to.eql(true);",
+                  "  pm.expect(data.items.filter((item) => item.assignedPeriods === 36).length).to.be.at.least(60);",
+                  "  const absent = data.items.find(",
+                  "    (item) => item.teacherId === pm.collectionVariables.get(\"p6AbsentTeacherId\"),",
+                  "  );",
+                  "  pm.expect(absent.leaveDays).to.be.at.least(1);",
+                  "  pm.expect(absent.missedPeriods).to.be.at.least(1);",
+                  "  const substitute = data.items.find(",
+                  "    (item) => item.teacherId === pm.collectionVariables.get(\"p6CandidateId\"),",
+                  "  );",
+                  "  pm.expect(substitute.substitutionPeriods).to.be.at.least(1);",
+                  "  pm.expect(substitute.completedSubstitutions).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin exports the cover CSV",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/substitutions/export?dateKey={{p6DateKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "substitutions",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "dateKey",
+                  "value": "{{p6DateKey}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSV export contains the header and every cover row\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get(\"content-type\")).to.include(\"text/csv\");",
+                  "  const lines = pm.response.text().trim().split(/\\r?\\n/);",
+                  "  pm.expect(lines[0]).to.include(\"Period\");",
+                  "  pm.expect(lines[0]).to.include(\"Substitute\");",
+                  "  pm.expect(lines.length).to.eql(Number(pm.collectionVariables.get(\"p6Total\")) + 1);",
                   "});"
                 ]
               }

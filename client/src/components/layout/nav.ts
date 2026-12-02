@@ -47,13 +47,14 @@ export const adminNav: NavSection[] = [
       { label: "Subjects & curriculum", to: "/admin/subjects", icon: BookOpen },
       { label: "Assignments", to: "/admin/assignments", icon: BookOpenCheck },
       { label: "Timetable", to: "/admin/timetable", icon: CalendarRange },
-      { label: "Substitutions", to: "/admin/substitutions", icon: Shuffle, soon: "P6" },
+      { label: "Substitutions", to: "/admin/substitutions", icon: Shuffle },
     ],
   },
   {
     label: "Operations",
     items: [
       { label: "Attendance", to: "/admin/attendance", icon: CalendarCheck },
+      { label: "Leave requests", to: "/admin/leaves", icon: ClipboardList },
       { label: "Reports", to: "/admin/reports", icon: BarChart3, soon: "P7" },
     ],
   },
@@ -77,13 +78,13 @@ export const teacherNav: NavSection[] = [
       { label: "My assignments", to: "/teacher/assignments", icon: BookOpenCheck },
       { label: "My timetable", to: "/teacher/timetable", icon: CalendarRange },
       { label: "My attendance", to: "/teacher/attendance", icon: CalendarCheck },
-      { label: "Substitutions", to: "/teacher/substitutions", icon: Shuffle, soon: "P6" },
+      { label: "Substitutions", to: "/teacher/substitutions", icon: Shuffle },
     ],
   },
   {
     label: "Personal",
     items: [
-      { label: "Leave requests", to: "/teacher/leave", icon: ClipboardList, soon: "P6" },
+      { label: "Leave requests", to: "/teacher/leaves", icon: ClipboardList },
       { label: "My profile", to: "/teacher/profile", icon: UserRound },
     ],
   },

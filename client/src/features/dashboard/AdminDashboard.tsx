@@ -7,11 +7,13 @@ import {
   Building2,
   CalendarCheck,
   CalendarClock,
+  CalendarDays,
   CalendarRange,
   CheckCircle2,
   Circle,
   ClipboardList,
   Layers,
+  Shuffle,
   Sparkles,
   UserCheck,
   Users,
@@ -71,9 +73,15 @@ const setupSteps = [
   },
   {
     title: "Substitution cover",
-    description: "Fair, subject-aware cover ranking with reasons and a live cover board.",
-    status: "next" as const,
+    description: "Fair, subject-aware cover ranking with reasons, leave planning, and a live cover board.",
+    status: "done" as const,
     phase: "Phase 6",
+  },
+  {
+    title: "Reports & settings",
+    description: "Attendance trends, workload exports, and school-wide policy controls.",
+    status: "next" as const,
+    phase: "Phase 7",
   },
 ];
 
@@ -121,6 +129,18 @@ const quickActions = [
     icon: CalendarCheck,
   },
   {
+    to: "/admin/substitutions",
+    label: "Substitution board",
+    description: "Fair cover with ranked reasons",
+    icon: Shuffle,
+  },
+  {
+    to: "/admin/leaves",
+    label: "Leave requests",
+    description: "Approve leave and trigger cover",
+    icon: CalendarDays,
+  },
+  {
     to: "/admin/audit",
     label: "Audit log",
     description: "Every admin action, time-stamped",
@@ -152,11 +172,11 @@ export function AdminDashboard() {
       <PageHeader
         eyebrow={formatLongDate()}
         title={`${getGreeting()}, Admin`}
-        description="Attendance, assignments, and timetables are live. Check the daily board, inspect coverage, and publish the weekly grid."
+        description="Attendance, assignments, timetables, and fair cover are live. Check the board, plan leave, and keep every period covered."
         actions={
           <Badge variant="mint">
             <Sparkles className="h-3 w-3" />
-            Phase 5 · Timetables live
+            Phase 6 · Substitutions live
           </Badge>
         }
       />
@@ -523,7 +543,7 @@ export function AdminDashboard() {
           <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
             Jump to
           </h2>
-          <span className="text-xs text-slate-400">Attendance is live · next up: assignments</span>
+          <span className="text-xs text-slate-400">Phase 6 is live · fair cover and leave</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
           {quickActions.map((action) => {
@@ -559,19 +579,19 @@ export function AdminDashboard() {
           </span>
           <div>
             <p className="text-sm font-semibold text-slate-900 dark:text-white">
-              Phase 5 is live: conflict-checked timetables
+              Phase 6 is live: fair substitutions and leave planning
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              All 48 sections are scheduled across 2,304 slots with zero hard conflicts. Next: fair
-              substitute cover and leave planning.
+              Absences generate cover for remaining periods with an explainable fairness score,
+              while leave approval keeps the register and cover in sync.
             </p>
           </div>
         </div>
         <Link
-          to="/admin/timetable"
+          to="/admin/substitutions"
           className="inline-flex items-center gap-2 text-sm font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400"
         >
-          Open the timetable studio
+          Open the substitution board
           <ArrowUpRight className="h-4 w-4" />
         </Link>
       </div>

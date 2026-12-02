@@ -199,7 +199,12 @@ export function AdminAttendancePage() {
         autoCover: false,
       }),
     onSuccess: (result) => {
-      toast.success("Attendance saved", result.message);
+      toast.success(
+        "Attendance saved",
+        result.substitutionsCreated > 0
+          ? `${result.message} ${result.substitutionsCreated} cover assignment${result.substitutionsCreated === 1 ? "" : "s"} generated.`
+          : result.message,
+      );
       setDrafts({});
       setBulkConfirmOpen(false);
       invalidateAttendance();
@@ -223,7 +228,12 @@ export function AdminAttendancePage() {
       });
     },
     onSuccess: (result) => {
-      toast.success("Attendance updated", result.message);
+      toast.success(
+        "Attendance updated",
+        result.substitutionsCreated > 0
+          ? `${result.message} ${result.substitutionsCreated} cover assignment${result.substitutionsCreated === 1 ? "" : "s"} generated.`
+          : result.message,
+      );
       setEditTarget(null);
       setDrafts((current) => {
         if (!editTarget) return current;
@@ -869,8 +879,8 @@ export function AdminAttendancePage() {
             {clearingTimes ? (
               <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                Check-in and check-out will be cleared for this status. Substitution cover
-                generation arrives in Phase 6; this build records attendance only.
+                Check-in and check-out will be cleared for this status. Absent and leave records
+                automatically generate cover for the remaining periods.
               </div>
             ) : (
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -931,7 +941,7 @@ export function AdminAttendancePage() {
             </DialogTitle>
             <DialogDescription>
               These records will be written for {formatDateKeyLabel(dateKey)}. Absent and leave
-              entries create no period cover yet; that arrives with Phase 6 substitutions.
+              entries generate fair cover for the remaining periods automatically.
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">

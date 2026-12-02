@@ -323,22 +323,24 @@ Mobile: stat cards 2×2, coverage card full width, activity feed below.
 
 ### 5.12 Substitutions `/admin/substitutions`
 
-- Date picker + summary cards: Covered, Pending acceptance, Uncovered, Completed.
-- “Generate cover” button with idempotent behavior.
-- Table: Period, Section, Subject, Absent teacher, Substitute, Score, Status, Actions.
-- Uncovered rows highlighted; “Assign” opens candidate drawer with scores and load bars.
-- Uncovered fallback actions: self-study, combined class, or allow overload — all require a reason.
-- Reassign dialog: candidate list sorted by fairness score; warnings for overload; reason required for override.
-- Live updates via socket; toast for new cover.
+- Tabs: **Cover board** and **Fairness**.
+- Date picker + summary cards: Absent teachers, Covered, Uncovered, Self study, Combined.
+- “Generate cover” and “Generate for this date” buttons; reruns are idempotent and show a toast.
+- Table: Period, Section, Subject, Absent teacher, Substitute, Score, Candidates, Status, Actions.
+- Search and status filter; CSV export for the selected date.
+- Uncovered rows highlighted; “Find cover” opens the candidate drawer.
+- Candidate drawer: ranked eligible teachers first, score breakdown, assigned/effective load, free periods, day cap, hard-block reasons, and an “allow overload” toggle with a warning.
+- Reassign or choose a fallback: cancel, self-study, or combined class, with notes.
+- Live updates via socket; toast for new or updated cover.
 - Mobile: period-grouped cards.
 
 ### 5.13 Leaves `/admin/leaves`
 
-- Tabs: Pending, Approved, Rejected.
-- Request cards: teacher, dates, type, reason, requested at, coverage impact preview.
-- Review drawer: approve/reject + note; shows affected periods and whether cover is feasible.
+- Tabs: Pending, Approved, Rejected, Cancelled; summary counts for each.
+- Request cards: teacher, main subject, dates, type, reason, requested at, working days.
+- Review dialog: approve/reject + note; shows affected periods and coverable/uncovered impact.
 - Approve → confirmation with “Create leave records & generate cover”.
-- Empty state.
+- Empty state per tab.
 
 ### 5.14 Classes & subjects `/admin/classes`, `/admin/subjects`
 
@@ -400,22 +402,26 @@ Sections:
 - Today’s schedule card and published-version badge.
 - Load summary: teaching periods, free periods, sections, and subjects.
 - Mobile: horizontally scrollable grid with a sticky period column.
-- Substitution badges arrive with Phase 6.
+- Cover badges distinguish pending, accepted, completed, and uncovered periods.
 - Print/export is deferred to Phase 7.
 
 ### 5.20 Teacher substitutions `/teacher/substitutions`
 
-- Tabs: Needs acceptance, Upcoming, Completed.
-- Card: date, period, section, subject, absent teacher, score explanation (“You had 10 free periods this week”).
-- Actions: Accept, Decline (reason), Mark complete.
+- Summary cards: needs acceptance, accepted, completed, and total.
+- Tabs/filters: Pending, Accepted, Completed, All.
+- Card: date, period, section, subject, absent teacher, status badge, and a plain-language fairness explanation (“You had 10 free periods; this is your second cover this week”).
+- Actions: Accept, Decline (reason required), Mark complete; terminal states are read-only.
+- Pending-acceptance badge in the teacher navigation and dashboard alert.
 - Empty state: “No cover assignments. You’re all set.”
+- Live updates refresh the list and summary when cover is assigned or changed.
 
 ### 5.21 Teacher leaves `/teacher/leaves`
 
-- “Request leave” button opens form: date range, type, reason.
-- Overlap warning.
-- History list with status timeline and admin note.
-- Pending requests can be cancelled.
+- “Request leave” button opens a form: date range, type, reason, with a live working-day count.
+- Client-side and server-side overlap warning; past starts and ranges over 30 days are rejected inline.
+- History list with status tabs, dates, type, working days, reviewer note, and decision timestamp.
+- Pending requests can be cancelled with confirmation.
+- Approved leave shows the cover impact and links to the teacher’s cover assignments.
 
 ### 5.22 Teacher workload `/teacher/workload`
 

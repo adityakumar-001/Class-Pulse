@@ -2,7 +2,7 @@
 
 A school management system for **teacher attendance, subject allocation, timetable generation, substitutions, and workload fairness**.
 
-> **Current status:** Phase 5 is complete — versioned timetable generation across 48 sections and 60 teachers, 2,304 conflict-free slots, draft editing/validation, publishing, and published-only teacher timetable views. Phase 4 subject assignments, Phase 3 attendance, and Phase 2 master data remain fully live. Phase 6 (leave, substitutions, and fairness) is next.
+> **Current status:** Phase 6 is complete — leave requests and approvals, idempotent cover generation for remaining periods, explainable fairness ranking, admin overrides and fallbacks, teacher accept/decline/complete, weekly fairness stats, and CSV export. Phase 5 timetables, Phase 4 assignments, Phase 3 attendance, and Phase 2 master data remain fully live. Phase 7 (reports, settings, and polish) is next.
 
 ---
 
@@ -13,7 +13,7 @@ One common server, two focused panels:
 - **Admin panel** — approve teachers, assign subjects, mark daily attendance, publish timetables, handle absences/leaves, and monitor fair workload.
 - **Teacher panel** — account onboarding, daily duty/attendance, timetable, substitutions, leave requests, and personal workload.
 
-Built with **React 19 + Vite + TypeScript + Tailwind CSS v4** on the client and **Express 5 + Mongoose 9** on the server, with a shared TypeScript/Zod package. Socket.IO powers live attendance updates in the admin and teacher panels.
+Built with **React 19 + Vite + TypeScript + Tailwind CSS v4** on the client and **Express 5 + Mongoose 9** on the server, with a shared TypeScript/Zod package. Socket.IO powers live attendance, cover, and leave updates in the admin and teacher panels.
 
 ---
 
@@ -55,7 +55,7 @@ postman collection run postman/ClassPulse.postman_collection.json \
   -e postman/ClassPulse.local.postman_environment.json
 ```
 
-The run covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, revoked-session rejection, the Phase 2 approval lifecycle, RBAC, catalog round-trips, the audit trail, the Phase 3 attendance lifecycle (check-in/out, duty, overrides, holidays, CSV, and cleanup), the Phase 4 assignment lifecycle (workspace, manual swap, coverage gap, auto-allocation), and the Phase 5 timetable lifecycle (versions, published grid, validation, generation, slot edit, swap, re-publish, and teacher reads) — 85 requests. The Phase 4 folder passes 12/12 and the Phase 5 folder passes 18/18.
+The collection covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, revoked-session rejection, the Phase 2 approval lifecycle, RBAC, catalog round-trips, the audit trail, the Phase 3 attendance lifecycle (check-in/out, duty, overrides, holidays, CSV, and cleanup), the Phase 4 assignment lifecycle (workspace, manual swap, coverage gap, auto-allocation), the Phase 5 timetable lifecycle (versions, published grid, validation, generation, slot edit, swap, re-publish, and teacher reads), and the Phase 6 leave/cover lifecycle (request, approve, reject, cancel, overlap, ranked candidates, decline, reassign, accept, complete, self-study, idempotent regeneration, fairness, CSV, and RBAC) — 120 requests. The Phase 4 folder passes 12/12, Phase 5 passes 18/18, and Phase 6 passes 35/35. Phase 3 check-in/out assertions require the school day (07:00–16:00 IST); run that folder during school hours or expect `OUTSIDE_SCHOOL_HOURS`.
 
 ---
 
@@ -219,6 +219,35 @@ ClassPulse/
 
 ---
 
+## What Phase 6 includes
+
+**Backend**
+
+- `LeaveRequest`, `Substitution`, and `TeacherWeeklyStat` models with overlap, slot-uniqueness, and week/teacher indexes.
+- Teacher leave submission, cancellation, overlap rejection, 30-day limit, and past-start rejection; admin approval/rejection with reviewer notes.
+- Approval writes `leave` attendance for each working date and generates cover for the affected periods.
+- Idempotent cover generation keyed by `(dateKey, timetableSlotId)`, with cancelled-row revival when a teacher is marked absent again.
+- Remaining-period rule: today covers only periods that have not started; future dates cover every period; past dates require `force`.
+- Fairness ranking with subject match (40), free periods (25), fewer substitutions (20), load ratio (10), and a 14-day recency penalty (5). Caps are 6/week, 7/day on weekdays, and 5 on Saturday; `allowOverload` is an explicit admin override.
+- Hard exclusions for absent/on-leave teachers and the absent teacher; subject match is a preference, not a filter. Employee code is the final deterministic tie-break.
+- Admin reassignment, cancel, self-study, combined-class fallback, candidate drawer with score breakdowns and blocked reasons, daily summary, CSV export, and weekly fairness overview.
+- Teacher accept/decline/complete, with decline returning the period to the admin as `uncovered`.
+- Attendance hooks: absent/leave triggers cover sync; present cancels remaining pending/accepted/uncovered cover. Cover failures are logged and never fail attendance.
+- Socket.IO events for cover assignment/update/uncovered and leave submitted/decided.
+- Fairness tests for ranking, caps, hard blocks, and weekly stats; leave-rule tests for working days and overlap.
+
+**Frontend**
+
+- Admin cover board with date picker, summary cards, status/search filters, CSV export, and idempotent generation.
+- Candidate drawer with ranked teachers, score breakdown, load context, hard-block reasons, overload preview, and confirm/reassign.
+- Admin leave queue with status tabs, coverage impact preview, approve/reject review dialog, and reviewer notes.
+- Teacher leave page with request form, overlap warning, status filters, history, and pending cancellation.
+- Teacher cover page with pending/accepted/completed filters, fairness explanation, accept/decline with reason, and mark complete.
+- Admin fairness tab with weekly load, substitution counts, free periods, and fairness scores.
+- Live invalidation of attendance, cover, leave, and dashboard queries through Socket.IO.
+
+---
+
 ## Development status
 
 | Phase | Status |
@@ -229,8 +258,8 @@ ClassPulse/
 | 3. Attendance and dashboards | ✅ Complete |
 | 4. Subject assignments and coverage | ✅ Complete |
 | 5. Timetable generation and publishing | ✅ Complete |
-| 6. Leave, substitutions, fairness | ⏳ Next |
-| 7. Reports, settings, audit, polish | ⏳ Planned |
+| 6. Leave, substitutions, fairness | ✅ Complete |
+| 7. Reports, settings, audit, polish | ⏳ Next |
 | 8. Hardening and deployment | ⏳ Planned |
 
-**Next step:** Phase 6 — leave, substitutions, and fairness. See [07 — Build plan](docs/07-build-plan.md#phase-6--leave-substitutions-and-fairness).
+**Next step:** Phase 7 — reports, settings, audit, and polish. See [07 — Build plan](docs/07-build-plan.md#phase-7--reports-settings-audit-polish).

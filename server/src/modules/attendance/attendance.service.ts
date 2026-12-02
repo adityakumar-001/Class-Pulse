@@ -33,7 +33,12 @@ import {
   type TeacherSubjectRef,
 } from "@classpulse/shared";
 import { emitAttendanceMarked } from "../../realtime/socket.js";
+import { logger } from "../../config/logger.js";
 import { Holiday, type HolidayDocument } from "../../models/Holiday.js";
+import {
+  releaseTeacherCover,
+  syncCoverAfterAttendance,
+} from "../substitutions/substitution.service.js";
 import { Subject } from "../../models/Subject.js";
 import { TeacherAttendance, type TeacherAttendanceShape } from "../../models/TeacherAttendance.js";
 import { TeacherProfile } from "../../models/TeacherProfile.js";
@@ -515,6 +520,32 @@ function mutationMessage(status: AttendanceStatus, teacherName: string, dateKey:
   return `${teacherName} marked ${status.replace("_", " ")} for ${dateKey}.`;
 }
 
+/**
+ * Cover is a side effect of attendance and must never fail the attendance
+ * write. Failures are logged so the admin can retry from the cover board.
+ */
+async function safeCoverSync(input: {
+  dateKey: string;
+  teacherIds: string[];
+  force?: boolean;
+}): Promise<{ created: number; uncovered: number }> {
+  try {
+    const result = await syncCoverAfterAttendance(input);
+    return { created: result.created, uncovered: result.uncovered };
+  } catch (error) {
+    logger.error({ err: error, dateKey: input.dateKey }, "Cover generation failed");
+    return { created: 0, uncovered: 0 };
+  }
+}
+
+async function safeReleaseCover(teacherId: string, dateKey: string): Promise<void> {
+  try {
+    await releaseTeacherCover(teacherId, dateKey);
+  } catch (error) {
+    logger.error({ err: error, teacherId, dateKey }, "Cover release failed");
+  }
+}
+
 export async function upsertAdminAttendance(
   teacherId: string,
   input: AdminAttendanceUpsertInput,
@@ -536,13 +567,20 @@ export async function upsertAdminAttendance(
     adminName: admin.fullName,
   });
   const summary = await getAdminAttendanceSummary(input.dateKey);
+  const needsCover = input.status === "absent" || input.status === "leave";
+  const cover = needsCover
+    ? await safeCoverSync({ dateKey: input.dateKey, teacherIds: [teacher.id] })
+    : { created: 0, uncovered: 0 };
+  if (!needsCover) {
+    await safeReleaseCover(teacher.id, input.dateKey);
+  }
 
   return {
     dateKey: input.dateKey,
     record: record ? toRecord(record) : null,
     summary: summary.summary,
-    substitutionsCreated: 0,
-    uncoveredSlots: 0,
+    substitutionsCreated: cover.created,
+    uncoveredSlots: cover.uncovered,
     message: mutationMessage(input.status, teacher.fullName, input.dateKey),
     teacherName: teacher.fullName,
   };
@@ -572,6 +610,8 @@ export async function bulkAdminAttendance(
     );
   }
 
+  const absentTeacherIds: string[] = [];
+  const availableTeacherIds: string[] = [];
   for (const entry of input.entries) {
     const teacher = teacherById.get(entry.teacherId);
     if (!teacher) continue;
@@ -584,6 +624,19 @@ export async function bulkAdminAttendance(
       adminId: new Types.ObjectId(admin.id),
       adminName: admin.fullName,
     });
+    if (entry.status === "absent" || entry.status === "leave") {
+      absentTeacherIds.push(entry.teacherId);
+    } else {
+      availableTeacherIds.push(entry.teacherId);
+    }
+  }
+
+  const cover = await safeCoverSync({
+    dateKey: input.dateKey,
+    teacherIds: absentTeacherIds,
+  });
+  for (const teacherId of availableTeacherIds) {
+    await safeReleaseCover(teacherId, input.dateKey);
   }
 
   const summary = await getAdminAttendanceSummary(input.dateKey);
@@ -591,8 +644,8 @@ export async function bulkAdminAttendance(
     dateKey: input.dateKey,
     updated: input.entries.length,
     summary: summary.summary,
-    substitutionsCreated: 0,
-    uncoveredSlots: 0,
+    substitutionsCreated: cover.created,
+    uncoveredSlots: cover.uncovered,
     message: `${input.entries.length} attendance record${input.entries.length === 1 ? "" : "s"} updated for ${input.dateKey}.`,
   };
 }

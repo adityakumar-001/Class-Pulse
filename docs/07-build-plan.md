@@ -114,13 +114,13 @@
 - Basic admin/teacher dashboard endpoints.
 - Socket auth + `attendance:marked` and `attendance:updated` events.
 - Holiday management and CSV export.
-- `autoCover` accepted as a forward-compatible flag; cover generation remains Phase 6.
+- `autoCover` accepted as a forward-compatible flag; cover generation was wired in Phase 6.
 - Tests for uniqueness, duty, cutoff, RBAC.
 
 **Frontend**
 
 - Admin attendance board with date picker, filters, inline status, bulk save.
-- Mark-absent confirmation (cover generation comes in Phase 6).
+- Mark-absent confirmation with a cover-impact summary.
 - Teacher duty card with 8-hour campus check-in/out, 6-hour active-duty ring, and break deduction.
 - Teacher attendance history + heatmap.
 - Dashboard stat cards and activity feed.
@@ -200,7 +200,9 @@
 
 ---
 
-### Phase 6 — Leave, substitutions, fairness
+### Phase 6 — Leave, substitutions, fairness ✅
+
+**Status:** ✅ Complete — leave request/approval with coverage impact, idempotent remaining-period cover generation, explainable candidate ranking, admin overrides and fallbacks, teacher accept/decline/complete, weekly fairness stats, CSV export, and realtime cover/leave events shipped.
 
 **Backend**
 
@@ -230,6 +232,14 @@
 - Overloaded teachers are skipped unless admin overrides.
 - Uncovered slots alert the admin.
 - Teacher receives and accepts a cover assignment in real time.
+
+**Implementation notes**
+
+- Cover is upserted by `(dateKey, timetableSlotId)`. A cancelled row is revived if the teacher is marked absent again, so reruns never duplicate periods.
+- Today covers only periods that have not started; future dates cover every period; past dates require `force`.
+- Caps are 6/week, 7/day on weekdays, and 5 on Saturday. `allowOverload` is an explicit admin override and never bypasses the absent/on-leave or not-free-in-period blocks.
+- Weekly stats use `freePeriods = 48 - assignedPeriods - substitutionPeriods` and a 0–100 headroom `fairnessScore`; they are rebuilt after leave/cover mutations and on demand.
+- Cover failures are logged and never fail the attendance write.
 
 ---
 

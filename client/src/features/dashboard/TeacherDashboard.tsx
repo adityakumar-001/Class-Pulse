@@ -6,7 +6,9 @@ import {
   CalendarCheck,
   CalendarRange,
   ClipboardList,
+  Clock3,
   MapPin,
+  Shuffle,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -17,7 +19,10 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SubjectBadge } from "@/components/shared/SubjectBadge";
 import { TeacherDutyCard } from "@/features/attendance/TeacherDutyCard";
+import { SubstitutionStatusBadge } from "@/features/substitutions/SubstitutionStatusBadge";
+import { substitutionsApi } from "@/features/substitutions/api";
 import { profileApi } from "@/features/profile/api";
+import { formatShortDate } from "@/lib/attendance";
 import { firstName, formatLongDate, getGreeting } from "@/lib/format";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -44,11 +49,18 @@ const quickLinks = [
     phase: "Live now",
   },
   {
-    to: "/teacher/leave",
+    to: "/teacher/substitutions",
+    label: "My substitutions",
+    description: "Cover requests and fairness reasons",
+    icon: Shuffle,
+    phase: "Live now",
+  },
+  {
+    to: "/teacher/leaves",
     label: "Leave requests",
     description: "Plan time off in advance",
     icon: ClipboardList,
-    phase: "Phase 6",
+    phase: "Live now",
   },
 ];
 
@@ -58,7 +70,15 @@ export function TeacherDashboard() {
     queryKey: ["profile", "me"],
     queryFn: () => profileApi.get(),
   });
+  const coverQuery = useQuery({
+    queryKey: ["teacher", "substitutions", "dashboard"],
+    queryFn: () => substitutionsApi.teacherList(),
+    refetchInterval: 60_000,
+  });
   const profile = profileQuery.data?.profile;
+  const coverItems = (coverQuery.data?.items ?? [])
+    .filter((item) => item.status === "pending" || item.status === "accepted")
+    .slice(0, 4);
   const memberSince = user
     ? new Intl.DateTimeFormat("en-IN", { month: "short", year: "numeric" }).format(
         new Date(user.createdAt),
@@ -138,22 +158,59 @@ export function TeacherDashboard() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <EmptyState
-            icon={CalendarRange}
-            title="No timetable published yet"
-            description="Your subjects are allocated. Once the admin publishes the weekly timetable, your 8-period day will appear here with sections, rooms, and substitutions."
-            action={
-              <Link
-                to="/teacher/timetable"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400"
-              >
-                Preview timetable workspace
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
-            }
-          />
-        </div>
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex-row items-start justify-between gap-3">
+            <div>
+              <CardTitle>Cover assigned to you</CardTitle>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Pending and accepted periods for the next two weeks.
+              </p>
+            </div>
+            <Badge variant={coverQuery.data?.pendingAcceptance ? "warning" : "mint"}>
+              {coverQuery.data?.pendingAcceptance ?? 0} awaiting
+            </Badge>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {coverItems.length > 0 ? (
+              coverItems.map((item) => (
+                <Link
+                  key={item.id}
+                  to="/teacher/substitutions"
+                  className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 transition hover:border-brand-300 hover:bg-brand-50/40 dark:border-white/10 dark:hover:border-brand-400/40 dark:hover:bg-brand-500/5"
+                >
+                  <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
+                    <Clock3 className="h-3.5 w-3.5" />
+                    <span className="text-[9px] font-bold">P{item.periodNo}</span>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                      {item.className} {item.sectionName} · {item.subjectName}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                      {formatShortDate(item.dateKey)} · covering {item.absentTeacher.fullName}
+                    </p>
+                  </div>
+                  <SubstitutionStatusBadge status={item.status} />
+                </Link>
+              ))
+            ) : (
+              <EmptyState
+                icon={Shuffle}
+                title="No cover assigned right now"
+                description="When a teacher is absent, the fairness engine can assign you a free period. You will see it here instantly."
+                action={
+                  <Link
+                    to="/teacher/substitutions"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400"
+                  >
+                    Open my substitutions
+                    <ArrowUpRight className="h-4 w-4" />
+                  </Link>
+                }
+              />
+            )}
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
@@ -198,7 +255,7 @@ export function TeacherDashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {quickLinks.map((link) => {
           const Icon = link.icon;
           return (

@@ -3,8 +3,11 @@ import {
   ASSIGNMENT_SCOPES,
   ASSIGNMENT_STRATEGIES,
   ATTENDANCE_STATUSES,
+  LEAVE_STATUSES,
+  LEAVE_TYPES,
   STAGES,
   SUBJECT_TYPES,
+  SUBSTITUTION_STATUSES,
 } from "../constants/index.js";
 
 export const objectIdSchema = z
@@ -360,3 +363,110 @@ export type TimetablePublishInputSchema = z.infer<typeof timetablePublishSchema>
 export type TimetableSlotQuery = z.infer<typeof timetableSlotQuerySchema>;
 export type TimetableSlotUpdateInputSchema = z.infer<typeof timetableSlotUpdateSchema>;
 export type TimetableWeekQuery = z.infer<typeof timetableWeekQuerySchema>;
+
+/* ------------------------------------------------------------------ */
+/* Phase 6 — leave and substitution schemas                            */
+/* ------------------------------------------------------------------ */
+
+export const leaveCreateSchema = z
+  .object({
+    fromDateKey: dateKeySchema,
+    toDateKey: dateKeySchema,
+    type: z.enum(LEAVE_TYPES),
+    reason: z
+      .string()
+      .trim()
+      .min(3, "Add a short reason.")
+      .max(300, "Keep the reason under 300 characters."),
+  })
+  .refine((value) => value.fromDateKey <= value.toDateKey, {
+    message: "The start date must be on or before the end date.",
+    path: ["toDateKey"],
+  });
+
+export const leaveReviewSchema = z.object({
+  status: z.enum(["approved", "rejected"]),
+  reviewNote: z.string().trim().max(300).optional(),
+});
+
+export const leaveListQuerySchema = z.object({
+  status: z.enum(LEAVE_STATUSES).optional(),
+  teacherId: optionalObjectIdSchema,
+  from: dateKeySchema.optional(),
+  to: dateKeySchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const teacherLeaveListQuerySchema = z.object({
+  status: z.enum(LEAVE_STATUSES).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const substitutionListQuerySchema = z.object({
+  dateKey: dateKeySchema.optional(),
+  status: z.enum(SUBSTITUTION_STATUSES).optional(),
+  teacherId: optionalObjectIdSchema,
+  sectionId: optionalObjectIdSchema,
+});
+
+export const substitutionGenerateSchema = z.object({
+  dateKey: dateKeySchema,
+  teacherId: optionalObjectIdSchema,
+  force: z.boolean().optional().default(false),
+});
+
+export const substitutionUpdateSchema = z
+  .object({
+    substituteTeacherId: optionalObjectIdSchema,
+    status: z.enum(["cancelled", "self_study", "combined"]).optional(),
+    allowOverload: z.boolean().optional().default(false),
+    notes: z.string().trim().max(300).optional(),
+  })
+  .refine(
+    (value) => Boolean(value.substituteTeacherId) !== Boolean(value.status),
+    "Choose either a substitute or a fallback status.",
+  );
+
+export const substitutionCandidatesQuerySchema = z.object({
+  allowOverload: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((value) => value === "true"),
+});
+
+export const teacherSubstitutionListQuerySchema = z
+  .object({
+    from: dateKeySchema.optional(),
+    to: dateKeySchema.optional(),
+    status: z.enum(SUBSTITUTION_STATUSES).optional(),
+  })
+  .refine((value) => !value.from || !value.to || value.from <= value.to, {
+    message: "The start date must be on or before the end date.",
+    path: ["to"],
+  });
+
+export const substitutionDeclineSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Add a short reason.")
+    .max(300, "Keep the reason under 300 characters."),
+});
+
+export const fairnessQuerySchema = z.object({
+  weekStart: dateKeySchema.optional(),
+});
+
+export type LeaveCreateInputSchema = z.infer<typeof leaveCreateSchema>;
+export type LeaveReviewInputSchema = z.infer<typeof leaveReviewSchema>;
+export type LeaveListQuery = z.infer<typeof leaveListQuerySchema>;
+export type TeacherLeaveListQuery = z.infer<typeof teacherLeaveListQuerySchema>;
+export type SubstitutionListQuery = z.infer<typeof substitutionListQuerySchema>;
+export type SubstitutionGenerateInputSchema = z.infer<typeof substitutionGenerateSchema>;
+export type SubstitutionUpdateInputSchema = z.infer<typeof substitutionUpdateSchema>;
+export type SubstitutionCandidatesQuery = z.infer<typeof substitutionCandidatesQuerySchema>;
+export type TeacherSubstitutionListQuery = z.infer<typeof teacherSubstitutionListQuerySchema>;
+export type SubstitutionDeclineInput = z.infer<typeof substitutionDeclineSchema>;
+export type FairnessQuery = z.infer<typeof fairnessQuerySchema>;
