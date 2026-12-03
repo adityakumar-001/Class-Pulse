@@ -38,6 +38,9 @@ the sidebar or page title.
 
 ### 1.1 Signing in
 
+The public home page at `/` introduces ClassPulse. Select **Sign in** or **Admin sign in** to open the
+sign-in form, or **Get started** / **Create teacher account** to open teacher registration.
+
 1. Open the ClassPulse web address provided by your school. In a local development setup the address
    is `http://localhost:5173`.
 2. Enter your **Email address**.
@@ -92,8 +95,8 @@ also contains the theme toggle, the notification bell, and your account menu.
   **Notifications** in the sidebar for the full history.
 - **Theme toggle:** switches between light and dark appearance. The choice is remembered in the
   browser.
-- **Account menu:** open your avatar or name at the top right to reach account options and
-  **Sign out**.
+- **Account menu:** open your avatar or name at the top right. Administrators see **School settings**
+  and **Sign out**; teachers see **My profile** and **Sign out**.
 - **Sign out:** available in the account menu and as the sign-out icon at the bottom of the sidebar.
 
 ### 1.5 Demo accounts (development builds only)
@@ -150,17 +153,17 @@ The dashboard is the administrator's daily overview.
 
 - A greeting and quick summary cards for **Teachers**, **Sections**, **Subjects**, and
   **Present today**.
-- **Today** attendance card with a present count and a breakdown of **Present**, **Absent**,
-  **Late**, and **Leave**, plus a link to **Open today's attendance board**.
+- **Today** attendance card with a breakdown of **Present**, **Absent**, **Late**, and **Leave**,
+  plus a link to **Open today's attendance board**.
 - **Teachers by main subject**, showing how the teaching workforce is distributed across the five
   main subjects.
-- **Recent registrations**, with **View all** to open the approval queue.
-- **Substitution cover** summary for the current day.
+- **Recent registrations**, with **View all** opening the teacher directory.
 - **Build progress**, an informational rollout checklist showing which ClassPulse modules are
   complete and which module is next. It does not restrict access.
-- **Quick actions** for the most common pages, including **Review approvals**, **Teacher directory**,
-  **Classes & sections**, **Subjects & curriculum**, **Subject assignments**, **Timetable studio**,
-  **Attendance board**, **Substitution board**, **Leave requests**, and **Audit log**.
+- **Jump to** shortcuts for the most common pages, including **Review approvals**,
+  **Teacher directory**, **Classes & sections**, **Subjects & curriculum**, **Subject assignments**,
+  **Timetable studio**, **Attendance board**, **Substitution board**, **Leave requests**, and
+  **Audit log**.
 
 ### 3.2 Recommended daily routine
 
@@ -186,8 +189,8 @@ until an administrator approves them.
 ### 4.1 Review the queue
 
 1. Open **Teacher approvals**.
-2. Use the **Filter** dropdown to narrow the queue by **main subject**. Choose the default all-subject
-   option to see every application.
+2. Use the **Filter** dropdown to narrow the queue by **main subject**. Choose **All main subjects**
+   to see every application.
 3. The page shows **Showing X of Y applications**.
 4. Select an application card to open the review panel.
 
@@ -237,7 +240,8 @@ The directory contains every teacher, applicant, and suspended account.
 1. Use the status tabs: **All**, **Active**, **Pending**, **Suspended**, **Rejected**.
 2. Enter a name, email address, or phone number in the search field.
 3. Optionally filter by **main subject**.
-4. Select **Reset filters** to clear the search, subject filter, and status tab.
+4. Select **Clear filters** to reset the search, subject filter, and status tab. When no teacher
+   matches, the empty state offers **Reset filters** for the same reset.
 
 The table shows each teacher's employee ID, main subject, status, and available actions. On smaller
 screens the same information appears as cards.
@@ -382,8 +386,8 @@ The curriculum contains three subject groups:
 - **Activity subjects**: Game, Moral Classes, Computer, and Library. Each runs two periods per week.
 - **Saturday specials**: Yoga / PT and Extra Curriculum Activity. These occupy fixed Saturday slots.
 
-The page summary shows the number of subjects, weekly quota rules, and the number of class levels
-with a quota plan.
+The page summary shows the number of **Subjects in the catalogue**, the number of **Weekly quota
+rules**, and the target of **48 Periods per section / week**.
 
 ### 7.1 Review the catalogue
 
@@ -572,10 +576,11 @@ one hard conflict must be fixed.
      preserves the weekly subject quotas. The server blocks the swap if either teacher is already
      booked at the target period.
    - **Change details**: change **Subject**, **Teacher**, or **Room** for the selected period.
-4. Select **Swap periods** or save the detail change.
+4. Select **Swap periods** or **Save changes**.
 
 Only drafts are editable. Published and archived versions are read-only. If a draft is no longer
-needed, select **Delete draft** and confirm. Deleting a draft does not affect the published version.
+needed, select the trash icon beside it and confirm with **Delete draft**. Deleting a draft does not
+affect the published version.
 
 ### 9.5 Publish a version
 
@@ -596,8 +601,9 @@ a new draft, validate it, and publish the new version.
 2. Select **Print**.
 3. Use the browser print dialog to choose a printer or save as PDF.
 
-The printed sheet is a clean timetable-only layout with the school name, academic year, version,
-effective date, and generation details. Printed output does not include the application navigation.
+The printed sheet is a clean timetable-only layout with the timetable title, academic year, version,
+effective date, and print details. It prints whichever section or teacher grid is currently selected,
+and it does not include the application navigation.
 
 ### 9.7 Timetable and settings guardrail
 
@@ -650,7 +656,8 @@ filters**, to see everyone again.
 2. Change the **Status** dropdown on the row.
 3. Rows with unsaved changes are highlighted and marked **Unsaved**.
 4. Select **Save changes**.
-5. If any change affects absence, leave, or another high-impact status, confirm the warning dialog.
+5. If the batch includes absent or on-leave records, a **Save N attendance changes?** dialog summarizes
+   them. Select **Save attendance** to continue, or **Review again** to go back.
 
 Available statuses are **Present**, **Absent**, **Late**, **Half day**, **On leave**, and **Not
 marked**.
@@ -670,8 +677,9 @@ Notes:
 
 - Leave **Duty override** blank to calculate duty from campus time minus official breaks.
 - A duty override can be between 0 and 720 minutes.
-- If check-in or check-out is blank for **Present**, **Late**, or **Half day**, the server fills the
-  standard campus window so duty can still be calculated.
+- If check-in or check-out is blank, the server fills a default so duty can still be calculated:
+  **Present** uses the campus start and end, **Late** uses a late check-in time and the campus end,
+  and **Half day** uses the campus start and 12:00.
 - Changing the status to **Absent** or **On leave** clears check-in and check-out times.
 - When a teacher is marked **Absent** or **On leave**, ClassPulse automatically creates cover for
   eligible remaining periods. Cover is never assigned to the absent teacher or to another teacher who
@@ -705,8 +713,8 @@ Attendance changes affect only periods that have not started:
 
 - For **today**, only periods starting after the current time are eligible for cover.
 - For a **future date**, all periods are eligible.
-- For a **past date**, attendance history can still be corrected, but new cover is not generated for
-  periods that have already passed.
+- For a **past date**, attendance history can still be corrected, but cover is not generated
+  automatically for periods that have already passed.
 
 This rule prevents the system from rewriting a class that has already happened.
 
@@ -724,9 +732,8 @@ lets you assign, decline, complete, or close cover.
 ### 11.1 The cover board
 
 1. Choose the **cover date** with the date field, or select **Today**.
-2. Select **Refresh** if needed.
-3. Select **Generate cover** to run the fairness engine for the selected date.
-4. Select **Export** to download the cover CSV for that date.
+2. Select **Generate cover** to run the fairness engine for the selected date.
+3. Select **Export** to download the cover CSV for that date.
 
 The summary shows:
 
@@ -761,9 +768,10 @@ shows:
 3. Expand the score breakdown to see why each teacher ranks where they do.
 4. Select **Assign FirstName** for an eligible teacher.
 
-Candidates who are absent, on leave, already teaching, at their weekly substitution cap, or at their
-daily cap are excluded. If no eligible teacher exists, the drawer suggests **Self study** or
-**Combined**.
+With **Caps enforced**, candidates who are absent, on leave, already teaching, at their weekly
+substitution cap, or at their daily cap are excluded. Absent and on-leave teachers are never
+eligible, even when caps are overridden. If no eligible teacher exists, the drawer suggests **Self
+study** or **Combined**.
 
 ### 11.4 Override caps
 
@@ -786,7 +794,8 @@ Each fallback is visible in reports so the school can see how often it was used.
 
 Select **Fairness** to review cover distribution for a week.
 
-1. Choose the **Fairness week start** date.
+1. Choose a week with the date field beside **Week of**, then select **Rebuild** if you need to
+   refresh the snapshot.
 2. Review the summary cards: **Teachers**, **Average load**, **Average fairness**, and **Cover this
    week**.
 3. Use the **Fairness distribution** chart and the weekly fairness table to compare teachers.
@@ -805,7 +814,8 @@ appear first so you can spot teachers who have carried more than their share.
 - The default limit is six substitutions per teacher per week.
 - Daily caps are seven periods on weekdays and five on Saturday.
 - The ranking uses a 14-day recency window so the same teachers are not repeatedly chosen.
-- Only periods that have not started are eligible.
+- New cover is intended for periods that have not started; cover for a past period requires a
+  deliberate admin action on the board.
 - Completed cover is read-only and remains in the fairness record.
 
 ### 11.8 Status meanings
@@ -903,6 +913,7 @@ tables. All reports use live ClassPulse records.
 - Date-based tabs offer **From** and **To** dates and quick presets: **7 days**, **30 days**, and
   **90 days**.
 - Weekly tabs use **Week starting** and a **This week** shortcut.
+- The **Coverage** tab uses an **Academic year** field.
 - Each panel has **Export CSV**. The export includes every row in the selected range, not just the
   rows visible on the current page.
 - CSV files contain staff data. Handle them according to school policy.
@@ -942,7 +953,7 @@ Shows:
 - **How duty is counted** explanation.
 - **Teacher duty detail** table with days, total duty, average duty, short days, and compliance.
 
-Use it to follow up with teachers who are consistently short of the six-hour active-duty target.
+Use it to follow up with teachers who are consistently short of the configured active-duty target.
 
 ### 13.5 Workload tab
 
@@ -954,7 +965,8 @@ Shows:
 - A full workload table with assigned periods, cover, effective load, free periods, absence, leave,
   and fairness score.
 
-Effective load combines timetable teaching with accepted and completed cover, minus missed cover.
+Effective load combines timetable teaching with cover periods, and excludes assigned periods missed
+because of your own absence or leave.
 
 ### 13.6 Fairness tab
 
@@ -997,12 +1009,13 @@ Notifications collect operational events in one place.
 4. Select a notification to open its linked page when a link is available.
 5. Select **Mark all read** to clear the unread count.
 
-Notification types include new registrations, approved or rejected accounts, suspended accounts,
-attendance updates, short duty, cover assigned, cover accepted, cover declined, cover needed,
-timetable published, leave submitted, and leave decided.
+Notification types across the app include new registrations, approved or rejected accounts,
+suspended accounts, attendance updates, short duty, cover assigned, cover accepted, cover declined,
+cover needed, timetable published, leave submitted, and leave decided.
 
-Administrators receive operational notices such as new registrations, short duty, uncovered cover,
-and new leave requests. Account notices always send even when a notification category is turned off.
+Administrators receive the operational notices: **New registration**, **Short duty**, **Cover
+needed**, and **Leave request**. Account notices are always sent to the affected teacher even when a
+notification category is turned off. Notifications are retained for 90 days.
 
 ### 14.2 Notification settings
 
@@ -1034,23 +1047,23 @@ be treated as the school's operational record.
 2. Choose an **action** from **All actions**.
 3. Choose an **entity type** from **All entities**.
 4. Set **Filter from date** and **Filter to date**.
-5. Select the filter action to apply, or clear the filters to start again.
+5. The list updates automatically after you change a filter. Select **Clear** to reset all filters.
 
-The page shows action types and entity types found in the loaded history, making it easy to discover
-the exact filters available.
+The action and entity dropdowns list values found in the loaded entries, making the available filters
+easy to discover.
 
 ### 15.2 Read an entry
 
 Each entry shows:
 
 - The action badge.
-- The entity or record affected.
-- The administrator who performed it.
-- The timestamp.
+- The entity type.
 - A short summary.
+- The administrator who performed it.
+- The timestamp and the IP address recorded with the action.
 
-If an entry has metadata, select it to expand the JSON details. This is useful for finding the old
-and new values of a settings or profile change.
+If an entry has metadata, select **Show details** to expand the JSON. Select **Hide details** to
+collapse it. This is useful for finding the old and new values of a settings or profile change.
 
 ### 15.3 What is audited
 
@@ -1086,7 +1099,7 @@ published timetable**, and the last update details are shown beside it.
 
 **School profile**
 
-- **School name**: appears on dashboards, exports, and printed timetable sheets.
+- **School name**: the school's profile name, stored with the audited settings.
 - **Academic year**: for example `2026-27`.
 - **Timezone**: the IANA timezone used for attendance and notices.
 - **Working days**: Monday to Saturday. Saturday must stay selected for the Yoga and activity
@@ -1097,7 +1110,8 @@ published timetable**, and the last update details are shown beside it.
 - **Required duty (minutes)**: read-only; campus day minus official breaks.
 - **Max periods / week**: the teacher weekly cap, normally 36.
 - **Extra-subject periods / week**: normally 2 periods per activity subject.
-- **Main subjects start the day**: schedules main subjects in earlier periods.
+- **Main subjects start the day**: an on/off planning preference for placing main subjects in earlier
+  periods.
 
 **Saturday specials**
 
@@ -1217,7 +1231,7 @@ notices always send.
 5. Select **Submit registration**.
 
 Your main subject and stage preferences help the administrator review your account. The administrator
-can change these during review.
+can change these in the teacher directory.
 
 ### 17.2 Wait for approval
 
@@ -1297,11 +1311,11 @@ The summary cards show:
 - **Activity subjects**: weekly periods in activity subjects.
 - **Sections**: the number of sections you teach.
 
-The page also shows your teaching cap and a progress bar. Use it to confirm your workload before the
+The page also shows your teaching cap and a progress ring. Use it to confirm your workload before the
 term starts and to prepare for each section.
 
 The assignments are grouped by section and subject, with a full **All assignments** table showing
-section, subject, type, and periods per week.
+class & section, subject, type, room, periods per week, and source.
 
 If no assignments exist yet, you see **No subject assignments yet**. The administrator has not
 allocated your subjects for the academic year; check back after the timetable plan is published.
@@ -1323,8 +1337,8 @@ This page shows your personal **published** weekly grid. Drafts are never visibl
 - **Subjects** across the week.
 - **Today** periods.
 - A Monday-to-Saturday grid with periods P1–P8, sections, subjects, and rooms.
-- **Week at a glance** and a day-by-day view.
-- A **Today** card highlighting the current day's schedule.
+- **Week at a glance**, showing teaching periods per day.
+- A **Today's schedule** card highlighting the current day's periods.
 
 Free periods are intentionally left open for preparation, duty, and fair substitution cover. Fixed
 Saturday specials, such as Yoga / PT and Extra Curriculum Activity, appear in their fixed slots.
@@ -1334,8 +1348,8 @@ Saturday specials, such as Yoga / PT and Extra Curriculum Activity, appear in th
 1. Select **Print**.
 2. Choose a printer or **Save as PDF** in the browser dialog.
 
-The printed sheet shows your name, employee ID, academic year, effective date, weekly grid, and a
-note that free periods are available for preparation, duty, and cover.
+The printed sheet shows your name, academic year, version, effective date, weekly grid, teaching
+periods, section count, and a note that free periods are available for preparation, duty, and cover.
 
 ### 20.3 If no timetable appears
 
@@ -1500,12 +1514,12 @@ The summary cards show **Pending**, **Approved**, **Rejected**, and **Cancelled*
 filters to narrow the list. Each request shows its date range, leave type, reason, status, and review
 note.
 
-Status timeline text explains the current state:
+The status line under each request shows the current state:
 
-- Approved: the approval and cover generation are recorded.
-- Rejected: the decision is recorded.
-- Cancelled: **Withdrawn by you**.
-- Pending: waiting for administrator review.
+- **Approved**, followed by the reviewer's name when available.
+- **Rejected**, followed by the reviewer's name when available.
+- **Withdrawn by you** for a cancelled request.
+- **Waiting for the admin** while the request is pending.
 
 ### 23.2 Request leave
 
@@ -1545,7 +1559,7 @@ cancelled from this page. Contact the school office if an approved leave needs t
 ### 23.5 What happens after approval
 
 - Each working day in the range is recorded as **On leave** in the attendance register.
-- The administrator generates cover for eligible periods.
+- ClassPulse generates cover for eligible periods as part of approval.
 - You may see new requests on **My substitutions** if you are covering someone else; your own leave
   never asks you to cover your own class.
 - Check the decision and any review note on **Leave requests**.
@@ -1568,24 +1582,24 @@ This page shows your weekly teaching load, substitution cover, free periods, and
 ### 24.2 Read the summary
 
 - **Assigned periods**: timetable teaching periods.
-- **Cover periods**: accepted and completed cover this week.
+- **Cover periods**: cover assigned to you this week, including pending, accepted, and completed.
 - **Free periods**: open periods available for preparation and cover.
 - **Fairness score**: a 0–100 measure of how much headroom you have compared with other teachers.
 
-The header badge shows your effective load against the 36-period target, and a second badge shows
-your fairness score out of 100.
+The header badge shows your effective load against the configured weekly target, and a second badge
+shows your fairness score out of 100.
 
 ### 24.3 Understand effective load
 
-Effective load combines your timetable with accepted and completed cover, minus missed periods. The
-**Load breakdown** shows:
+Effective load combines your timetable with the cover assigned to you, and excludes your own
+periods that were missed because of absence or leave. The **Load breakdown** shows:
 
 - **Timetable teaching**
 - **Substitution cover**
 - **Free periods**
 - **Absent / leave days**
 
-The progress meter explains whether you are below, at, or above the weekly target. A fairness score
+The progress ring explains whether you are below, at, or above the weekly target. A fairness score
 of 100 represents the most headroom; lower scores mean you have carried more cover or load.
 
 ### 24.4 Attendance context
@@ -1619,7 +1633,7 @@ updates, and account changes.
 
 Account notices always send even when an administrator turns off a notification category. If a
 category such as **Timetables** or **Substitutions** is off, new notices of that type stop for
-everyone, but existing notifications remain.
+everyone, but existing notifications remain. Notifications are retained for 90 days.
 
 ---
 
@@ -1852,7 +1866,7 @@ Do not send your password. An administrator can reset it.
 | **Cover**               | A substitution period taught by another teacher while the assigned teacher is absent or on leave. |
 | **Combined class**      | A fallback where classes are combined instead of assigning a substitute.                          |
 | **Draft timetable**     | An editable timetable version that teachers cannot see.                                           |
-| **Effective load**      | Timetable periods plus accepted/completed cover, minus missed cover.                              |
+| **Effective load**      | Timetable periods plus cover taken, excluding own periods missed through absence or leave.        |
 | **Fairness score**      | A 0–100 measure of load headroom and cover distribution. Higher usually means more headroom.      |
 | **Hard conflict**       | A timetable rule violation that blocks publishing.                                                |
 | **Main subject**        | Mathematics, Science, English, Hindi, or Social Science.                                          |
