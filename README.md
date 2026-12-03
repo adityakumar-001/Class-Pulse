@@ -332,3 +332,4 @@ ClassPulse/
 | 8. Hardening and deployment                            | ✅ Complete |
 
 **Next step:** all phases are complete. Follow [08 — Hardening, testing, deployment](docs/08-hardening-deployment.md) for the production checklist, backups, and the handover runbook.
+
