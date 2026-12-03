@@ -229,6 +229,11 @@ export interface TeacherProfileData {
   profile: TeacherProfileDetail;
 }
 
+export interface ProfileAccountResult {
+  user: AuthUser;
+  message: string;
+}
+
 export interface AdminOverview {
   teachers: {
     total: number;

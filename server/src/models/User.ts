@@ -40,6 +40,7 @@ const userSchema = new Schema<UserShape>(
 );
 
 userSchema.index({ status: 1, createdAt: -1 });
+userSchema.index({ phone: 1 });
 
 export type UserDocument = HydratedDocument<UserShape>;
 

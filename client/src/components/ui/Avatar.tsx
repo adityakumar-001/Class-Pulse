@@ -1,4 +1,5 @@
 import { getInitials } from "@classpulse/shared";
+import { resolveAssetUrl } from "@/lib/assets";
 import { cn } from "@/lib/cn";
 
 type AvatarSize = "xs" | "sm" | "md" | "lg";
@@ -18,6 +19,7 @@ export interface AvatarProps {
 }
 
 export function Avatar({ name, src, size = "md", className }: AvatarProps) {
+  const resolved = resolveAssetUrl(src);
   return (
     <span
       className={cn(
@@ -25,10 +27,10 @@ export function Avatar({ name, src, size = "md", className }: AvatarProps) {
         sizeClasses[size],
         className,
       )}
-      aria-hidden={src ? undefined : true}
+      aria-hidden={resolved ? undefined : true}
     >
-      {src ? (
-        <img src={src} alt={name} className="h-full w-full object-cover" />
+      {resolved ? (
+        <img src={resolved} alt={name} className="h-full w-full object-cover" />
       ) : (
         getInitials(name)
       )}

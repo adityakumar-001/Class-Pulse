@@ -1,14 +1,15 @@
 openapi: 3.1.0
 info:
   title: ClassPulse API
-  version: 0.7.0
-  summary: School API for attendance, timetables, leave, fair substitutions, reports, settings, and notifications.
+  version: 0.8.0
+  summary: School API for attendance, timetables, leave, fair substitutions, reports, settings, notifications, and self-service profiles.
   description: |
-    The ClassPulse API covers the Phase 1–7 surface: health checks, the full
+    The ClassPulse API covers the Phase 1–8 surface: health checks, the full
     authentication lifecycle, master data, teacher approvals, attendance, subject
     assignments, timetable generation/publishing, leave approval, fair cover generation,
     admin overrides, teacher accept/decline/complete, weekly fairness, reports with CSV
-    export, school settings, in-app notifications, and the audit trail.
+    export, school settings, in-app notifications, the audit trail, and self-service
+    profiles for administrators and teachers.
 
     **Auth model**
 
@@ -16,6 +17,14 @@ info:
     - `cp_refresh` httpOnly cookie for `POST /auth/refresh` and `POST /auth/logout`.
     - Access tokens last 15 minutes by default. Refresh sessions last 7 days and rotate on
       every refresh; a replayed token is rejected.
+    - Sign in with either the account email or its linked mobile number.
+
+    **Profile model**
+
+    - Both roles can change their own login email, linked mobile number, password, and
+      square profile photo.
+    - Changing an email or mobile number requires the current password and revokes every
+      other session. Avatars are stored in MongoDB and served from `/avatars/{publicId}`.
 
     **Phase 6 cover model**
 
@@ -46,6 +55,8 @@ tags:
     description: Admin-only master data, teachers, attendance, and assignments.
   - name: Teacher
     description: Signed-in teacher self-service endpoints.
+  - name: Profile
+    description: Self-service account, sign-in details, password, and profile photo for both roles.
   - name: Leave
     description: Teacher leave requests and admin approval with coverage impact.
   - name: Substitutions
@@ -138,17 +149,26 @@ paths:
                     createdAt: "2026-11-29T13:09:46.641Z"
                   message: Registration received. A school admin must approve your account before you can sign in.
         "409":
-          description: An account with this email already exists.
+          description: An account with this email or mobile number already exists.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-              example:
-                success: false
-                error:
-                  code: EMAIL_IN_USE
-                  message: An account with this email already exists.
-                requestId: dd41baf3-a53d-4a58-a186-10b2e2510b59
+              examples:
+                email:
+                  value:
+                    success: false
+                    error:
+                      code: EMAIL_IN_USE
+                      message: An account with this email already exists.
+                    requestId: dd41baf3-a53d-4a58-a186-10b2e2510b59
+                phone:
+                  value:
+                    success: false
+                    error:
+                      code: PHONE_IN_USE
+                      message: An account with this mobile number already exists.
+                    requestId: dd41baf3-a53d-4a58-a186-10b2e2510b59
         "422":
           description: Validation failed.
           content:
@@ -172,8 +192,10 @@ paths:
       operationId: login
       summary: Sign in as an active admin or teacher
       description: |
-        On success, returns an access token and sets the `cp_refresh` cookie.
-        Pending, rejected, and suspended accounts are blocked with a stable error code.
+        Accepts either the account email or the linked 10-digit mobile number in
+        `identifier`. `email` remains accepted as a legacy alias. On success, returns an
+        access token and sets the `cp_refresh` cookie. Pending, rejected, and suspended
+        accounts are blocked with a stable error code.
       security: []
       requestBody:
         required: true
@@ -197,7 +219,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/AuthResponse"
         "401":
-          description: Email or password is incorrect.
+          description: Email, mobile number, or password is incorrect.
           content:
             application/json:
               schema:
@@ -206,7 +228,7 @@ paths:
                 success: false
                 error:
                   code: INVALID_CREDENTIALS
-                  message: Email or password is incorrect.
+                  message: Email, mobile number, or password is incorrect.
         "403":
           description: Account is not active.
           content:
@@ -432,6 +454,9 @@ paths:
       tags: [Profile]
       operationId: getMyProfile
       summary: Read the signed-in teacher's profile
+      description: |
+        Returns the full teacher profile. Administrators should use `GET /auth/me` and
+        the self-service account endpoints under `/profile/account` and `/profile/avatar`.
       security:
         - bearerAuth: []
       responses:
@@ -455,7 +480,10 @@ paths:
     patch:
       tags: [Profile]
       operationId: updateMyProfile
-      summary: Update the signed-in teacher's contact details
+      summary: Update the signed-in teacher's professional details
+      description: |
+        Sign-in email and mobile number are changed through `PATCH /profile/account`, not
+        this endpoint.
       security:
         - bearerAuth: []
       requestBody:
@@ -484,6 +512,189 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /profile/account:
+    patch:
+      tags: [Profile]
+      operationId: updateMyAccount
+      summary: Change your own sign-in email or linked mobile number
+      description: |
+        Available to both administrators and teachers. Requires the current password.
+        Email and mobile numbers are unique across all accounts. A successful change
+        revokes every other active session; the current device stays signed in.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountUpdateRequest"
+      responses:
+        "200":
+          description: Sign-in details updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileAccountResponse"
+              example:
+                success: true
+                data:
+                  user:
+                    id: 6b0c24044bdf2e0f86aa620f
+                    fullName: School Admin
+                    email: admin@classpulse.school
+                    phone: "9999999999"
+                    role: admin
+                    status: active
+                    avatarUrl: /api/v1/avatars/4f0c9aa0b2b34a2d9d0d5b0a1c8ee821?v=1796313000000
+                    createdAt: "2026-11-30T14:59:45.769Z"
+                  message: Sign-in details updated. Other devices have been signed out.
+        "400":
+          description: The current password is incorrect.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                error:
+                  code: INVALID_CURRENT_PASSWORD
+                  message: Your current password is incorrect.
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The email or mobile number belongs to another account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                email:
+                  value:
+                    success: false
+                    error:
+                      code: EMAIL_IN_USE
+                      message: An account with this email already exists.
+                phone:
+                  value:
+                    success: false
+                    error:
+                      code: PHONE_IN_USE
+                      message: An account with this mobile number already exists.
+        "422":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /profile/avatar:
+    put:
+      tags: [Profile]
+      operationId: uploadMyAvatar
+      summary: Upload or replace your profile photo
+      description: |
+        Accepts a square JPEG, PNG, or WebP data URL produced by the client cropper.
+        The processed image must be at most 500 KB. Avatars are stored in MongoDB so they
+        survive container restarts and are included in database backups.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvatarUploadRequest"
+      responses:
+        "200":
+          description: Profile photo saved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileAccountResponse"
+        "400":
+          description: Invalid or oversized image payload.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: [Profile]
+      operationId: removeMyAvatar
+      summary: Remove your profile photo
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Profile photo removed; initials are shown again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileAccountResponse"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /avatars/{publicId}:
+    get:
+      tags: [Profile]
+      operationId: getAvatar
+      summary: Read a profile photo
+      description: |
+        Public so `<img>` tags can display avatars without a bearer token. The random
+        `publicId` keeps photos unguessable. Responses are cacheable for one day.
+      security: []
+      parameters:
+        - name: publicId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{32}$"
+      responses:
+        "200":
+          description: The stored profile photo.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=86400
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Profile photo not found.
           content:
             application/json:
               schema:
@@ -3602,6 +3813,22 @@ components:
               $ref: "#/components/schemas/AuthUser"
             message:
               type: string
+    ProfileAccountResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [user, message]
+          properties:
+            user:
+              $ref: "#/components/schemas/AuthUser"
+            message:
+              type: string
+              example: Sign-in details updated. Other devices have been signed out.
     MessageResponse:
       type: object
       required: [success, data]
@@ -3648,15 +3875,53 @@ components:
           example: M.Sc. B.Ed.
     LoginRequest:
       type: object
-      required: [email, password]
+      required: [password]
+      description: Provide either `identifier` or the legacy `email` alias.
+      properties:
+        identifier:
+          type: string
+          maxLength: 160
+          description: Account email address or linked 10-digit mobile number.
+          examples:
+            - ananya.sharma@classpulse.school
+            - "+91 98765 43210"
+        email:
+          type: string
+          format: email
+          deprecated: true
+          description: Legacy alias for `identifier`.
+        password:
+          type: string
+          format: password
+    AccountUpdateRequest:
+      type: object
+      required: [email, phone, currentPassword]
       additionalProperties: false
       properties:
         email:
           type: string
           format: email
-        password:
+          maxLength: 160
+          example: admin@classpulse.school
+        phone:
+          type: string
+          pattern: "^[6-9][0-9]{9}$"
+          example: "9999999999"
+        currentPassword:
           type: string
           format: password
+          minLength: 1
+          description: Confirms the change and is verified against the stored password hash.
+    AvatarUploadRequest:
+      type: object
+      required: [dataUrl]
+      additionalProperties: false
+      properties:
+        dataUrl:
+          type: string
+          maxLength: 700000
+          pattern: "^data:image/(jpeg|png|webp);base64,"
+          description: Square-cropped image data URL generated by the client.
     ChangePasswordRequest:
       type: object
       required: [currentPassword, newPassword, confirmNewPassword]
@@ -4169,7 +4434,6 @@ components:
       additionalProperties: false
       properties:
         fullName: { type: string, minLength: 2, maxLength: 80 }
-        phone: { type: string, pattern: "^[6-9][0-9]{9}$" }
         qualification: { type: string, maxLength: 120 }
         experienceYears: { type: integer, minimum: 0, maximum: 60 }
         address: { type: string, maxLength: 240 }

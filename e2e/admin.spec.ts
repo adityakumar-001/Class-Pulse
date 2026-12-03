@@ -71,6 +71,14 @@ test("admin settings, audit search, and notifications work", async ({ page }) =>
   await expect(page.getByRole("button", { name: /Mark all read/ })).toBeVisible();
 });
 
+test("admin can manage their own profile", async ({ page }) => {
+  await open(page, "/admin/profile", "My profile");
+  await expect(page.getByText("Sign-in details", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Save sign-in details/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Update password/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Add photo|Change photo/i })).toBeVisible();
+});
+
 test("admin timetable prints a header-only sheet", async ({ page }) => {
   await open(page, "/admin/timetable", "Timetable studio");
   await expect(page.getByRole("button", { name: "Print", exact: true })).toBeEnabled();

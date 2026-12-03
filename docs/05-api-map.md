@@ -91,18 +91,22 @@ Server-side checks are mandatory. A teacher can read only their own attendance, 
 
 ### Auth, public, and profile
 
-| Method | Path                           | Access  | Purpose                                                                                              |
-| ------ | ------------------------------ | ------- | ---------------------------------------------------------------------------------------------------- |
-| POST   | `/auth/register`               | Public  | Teacher self-registration with optional `mainSubjectId`, `experienceYears`, `preferredStages`        |
-| POST   | `/auth/login`                  | Public  | Email + password; returns access token and sets refresh cookie                                       |
-| POST   | `/auth/refresh`                | Cookie  | Rotate the refresh session                                                                           |
-| POST   | `/auth/logout`                 | Cookie  | Revoke the session and clear cookies                                                                 |
-| GET    | `/auth/me`                     | Auth    | Current user                                                                                         |
-| POST   | `/auth/change-password`        | Auth    | Current + new password                                                                               |
-| GET    | `/public/registration-options` | Public  | Five main subjects, 13 class levels, four stages                                                     |
-| GET    | `/public/school-info`          | Public  | Academic year, period/duty summary                                                                   |
-| GET    | `/profile`                     | Teacher | Own user + teacher profile                                                                           |
-| PATCH  | `/profile`                     | Teacher | Update own name, phone, qualification, experience, address, emergency contact, bio, preferred stages |
+| Method | Path                           | Access  | Purpose                                                                                       |
+| ------ | ------------------------------ | ------- | --------------------------------------------------------------------------------------------- |
+| POST   | `/auth/register`               | Public  | Teacher self-registration with optional `mainSubjectId`, `experienceYears`, `preferredStages` |
+| POST   | `/auth/login`                  | Public  | Email or linked mobile number + password; returns access token and sets refresh cookie        |
+| POST   | `/auth/refresh`                | Cookie  | Rotate the refresh session                                                                    |
+| POST   | `/auth/logout`                 | Cookie  | Revoke the session and clear cookies                                                          |
+| GET    | `/auth/me`                     | Auth    | Current user                                                                                  |
+| POST   | `/auth/change-password`        | Auth    | Current + new password                                                                        |
+| GET    | `/public/registration-options` | Public  | Five main subjects, 13 class levels, four stages                                              |
+| GET    | `/public/school-info`          | Public  | Academic year, period/duty summary                                                            |
+| GET    | `/profile`                     | Teacher | Own user + teacher profile                                                                    |
+| PATCH  | `/profile`                     | Teacher | Update own name, qualification, experience, address, emergency contact, bio, preferred stages |
+| PATCH  | `/profile/account`             | Auth    | Change own sign-in email and linked mobile number; requires the current password              |
+| PUT    | `/profile/avatar`              | Auth    | Upload or replace a square profile photo                                                      |
+| DELETE | `/profile/avatar`              | Auth    | Remove the profile photo                                                                      |
+| GET    | `/avatars/:publicId`           | Public  | Serve a stored profile photo                                                                  |
 
 ### Admin
 
@@ -143,6 +147,9 @@ teacher.status.rejected
 teacher.password_reset
 teacher.deactivated
 profile.updated
+profile.signin_updated
+profile.avatar_updated
+profile.avatar_removed
 subject.updated
 class_level.updated
 section.created
@@ -281,6 +288,32 @@ substitution.updated
 
 ---
 
+## 2.5 Phase 8 implemented surface
+
+> Phase 8 adds self-service profiles for administrators and teachers. The tables below are covered by the OpenAPI spec and the Phase 8 Postman folder.
+
+### Profile
+
+| Method | Path                 | Access | Purpose                                                                 |
+| ------ | -------------------- | ------ | ----------------------------------------------------------------------- |
+| GET    | `/profile`           | Auth   | Own user plus teacher profile (teachers); use `/auth/me` for admin data |
+| PATCH  | `/profile`           | Auth   | Update own teacher professional details; sign-in fields are not changed |
+| PATCH  | `/profile/account`   | Auth   | Change login email and linked mobile; requires the current password     |
+| PUT    | `/profile/avatar`    | Auth   | Save a square JPEG, PNG, or WebP data URL (max 500 KB decoded)          |
+| DELETE | `/profile/avatar`    | Auth   | Remove the photo and fall back to initials                              |
+| GET    | `/avatars/:publicId` | Public | Serve stored avatar bytes with a one-day public cache                   |
+
+### Phase 8 behavior
+
+- `identifier` is the canonical login field; `email` remains a legacy alias. Mobile numbers accept separators, a leading `0`, or `+91`.
+- Login identifiers are unique across roles. Email uniqueness is enforced by the database index; mobile uniqueness is enforced by application checks plus a non-unique lookup index.
+- Changing an email or mobile number requires the current password and revokes every other active refresh session.
+- Changing a password also revokes every other active session.
+- Avatars are stored in the `Avatar` collection, keyed by user and a random public id, so they survive restarts and are included in database backups.
+- Profile changes are audited as `profile.signin_updated`, `profile.avatar_updated`, and `profile.avatar_removed`.
+
+---
+
 ## 3. Auth
 
 ### `POST /auth/register/teacher`
@@ -311,13 +344,21 @@ Response `201`:
 }
 ```
 
-Errors: `EMAIL_TAKEN`, `PHONE_TAKEN`, `INVALID_MAIN_SUBJECT`, `WEAK_PASSWORD`, `VALIDATION_ERROR`.
+Errors: `EMAIL_IN_USE`, `PHONE_IN_USE`, `INVALID_MAIN_SUBJECT`, `WEAK_PASSWORD`, `VALIDATION_ERROR`.
 
 ### `POST /auth/login`
 
 ```json
-{ "email": "admin@classpulse.local", "password": "..." }
+{ "identifier": "admin@classpulse.school", "password": "..." }
 ```
+
+`identifier` also accepts the linked mobile number, with or without spaces and a `+91` prefix:
+
+```json
+{ "identifier": "+91 99999 99999", "password": "..." }
+```
+
+The legacy `email` field remains accepted as an alias for `identifier`.
 
 Response `200` sets the refresh cookie and returns:
 
@@ -329,10 +370,13 @@ Response `200` sets the refresh cookie and returns:
     "expiresIn": 900,
     "user": {
       "id": "66f...",
-      "name": "School Admin",
+      "fullName": "School Admin",
+      "email": "admin@classpulse.school",
+      "phone": "9999999999",
       "role": "admin",
       "status": "active",
-      "avatarUrl": null
+      "avatarUrl": null,
+      "createdAt": "2026-11-30T14:59:45.769Z"
     }
   }
 }
@@ -1122,12 +1166,12 @@ Clients also have a `ping` acknowledgement for connection checks. Realtime paylo
 
 ## 18. Rate limits
 
-| Endpoint group | Shipped limit              |
-| -------------- | -------------------------- |
-| Login          | 10 requests / 15 min / IP  |
-| Registration   | 10 requests / hour / IP    |
-| Refresh        | 120 requests / 15 min / IP |
-| General API    | 600 requests / 15 min / IP |
+| Endpoint group | Shipped limit                          |
+| -------------- | -------------------------------------- |
+| Login          | 10 requests / 15 min / identifier + IP |
+| Registration   | 10 requests / hour / IP                |
+| Refresh        | 120 requests / 15 min / IP             |
+| General API    | 600 requests / 15 min / IP             |
 
 Account lockout after repeated failures and the tighter timetable/cover/export limits remain on the Phase 4–8 roadmap.
 
@@ -1143,8 +1187,12 @@ UNAUTHENTICATED
 TOKEN_EXPIRED
 FORBIDDEN
 NOT_FOUND
-EMAIL_TAKEN
-PHONE_TAKEN
+EMAIL_IN_USE
+PHONE_IN_USE
+INVALID_CURRENT_PASSWORD
+INVALID_AVATAR
+AVATAR_TOO_LARGE
+AVATAR_NOT_FOUND
 WEAK_PASSWORD
 INVALID_CREDENTIALS
 ACCOUNT_PENDING

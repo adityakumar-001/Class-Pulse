@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:5173";
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:5173";
 const channel = process.env.PLAYWRIGHT_CHANNEL;
 
 export default defineConfig({
@@ -50,13 +50,13 @@ export default defineConfig({
     : [
         {
           command: "npm run dev:server",
-          url: "http://127.0.0.1:4000/api/v1/health/ready",
+          url: "http://localhost:4000/api/v1/health/ready",
           reuseExistingServer: !process.env.CI,
           timeout: 120_000,
         },
         {
           command: "npm run dev:client",
-          url: "http://127.0.0.1:5173",
+          url: "http://localhost:5173",
           reuseExistingServer: !process.env.CI,
           timeout: 120_000,
         },

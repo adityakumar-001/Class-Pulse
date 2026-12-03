@@ -300,7 +300,7 @@ Authorization is enforced server-side with `requireRole` and resource ownership 
 - Mongo operator-injection protection (`express-mongo-sanitize` or explicit casting).
 - Audit log for approvals, attendance overrides, timetable publish, substitutions, settings.
 - Soft-delete/suspend for users with history.
-- File uploads: none in v1 (avatar URL only) to reduce attack surface.
+- Avatar uploads: client-side square crop, server-side type/signature check, 500 KB decoded cap, random public URL, and no executable content types.
 - Dependencies scanned in CI.
 
 ---

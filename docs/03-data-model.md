@@ -62,11 +62,11 @@ The identity and role record for admins and teachers.
 {
   _id: ObjectId,
   role: "admin" | "teacher",
-  name: string,
-  email: string,                 // lowercase, unique
-  phone?: string,                // unique when present
+  fullName: string,
+  email: string,                 // lowercase, unique sign-in identifier
+  phone: string,                 // 10-digit sign-in identifier, unique in application code
   passwordHash: string,
-  avatarUrl?: string,
+  avatarUrl: string | null,      // /api/v1/avatars/<publicId>?v=<timestamp>
   status: "pending" | "active" | "suspended" | "rejected",
   rejectionReason?: string,
   lastLoginAt?: Date,
@@ -82,7 +82,7 @@ Indexes:
 
 ```js
 { email: 1 } unique
-{ phone: 1 } unique, sparse
+{ phone: 1 }                 // application-enforced uniqueness + lookup
 { role: 1, status: 1 }
 { createdAt: -1 }
 ```
@@ -92,6 +92,8 @@ Rules:
 - The last active admin cannot be suspended/deleted.
 - Only `active` users can access role dashboards.
 - `passwordHash` is never returned by any API.
+- Both `email` and `phone` can sign in. Application writes check both across every role; the mobile index stays non-unique for backwards compatibility.
+- Changing an email, mobile number, or password revokes every refresh session except the device that made the change.
 - `status` is controlled by admin actions; teachers cannot self-activate.
 
 ---
@@ -171,6 +173,34 @@ Indexes:
 { expiresAt: 1 } TTL: 0
 { refreshTokenHash: 1 } unique
 ```
+
+---
+
+### 3.3a `avatars`
+
+Profile photo bytes, one record per user. Stored in MongoDB so photos survive container restarts and are covered by database backups.
+
+```ts
+{
+  _id: ObjectId,
+  userId: ObjectId,              // ref users, unique
+  publicId: string,              // random 32-char hex id used in the URL
+  contentType: "image/jpeg" | "image/png" | "image/webp",
+  data: Buffer,                  // <= 500 KB
+  byteSize: number,
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+Indexes:
+
+```text
+{ userId: 1 } unique
+{ publicId: 1 } unique
+```
+
+Served publicly at `/api/v1/avatars/:publicId` with `Cache-Control: public, max-age=86400`. The random public id prevents enumeration; replacing a photo rotates the id and the `?v=` cache-buster in `users.avatarUrl`.
 
 ---
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseLoginIdentifier } from "../utils/index.js";
 import {
   ASSIGNMENT_SCOPES,
   ASSIGNMENT_STRATEGIES,
@@ -38,9 +39,49 @@ export const passwordSchema = z
   .regex(/[a-z]/, "Include at least one lowercase letter.")
   .regex(/[0-9]/, "Include at least one number.");
 
-export const loginSchema = z.object({
+export const indianMobileSchema = z
+  .string()
+  .trim()
+  .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number.");
+
+/**
+ * `identifier` is the canonical login field (email or linked mobile number).
+ * `email` remains accepted as a legacy alias so existing clients keep working.
+ */
+export const loginSchema = z
+  .object({
+    identifier: z.string().trim().max(160).optional(),
+    email: z.string().trim().max(160).optional(),
+    password: z.string().min(1, "Password is required."),
+  })
+  .refine((data) => Boolean(data.identifier?.trim() || data.email?.trim()), {
+    message: "Enter your email or mobile number.",
+    path: ["identifier"],
+  })
+  .refine(
+    (data) => parseLoginIdentifier(data.identifier?.trim() || data.email?.trim() || "") !== null,
+    {
+      message: "Enter a valid email address or 10-digit mobile number.",
+      path: ["identifier"],
+    },
+  );
+
+export const accountUpdateSchema = z.object({
   email: z.email("Enter a valid email address.").trim().toLowerCase(),
-  password: z.string().min(1, "Password is required."),
+  phone: indianMobileSchema,
+  currentPassword: z.string().min(1, "Enter your current password to save sign-in changes."),
+});
+
+export const avatarUploadSchema = z.object({
+  dataUrl: z
+    .string()
+    .trim()
+    .min(32, "Choose an image to upload.")
+    .max(700_000, "The processed image is too large. Choose a different photo.")
+    .regex(
+      /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/,
+      "Choose a JPEG, PNG, or WebP image.",
+    ),
 });
 
 export const registerSchema = z
@@ -128,11 +169,6 @@ export const teacherCreateSchema = z.object({
 
 export const teacherProfileUpdateSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your name.").max(80).optional(),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number.")
-    .optional(),
   qualification: z.string().trim().max(120).optional(),
   experienceYears: z.number().int().min(0).max(60).optional(),
   address: z.string().trim().max(240).optional(),
@@ -304,6 +340,8 @@ export const autoAllocateAssignmentsSchema = z.object({
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type AccountUpdateInput = z.infer<typeof accountUpdateSchema>;
+export type AvatarUploadInput = z.infer<typeof avatarUploadSchema>;
 export type TeacherStatusUpdateInput = z.infer<typeof teacherStatusUpdateSchema>;
 export type TeacherUpdateInput = z.infer<typeof teacherUpdateSchema>;
 export type TeacherCreateInput = z.infer<typeof teacherCreateSchema>;

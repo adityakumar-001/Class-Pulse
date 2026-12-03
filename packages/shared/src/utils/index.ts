@@ -45,6 +45,36 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+/**
+ * Normalise an Indian mobile number for comparison and sign-in. Accepts
+ * separators, a leading 0, or a +91 country code and returns 10 digits.
+ */
+export function normalizeMobileNumber(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
+  return digits;
+}
+
+export type LoginIdentifier = { kind: "email"; value: string } | { kind: "phone"; value: string };
+
+/**
+ * Parse a login identifier into the exact field used to look the account up.
+ * Returns null when the value is neither an email nor a valid Indian mobile.
+ */
+export function parseLoginIdentifier(raw: string): LoginIdentifier | null {
+  const value = raw.trim();
+  if (!value) return null;
+
+  if (value.includes("@")) {
+    const email = value.toLowerCase();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? { kind: "email", value: email } : null;
+  }
+
+  const phone = normalizeMobileNumber(value);
+  return /^[6-9]\d{9}$/.test(phone) ? { kind: "phone", value: phone } : null;
+}
+
 /* ------------------------------------------------------------------ */
 /* Attendance date and duty helpers                                    */
 /* ------------------------------------------------------------------ */

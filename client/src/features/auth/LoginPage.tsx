@@ -31,7 +31,7 @@ export function LoginPage() {
     formState: { errors },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { identifier: "", password: "" },
   });
 
   const mutation = useMutation({
@@ -52,14 +52,14 @@ export function LoginPage() {
   const error = mutation.error instanceof ApiError ? mutation.error : null;
 
   const fillDemo = () => {
-    setValue("email", demoEmail, { shouldValidate: true });
+    setValue("identifier", demoEmail, { shouldValidate: true });
     setValue("password", demoPassword, { shouldValidate: true });
   };
 
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle="Sign in to your ClassPulse workspace. Admin and teacher accounts use the same door."
+      subtitle="Sign in with your school email or linked mobile number. Admin and teacher accounts use the same door."
       footer={
         <p className="text-center text-sm text-slate-500 dark:text-slate-400">
           New teacher?{" "}
@@ -95,13 +95,13 @@ export function LoginPage() {
         ) : null}
 
         <Input
-          label="Email address"
-          type="email"
-          autoComplete="email"
-          placeholder="you@school.edu"
+          label="Email or mobile number"
+          type="text"
+          autoComplete="username"
+          placeholder="you@school.edu or 98765 43210"
           leftIcon={<Mail className="h-4 w-4" />}
-          error={errors.email?.message}
-          {...register("email")}
+          error={errors.identifier?.message}
+          {...register("identifier")}
         />
 
         <Input

@@ -3,6 +3,7 @@ import { adminRouter } from "../modules/admin/admin.routes.js";
 import { teacherAssignmentRouter } from "../modules/assignments/assignment.routes.js";
 import { teacherAttendanceRouter } from "../modules/attendance/attendance.routes.js";
 import { authRouter } from "../modules/auth/auth.routes.js";
+import { avatarRouter } from "../modules/profile/avatar.routes.js";
 import { catalogRouter } from "../modules/catalog/catalog.routes.js";
 import { adminLeaveRouter, teacherLeaveRouter } from "../modules/leaves/leave.routes.js";
 import { notificationRouter } from "../modules/notifications/notification.routes.js";
@@ -28,7 +29,7 @@ apiRouter.get("/", (_req, res) => {
     success: true,
     data: {
       name: "ClassPulse API",
-      version: "0.7.0",
+      version: "0.8.0",
       docs: "/docs/api",
     },
   });
@@ -49,6 +50,7 @@ apiRouter.use("/teacher/timetable", teacherTimetableRouter);
 apiRouter.use("/teacher/workload", teacherWorkloadRouter);
 apiRouter.use("/timetable", timetableRouter);
 apiRouter.use("/auth", authRouter);
+apiRouter.use("/avatars", avatarRouter);
 apiRouter.use("/catalog", catalogRouter);
 apiRouter.use("/profile", profileRouter);
 apiRouter.use("/public", publicRouter);

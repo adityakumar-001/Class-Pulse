@@ -1,5 +1,6 @@
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import type { Request, Response } from "express";
+import { parseLoginIdentifier } from "@classpulse/shared";
 import { env } from "../config/env.js";
 
 function limitHandler(_req: Request, res: Response): void {
@@ -26,10 +27,17 @@ export const generalLimiter = rateLimit({
  * sign in from one NAT address, so the IP alone would lock everyone out.
  */
 function loginKey(req: Request): string {
-  const body = req.body as { email?: unknown } | undefined;
-  const email =
-    typeof body?.email === "string" ? body.email.trim().toLowerCase().slice(0, 120) : "unknown";
-  return `${ipKeyGenerator(req.ip ?? "0.0.0.0")}:${email}`;
+  const body = req.body as { identifier?: unknown; email?: unknown } | undefined;
+  const raw = [body?.identifier, body?.email].find(
+    (value): value is string => typeof value === "string" && value.trim().length > 0,
+  );
+  const identity = raw ? parseLoginIdentifier(raw) : null;
+  const key = identity
+    ? `${identity.kind}:${identity.value}`
+    : raw
+      ? raw.trim().toLowerCase().slice(0, 120)
+      : "unknown";
+  return `${ipKeyGenerator(req.ip ?? "0.0.0.0")}:${key}`;
 }
 
 export const loginLimiter = rateLimit({

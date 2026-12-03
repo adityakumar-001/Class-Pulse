@@ -56,7 +56,7 @@ Copy `.env.example` to `.env` for local work. Production values are supplied by 
 | `COOKIE_SECURE`                         | `false`                 | **Set `true` in production behind TLS.**                                                          |
 | `TRUST_PROXY`                           | `0`                     | Number of reverse-proxy hops. Set `1` behind one proxy so client IPs and rate limits are correct. |
 | `RATE_LIMIT_GENERAL_MAX`                | `10000`                 | Per IP per 15 minutes. Sized for a whole school behind one NAT address.                           |
-| `RATE_LIMIT_LOGIN_MAX`                  | `10`                    | Per **email + IP** per 15 minutes.                                                                |
+| `RATE_LIMIT_LOGIN_MAX`                  | `10`                    | Per **sign-in identifier + IP** per 15 minutes.                                                   |
 | `RATE_LIMIT_REGISTER_MAX`               | `100`                   | Per IP per hour.                                                                                  |
 | `RATE_LIMIT_REFRESH_MAX`                | `1000`                  | Per IP per 15 minutes.                                                                            |
 | `SEED_ADMIN_*`, `SEED_TEACHER_PASSWORD` | demo values             | Used by the idempotent seed. Change the admin password after first sign-in.                       |
@@ -82,7 +82,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 | `script-src-attr`           | `'none'`                                              | No inline event handlers.                                                             |
 | `style-src`                 | `'self' 'unsafe-inline' https://fonts.googleapis.com` | Tailwind injects style attributes; Google Fonts supplies the display font stylesheet. |
 | `font-src`                  | `'self' https://fonts.gstatic.com data:`              | Font files.                                                                           |
-| `img-src`                   | `'self' data:`                                        | Inline SVG/data avatars only.                                                         |
+| `img-src`                   | `'self' data:`                                        | Same-origin profile photos and data-URL crop previews.                                |
 | `connect-src`               | `'self'`                                              | REST and Socket.IO stay same-origin.                                                  |
 | `frame-ancestors`           | `'self'`                                              | Clickjacking protection.                                                              |
 | `object-src`                | `'none'`                                              | No plugins.                                                                           |
@@ -107,12 +107,12 @@ CORS is an explicit allowlist from `CLIENT_ORIGIN` with credentials enabled; unk
 
 Limits are configurable because a school typically shares one public IP.
 
-| Limiter     | Default         | Key            | Rationale                                                              |
-| ----------- | --------------- | -------------- | ---------------------------------------------------------------------- |
-| General API | 10,000 / 15 min | Client IP      | One school behind NAT must not throttle itself.                        |
-| Login       | 10 / 15 min     | **Email + IP** | Brute-force protection per account without locking out the staff room. |
-| Register    | 100 / hour      | Client IP      | Onboarding a cohort is possible; bulk abuse is bounded.                |
-| Refresh     | 1,000 / 15 min  | Client IP      | 60 teachers reloading through one NAT is normal.                       |
+| Limiter     | Default         | Key                 | Rationale                                                              |
+| ----------- | --------------- | ------------------- | ---------------------------------------------------------------------- |
+| General API | 10,000 / 15 min | Client IP           | One school behind NAT must not throttle itself.                        |
+| Login       | 10 / 15 min     | **Identifier + IP** | Brute-force protection per account without locking out the staff room. |
+| Register    | 100 / hour      | Client IP           | Onboarding a cohort is possible; bulk abuse is bounded.                |
+| Refresh     | 1,000 / 15 min  | Client IP           | 60 teachers reloading through one NAT is normal.                       |
 
 The limiter is in-memory. A multi-instance deployment would need a shared store (Redis) or sticky sessions; the current topology is a single Node process.
 
@@ -179,14 +179,14 @@ $env:PLAYWRIGHT_CHANNEL="chrome"; npm run e2e
 npm run e2e
 ```
 
-Playwright **16 tests** across four projects:
+Playwright **18 tests** across four projects:
 
-| Project   | Tests | What it proves                                                                                                                               |
-| --------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `setup`   | 2     | Admin and teacher sign-in; writes `playwright/.auth/*.json`.                                                                                 |
-| `public`  | 3     | Landing page, unauthenticated redirect, invalid credentials.                                                                                 |
-| `admin`   | 6     | Dashboard totals, people/academic pages, attendance/timetable/substitutions/leaves, reports tabs, settings/audit/notifications, print sheet. |
-| `teacher` | 5     | Dashboard, all workspace routes, workload/fairness, print sheet, admin-console rejection.                                                    |
+| Project   | Tests | What it proves                                                                                                                                        |
+| --------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setup`   | 2     | Admin and teacher sign-in; writes `playwright/.auth/*.json`.                                                                                          |
+| `public`  | 4     | Landing page, unauthenticated redirect, invalid credentials, mobile-number sign-in.                                                                   |
+| `admin`   | 7     | Dashboard totals, people/academic pages, attendance/timetable/substitutions/leaves, reports tabs, settings/audit/notifications, profile, print sheet. |
+| `teacher` | 5     | Dashboard, all workspace routes, workload/fairness, print sheet, admin-console rejection.                                                             |
 
 Refresh tokens rotate, so a static `storageState` file goes stale after the first page boot. `e2e/fixtures.ts` writes the rotated cookie back after every test; tests run with `workers: 1` to keep that update race-free. The config reuses running dev servers locally and starts them itself in CI.
 
@@ -265,7 +265,7 @@ The solver itself is ~1 second. Most end-to-end time is writing 20,736 slots to 
 - **Published-slot cache** — published timetables are immutable, so their teacher/day/period map is cached in memory and reused across weekly-stat rebuilds.
 - **Admin overview batching** — the teacher status counts, master-data counts, subject rollup, and recent-teacher list now run in one `Promise.all` batch instead of two sequential batches.
 - **Teacher list** — profiles and the subject lookup run in parallel, removing one round trip from every directory page.
-- **Rate limits** — general and refresh limits were raised to school-NAT levels; login is keyed by email + IP so one campus address cannot lock out the staff room.
+- **Rate limits** — general and refresh limits were raised to school-NAT levels; login is keyed by sign-in identifier + IP so one campus address cannot lock out the staff room.
 
 ### 6.5 Capacity guidance
 

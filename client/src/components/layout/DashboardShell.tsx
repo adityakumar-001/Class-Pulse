@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, LogOut, Menu, Settings, Sparkles, UserRound } from "lucide-react";
+import { ChevronDown, LogOut, Menu, Sparkles, UserRound } from "lucide-react";
 import type { Role } from "@classpulse/shared";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -185,7 +185,7 @@ function UserMenu({ role }: { role: Role }) {
     }
   };
 
-  const profilePath = role === "admin" ? "/admin/settings" : "/teacher/profile";
+  const profilePath = role === "admin" ? "/admin/profile" : "/teacher/profile";
 
   return (
     <div className="relative" ref={ref}>
@@ -230,12 +230,8 @@ function UserMenu({ role }: { role: Role }) {
             className="mt-1 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
             role="menuitem"
           >
-            {role === "admin" ? (
-              <Settings className="h-4 w-4" />
-            ) : (
-              <UserRound className="h-4 w-4" />
-            )}
-            {role === "admin" ? "School settings" : "My profile"}
+            <UserRound className="h-4 w-4" />
+            My profile
           </Link>
           <button
             type="button"

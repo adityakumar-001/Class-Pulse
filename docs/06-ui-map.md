@@ -141,6 +141,7 @@ Admin (AdminShell)
 ├── /admin/reports         Attendance / workload / fairness / duty
 ├── /admin/audit           Audit log
 ├── /admin/settings        School & engine settings
+├── /admin/profile         Own account & profile photo
 └── /admin/notifications   Notification center
 
 Teacher (TeacherShell)
@@ -150,7 +151,7 @@ Teacher (TeacherShell)
 ├── /teacher/substitutions Cover assignments
 ├── /teacher/leaves        Leave requests
 ├── /teacher/workload      Weekly load + fairness
-├── /teacher/profile       Profile & password
+├── /teacher/profile       Profile, sign-in details & password
 └── /teacher/notifications Notification center
 ```
 
@@ -431,13 +432,14 @@ Sections:
 - “How fairness works” explainer.
 - Duty compliance card.
 
-### 5.23 Teacher profile `/teacher/profile`
+### 5.23 Profile pages `/admin/profile` and `/teacher/profile`
 
-- Avatar/initials, name, main subject badge, employee ID, email, phone.
-- Editable phone/avatar; subject read-only (admin controls).
-- Change password.
-- Sessions/logout all (optional).
-- Admin note if profile is incomplete.
+- Shared header with avatar/initials, name, role/status, email, phone, and join date.
+- Avatar uploader: choose JPEG/PNG/WebP, drag and zoom a square crop, preview, save, or remove.
+- Sign-in details: login email, linked mobile number, current password, and save/reset. Identifiers are unique and a successful change signs out other devices.
+- Change password with current, new, and confirm fields (8+ characters, uppercase, lowercase, number); other devices are signed out.
+- Admin page: administrator badge and account summary only.
+- Teacher page: personal details (name, qualification, experience, address, emergency contact, preferred stages, bio), activity eligibility, employee ID, main subject, and status. Subject and employee ID remain admin-controlled.
 
 ### 5.24 Notifications
 

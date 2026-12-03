@@ -1,5 +1,11 @@
 import { Types } from "mongoose";
-import type { AuthUser, ChangePasswordInput, LoginInput, RegisterInput } from "@classpulse/shared";
+import {
+  parseLoginIdentifier,
+  type AuthUser,
+  type ChangePasswordInput,
+  type LoginInput,
+  type RegisterInput,
+} from "@classpulse/shared";
 import { env } from "../../config/env.js";
 import { AuthSession } from "../../models/AuthSession.js";
 import { Subject } from "../../models/Subject.js";
@@ -7,6 +13,7 @@ import { TeacherProfile } from "../../models/TeacherProfile.js";
 import { User, type UserDocument } from "../../models/User.js";
 import { AppError } from "../../utils/AppError.js";
 import { hashPassword, verifyPassword } from "../../utils/password.js";
+import { assertEmailAvailable, assertPhoneAvailable } from "../../utils/userIdentity.js";
 import { notifyAdmins } from "../notifications/notification.service.js";
 import {
   createRefreshToken,
@@ -66,10 +73,8 @@ function buildAccessToken(user: UserDocument, sessionId: string): string {
 export async function registerUser(
   input: RegisterInput,
 ): Promise<{ user: AuthUser; message: string }> {
-  const existing = await User.findOne({ email: input.email }).lean();
-  if (existing) {
-    throw AppError.conflict("An account with this email already exists.", "EMAIL_IN_USE");
-  }
+  await assertEmailAvailable(input.email);
+  await assertPhoneAvailable(input.phone);
 
   if (input.mainSubjectId) {
     const subject = await Subject.findOne({ _id: input.mainSubjectId, type: "main" });
@@ -117,15 +122,32 @@ export async function registerUser(
 }
 
 export async function loginUser(input: LoginInput, meta: SessionMeta): Promise<AuthResult> {
-  const user = await User.findOne({ email: input.email }).select("+passwordHash");
+  const raw = input.identifier?.trim() || input.email?.trim() || "";
+  const identity = parseLoginIdentifier(raw);
+
+  if (!identity) {
+    throw AppError.unauthorized(
+      "Email, mobile number, or password is incorrect.",
+      "INVALID_CREDENTIALS",
+    );
+  }
+
+  const filter = identity.kind === "email" ? { email: identity.value } : { phone: identity.value };
+  const user = await User.findOne(filter).select("+passwordHash");
 
   if (!user) {
-    throw AppError.unauthorized("Email or password is incorrect.", "INVALID_CREDENTIALS");
+    throw AppError.unauthorized(
+      "Email, mobile number, or password is incorrect.",
+      "INVALID_CREDENTIALS",
+    );
   }
 
   const passwordMatches = await verifyPassword(input.password, user.passwordHash);
   if (!passwordMatches) {
-    throw AppError.unauthorized("Email or password is incorrect.", "INVALID_CREDENTIALS");
+    throw AppError.unauthorized(
+      "Email, mobile number, or password is incorrect.",
+      "INVALID_CREDENTIALS",
+    );
   }
 
   if (user.status === "pending") {
@@ -227,6 +249,19 @@ export async function logoutSession(rawToken: string | undefined): Promise<void>
   );
 }
 
+/** Revoke every active session for an account except the current device. */
+export async function revokeOtherSessions(userId: string, sessionId: string): Promise<void> {
+  const keepSession = Types.ObjectId.isValid(sessionId) ? new Types.ObjectId(sessionId) : null;
+  await AuthSession.updateMany(
+    {
+      userId,
+      revokedAt: null,
+      ...(keepSession ? { _id: { $ne: keepSession } } : {}),
+    },
+    { $set: { revokedAt: new Date() } },
+  );
+}
+
 export async function changePassword(
   userId: string,
   sessionId: string,
@@ -253,15 +288,7 @@ export async function changePassword(
   user.passwordChangedAt = new Date();
   await user.save();
 
-  const keepSession = Types.ObjectId.isValid(sessionId) ? new Types.ObjectId(sessionId) : null;
-  await AuthSession.updateMany(
-    {
-      userId: user._id,
-      revokedAt: null,
-      ...(keepSession ? { _id: { $ne: keepSession } } : {}),
-    },
-    { $set: { revokedAt: new Date() } },
-  );
+  await revokeOtherSessions(user._id.toString(), sessionId);
 
   return { message: "Password updated. Other devices have been signed out." };
 }

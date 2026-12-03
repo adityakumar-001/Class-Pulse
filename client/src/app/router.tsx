@@ -16,6 +16,7 @@ import { PendingPage } from "@/features/auth/PendingPage";
 import { AdminLeavesPage } from "@/features/leaves/AdminLeavesPage";
 import { TeacherLeavePage } from "@/features/leaves/TeacherLeavePage";
 import { NotificationsPage } from "@/features/notifications/NotificationsPage";
+import { AdminProfilePage } from "@/features/profile/AdminProfilePage";
 import { ProfilePage } from "@/features/profile/ProfilePage";
 import { ReportsPage } from "@/features/reports/ReportsPage";
 import { TeacherWorkloadPage } from "@/features/reports/TeacherWorkloadPage";
@@ -62,6 +63,7 @@ export function AppRoutes() {
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="audit" element={<AuditPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="profile" element={<AdminProfilePage />} />
         </Route>
       </Route>
 

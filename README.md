@@ -40,7 +40,7 @@ Open **http://localhost:5173**.
 | `npm run typecheck`                                     | Type-check shared, server, and client                                                                                 |
 | `npm test`                                              | Unit and integration tests (Vitest + Supertest)                                                                       |
 | `npm run lint`                                          | ESLint across client, server, E2E, and scripts                                                                        |
-| `npm run e2e`                                           | Playwright journeys (16 tests; admin, teacher, public)                                                                |
+| `npm run e2e`                                           | Playwright journeys (18 tests; admin, teacher, public)                                                                |
 | `npm run loadtest`                                      | API load probe with p50/p95/p99 and RPS                                                                               |
 | `npm run build`                                         | Production build for all three workspaces                                                                             |
 | `npm run seed`                                          | Create/refresh the admin, master data, 64 teacher accounts, demo attendance, and the published timetable (idempotent) |
@@ -63,7 +63,7 @@ postman collection run postman/ClassPulse.postman_collection.json \
   -e postman/ClassPulse.local.postman_environment.json
 ```
 
-The collection covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, revoked-session rejection, the Phase 2 approval lifecycle, RBAC, catalog round-trips, the audit trail, the Phase 3 attendance lifecycle (check-in/out, duty, overrides, holidays, CSV, and cleanup), the Phase 4 assignment lifecycle (workspace, manual swap, coverage gap, auto-allocation), the Phase 5 timetable lifecycle (versions, published grid, validation, generation, slot edit, swap, re-publish, and teacher reads), the Phase 6 leave/cover lifecycle (request, approve, reject, cancel, overlap, ranked candidates, decline, reassign, accept, complete, self-study, idempotent regeneration, fairness, CSV, and RBAC), and the Phase 7 reports/settings/notifications surface (settings guardrails, six reports, teacher workload and attendance, audit search, and notification read state) — 138 requests. The Phase 4 folder passes 12/12, Phase 5 passes 18/18, Phase 6 passes 35/35, and Phase 7 passes 18/18. Phase 3 check-in/out assertions require the school day (07:00–16:00 IST); run that folder during school hours or expect `OUTSIDE_SCHOOL_HOURS`.
+The collection covers health/readiness, pending registration, the pending-account login block, admin login, `/me`, refresh rotation, logout, revoked-session rejection, the Phase 2 approval lifecycle, RBAC, catalog round-trips, the audit trail, the Phase 3 attendance lifecycle (check-in/out, duty, overrides, holidays, CSV, and cleanup), the Phase 4 assignment lifecycle (workspace, manual swap, coverage gap, auto-allocation), the Phase 5 timetable lifecycle (versions, published grid, validation, generation, slot edit, swap, re-publish, and teacher reads), the Phase 6 leave/cover lifecycle (request, approve, reject, cancel, overlap, ranked candidates, decline, reassign, accept, complete, self-study, idempotent regeneration, fairness, CSV, and RBAC), the Phase 7 reports/settings/notifications surface (settings guardrails, six reports, teacher workload and attendance, audit search, and notification read state), and the Phase 8 self-service profile surface (mobile-number sign-in, sign-in detail updates, avatar upload, public fetch, and removal) — 144 requests. The Phase 4 folder passes 12/12, Phase 5 passes 18/18, Phase 6 passes 35/35, and Phase 7 passes 18/18. Phase 3 check-in/out assertions require the school day (07:00–16:00 IST); run that folder during school hours or expect `OUTSIDE_SCHOOL_HOURS`.
 
 ---
 
@@ -80,6 +80,7 @@ The collection covers health/readiness, pending registration, the pending-accoun
 | [06 — UI map](docs/06-ui-map.md)                                       | Route map, page specs, design system, motion, responsive behavior                       |
 | [07 — Build plan](docs/07-build-plan.md)                               | Phased delivery, requirement traceability, acceptance criteria, risks                   |
 | [08 — Hardening, testing, deployment](docs/08-hardening-deployment.md) | Security review, test suite, load results, Atlas, backups, Docker runbook, known issues |
+| [User manual](Usermanual.md)                                           | Task-by-task administrator and teacher guide for every screen and workflow              |
 
 ---
 
@@ -149,7 +150,7 @@ ClassPulse/
 - Public registration options; registration stores main subject, experience, and preferred stages.
 - Admin overview, teacher list/detail/create/update/status/reset-password/soft-deactivate.
 - Catalog read plus subject, class-level, section, and curriculum-rule updates.
-- Teacher self-service profile and password change.
+- Self-service profile for both roles: sign-in email, linked mobile number, password, and profile photo.
 - Append-only audit trail for every admin mutation.
 
 **Frontend**
@@ -284,15 +285,22 @@ ClassPulse/
 
 ## What Phase 8 includes
 
+**Profiles**
+
+- Administrators get `/admin/profile`; teachers keep `/teacher/profile`. Both use the same sign-in details and password cards.
+- Sign in with either the account email or the linked 10-digit mobile number. `identifier` is the canonical request field; `email` remains a legacy alias.
+- Change the login email or linked mobile number with the current password. Both are unique across all accounts, and the change revokes every other session.
+- Upload, square-crop, zoom, preview, save, and remove a profile photo. Images are re-encoded to a 512 × 512 JPEG in the browser, capped at 500 KB on the server, stored in the `Avatar` collection, and served publicly from `/api/v1/avatars/:publicId`.
+
 **Hardening**
 
 - Explicit production CSP (Google Fonts allowlisted, no inline scripts), `x-powered-by` disabled, `Cache-Control: no-store` on API responses, and configurable proxy hops.
-- Configurable rate limits sized for a school behind one NAT; login attempts are keyed by email + IP.
+- Configurable rate limits sized for a school behind one NAT; login attempts are keyed by normalized identifier + IP.
 - HTTP hardening tests for headers, readiness, JSON 404s, and CORS; production dependency audit at 0 vulnerabilities.
 
 **Testing**
 
-- Playwright E2E suite: 16 tests across public, admin, and teacher projects, with refresh-token rotation handled in the auth fixture.
+- Playwright E2E suite: 18 tests across public, admin, and teacher projects, with refresh-token rotation handled in the auth fixture.
 - ESLint 10 flat config and Prettier gate; `npm run verify` runs the same checks as CI.
 - GitHub Actions workflow with a verify job and a MongoDB-backed E2E job.
 

@@ -65,6 +65,7 @@ export const adminNav: NavSection[] = [
     items: [
       { label: "Notifications", to: "/admin/notifications", icon: Bell },
       { label: "Audit log", to: "/admin/audit", icon: ClipboardList },
+      { label: "My profile", to: "/admin/profile", icon: UserRound },
       { label: "Settings", to: "/admin/settings", icon: Settings },
     ],
   },

@@ -29,6 +29,7 @@ test("teacher workspace routes load", async ({ page }) => {
 
   await open(page, "/teacher/profile", "My profile");
   await expect(page.getByText("Employee ID", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sign-in details", { exact: true })).toBeVisible();
 });
 
 test("teacher workload explains effective load and fairness", async ({ page }) => {

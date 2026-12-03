@@ -9,26 +9,21 @@ import {
   Check,
   Copy,
   GraduationCap,
-  KeyRound,
   Mail,
   MapPin,
   Phone,
   RefreshCw,
   Save,
-  ShieldCheck,
   Sparkles,
   UserRound,
 } from "lucide-react";
 import {
   STAGES,
   STAGE_LABELS,
-  changePasswordSchema,
   teacherProfileUpdateSchema,
-  type ChangePasswordInput,
   type Stage,
   type TeacherProfileUpdateInput,
 } from "@classpulse/shared";
-import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -38,8 +33,10 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { SubjectBadge } from "@/components/shared/SubjectBadge";
+import { AccountSecurityCard } from "@/features/profile/AccountSecurityCard";
+import { AvatarUploader } from "@/features/profile/AvatarUploader";
+import { PasswordCard } from "@/features/profile/PasswordCard";
 import { profileApi } from "@/features/profile/api";
-import { authApi } from "@/features/auth/api";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
 import { toast } from "@/stores/toastStore";
@@ -50,7 +47,6 @@ export function ProfilePage() {
   const currentUser = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
   const [copied, setCopied] = useState(false);
-  const [passwordSaved, setPasswordSaved] = useState(false);
 
   const profileQuery = useQuery({
     queryKey: ["profile", "me"],
@@ -68,7 +64,6 @@ export function ProfilePage() {
     values: detail
       ? {
           fullName: detail.user.fullName,
-          phone: detail.user.phone,
           qualification: detail.profile.qualification,
           experienceYears: detail.profile.experienceYears,
           address: detail.profile.address,
@@ -77,15 +72,6 @@ export function ProfilePage() {
           preferredStages: detail.profile.preferredStages,
         }
       : undefined,
-  });
-
-  const passwordForm = useForm<ChangePasswordInput>({
-    resolver: zodResolver(changePasswordSchema),
-    defaultValues: {
-      currentPassword: "",
-      newPassword: "",
-      confirmNewPassword: "",
-    },
   });
 
   const updateMutation = useMutation({
@@ -97,12 +83,10 @@ export function ProfilePage() {
         setUser({
           ...currentUser,
           fullName: result.user.fullName,
-          phone: result.user.phone,
         });
       }
       form.reset({
         fullName: result.user.fullName,
-        phone: result.user.phone,
         qualification: result.profile.qualification,
         experienceYears: result.profile.experienceYears,
         address: result.profile.address,
@@ -112,24 +96,6 @@ export function ProfilePage() {
       });
     },
     onError: (error) => toast.error("Could not save your profile", errorMessage(error)),
-  });
-
-  const passwordMutation = useMutation({
-    mutationFn: (input: ChangePasswordInput) => {
-      const { currentPassword, newPassword } = input;
-      return authApi.changePassword({
-        currentPassword,
-        newPassword,
-        confirmNewPassword: newPassword,
-      });
-    },
-    onSuccess: () => {
-      toast.success("Password updated", "Use your new password the next time you sign in.");
-      passwordForm.reset();
-      setPasswordSaved(true);
-      setTimeout(() => setPasswordSaved(false), 2500);
-    },
-    onError: (error) => toast.error("Could not change the password", errorMessage(error)),
   });
 
   const copyEmployeeCode = async () => {
@@ -174,7 +140,7 @@ export function ProfilePage() {
       <PageHeader
         eyebrow="Personal · Phase 2"
         title="My profile"
-        description="Keep your contact and professional details current. Your main subject and employee ID are managed by the school admin."
+        description="Keep your professional details and profile photo current. Your sign-in email, linked mobile number, and password are managed under sign-in details."
         actions={<StatusBadge status={user.status} />}
       />
 
@@ -182,14 +148,9 @@ export function ProfilePage() {
         <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-mint-400/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-brand-400/20 blur-3xl" />
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
-          <Avatar
-            name={user.fullName}
-            size="lg"
-            src={user.avatarUrl}
-            className="h-20 w-20 text-2xl ring-white/25"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
+          <AvatarUploader user={user} />
+          <div className="min-w-0 flex-1 text-center sm:text-left">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
               <StatusBadge status={user.status} />
               <SubjectBadge subject={profile.mainSubject} />
               {profile.employeeCode ? (
@@ -246,136 +207,130 @@ export function ProfilePage() {
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <UserRound className="h-4 w-4 text-brand-500" />
-              Personal details
-            </CardTitle>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              These details are visible to the school office. Changes are saved immediately.
-            </p>
-          </CardHeader>
-          <CardContent>
-            <form
-              onSubmit={form.handleSubmit((values) => updateMutation.mutate(values))}
-              className="space-y-4"
-              noValidate
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-6 lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <UserRound className="h-4 w-4 text-brand-500" />
+                Personal details
+              </CardTitle>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                These details are visible to the school office. Changes are saved immediately.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={form.handleSubmit((values) => updateMutation.mutate(values))}
+                className="space-y-4"
+                noValidate
+              >
                 <Input
                   label="Full name"
                   error={form.formState.errors.fullName?.message}
                   {...form.register("fullName")}
                 />
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Input
+                    label="Qualification"
+                    placeholder="e.g. M.Sc. Mathematics, B.Ed."
+                    error={form.formState.errors.qualification?.message}
+                    {...form.register("qualification")}
+                  />
+                  <Input
+                    label="Experience (years)"
+                    type="number"
+                    min={0}
+                    max={60}
+                    error={form.formState.errors.experienceYears?.message}
+                    {...form.register("experienceYears", { valueAsNumber: true })}
+                  />
+                </div>
+
                 <Input
-                  label="Mobile number"
+                  label="Address"
+                  leftIcon={<MapPin className="h-4 w-4" />}
+                  error={form.formState.errors.address?.message}
+                  {...form.register("address")}
+                />
+
+                <Input
+                  label="Emergency contact"
                   type="tel"
                   inputMode="numeric"
-                  error={form.formState.errors.phone?.message}
-                  {...form.register("phone")}
+                  placeholder="10-digit number"
+                  error={form.formState.errors.emergencyContact?.message}
+                  {...form.register("emergencyContact")}
                 />
-              </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Input
-                  label="Qualification"
-                  placeholder="e.g. M.Sc. Mathematics, B.Ed."
-                  error={form.formState.errors.qualification?.message}
-                  {...form.register("qualification")}
-                />
-                <Input
-                  label="Experience (years)"
-                  type="number"
-                  min={0}
-                  max={60}
-                  error={form.formState.errors.experienceYears?.message}
-                  {...form.register("experienceYears", { valueAsNumber: true })}
-                />
-              </div>
-
-              <Input
-                label="Address"
-                leftIcon={<MapPin className="h-4 w-4" />}
-                error={form.formState.errors.address?.message}
-                {...form.register("address")}
-              />
-
-              <Input
-                label="Emergency contact"
-                type="tel"
-                inputMode="numeric"
-                placeholder="10-digit number"
-                error={form.formState.errors.emergencyContact?.message}
-                {...form.register("emergencyContact")}
-              />
-
-              <div>
-                <p className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  Preferred stages
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {STAGES.map((stage: Stage) => (
-                    <label
-                      key={stage}
-                      className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm transition hover:border-brand-300 dark:border-white/10 dark:hover:border-brand-500/40"
-                    >
-                      <input
-                        type="checkbox"
-                        value={stage}
-                        className="h-4 w-4 accent-brand-600"
-                        {...form.register("preferredStages")}
-                      />
-                      {STAGE_LABELS[stage]}
-                    </label>
-                  ))}
+                <div>
+                  <p className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                    Preferred stages
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {STAGES.map((stage: Stage) => (
+                      <label
+                        key={stage}
+                        className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm transition hover:border-brand-300 dark:border-white/10 dark:hover:border-brand-500/40"
+                      >
+                        <input
+                          type="checkbox"
+                          value={stage}
+                          className="h-4 w-4 accent-brand-600"
+                          {...form.register("preferredStages")}
+                        />
+                        {STAGE_LABELS[stage]}
+                      </label>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label
-                  htmlFor="profile-bio"
-                  className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200"
-                >
-                  About you
-                </label>
-                <textarea
-                  id="profile-bio"
-                  rows={3}
-                  maxLength={400}
-                  placeholder="A short note for the staff directory."
-                  className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 dark:border-white/15 dark:bg-white/5 dark:text-white"
-                  {...form.register("bio")}
-                />
-              </div>
+                <div>
+                  <label
+                    htmlFor="profile-bio"
+                    className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200"
+                  >
+                    About you
+                  </label>
+                  <textarea
+                    id="profile-bio"
+                    rows={3}
+                    maxLength={400}
+                    placeholder="A short note for the staff directory."
+                    className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 dark:border-white/15 dark:bg-white/5 dark:text-white"
+                    {...form.register("bio")}
+                  />
+                </div>
 
-              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-white/10">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    form.reset({
-                      fullName: user.fullName,
-                      phone: user.phone,
-                      qualification: profile.qualification,
-                      experienceYears: profile.experienceYears,
-                      address: profile.address,
-                      emergencyContact: profile.emergencyContact,
-                      bio: profile.bio,
-                      preferredStages: profile.preferredStages,
-                    })
-                  }
-                >
-                  Reset
-                </Button>
-                <Button type="submit" loading={updateMutation.isPending}>
-                  <Save className="h-4 w-4" />
-                  Save details
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+                <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-white/10">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      form.reset({
+                        fullName: user.fullName,
+                        qualification: profile.qualification,
+                        experienceYears: profile.experienceYears,
+                        address: profile.address,
+                        emergencyContact: profile.emergencyContact,
+                        bio: profile.bio,
+                        preferredStages: profile.preferredStages,
+                      })
+                    }
+                  >
+                    Reset
+                  </Button>
+                  <Button type="submit" loading={updateMutation.isPending}>
+                    <Save className="h-4 w-4" />
+                    Save details
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+
+          <AccountSecurityCard user={user} />
+        </div>
 
         <div className="space-y-6">
           <Card>
@@ -412,64 +367,7 @@ export function ProfilePage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-brand-500" />
-                Change password
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form
-                onSubmit={passwordForm.handleSubmit((values) => passwordMutation.mutate(values))}
-                className="space-y-3"
-                noValidate
-              >
-                <Input
-                  label="Current password"
-                  type="password"
-                  autoComplete="current-password"
-                  error={passwordForm.formState.errors.currentPassword?.message}
-                  {...passwordForm.register("currentPassword")}
-                />
-                <Input
-                  label="New password"
-                  type="password"
-                  autoComplete="new-password"
-                  error={passwordForm.formState.errors.newPassword?.message}
-                  {...passwordForm.register("newPassword")}
-                />
-                <Input
-                  label="Confirm new password"
-                  type="password"
-                  autoComplete="new-password"
-                  error={passwordForm.formState.errors.confirmNewPassword?.message}
-                  {...passwordForm.register("confirmNewPassword")}
-                />
-                <p className="text-[11px] leading-relaxed text-slate-400">
-                  At least 8 characters with an uppercase letter, a lowercase letter, and a number.
-                </p>
-                <Button
-                  type="submit"
-                  variant="outline"
-                  className="w-full"
-                  loading={passwordMutation.isPending}
-                >
-                  {passwordSaved ? (
-                    <>
-                      <Check className="h-4 w-4 text-emerald-500" />
-                      Password updated
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="h-4 w-4" />
-                      Update password
-                    </>
-                  )}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+          <PasswordCard />
 
           <Card>
             <CardHeader>

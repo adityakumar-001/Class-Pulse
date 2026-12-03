@@ -33,6 +33,7 @@ import {
 import { User, type UserDocument, type UserShape } from "../../models/User.js";
 import { AppError } from "../../utils/AppError.js";
 import { hashPassword } from "../../utils/password.js";
+import { assertEmailAvailable, assertPhoneAvailable } from "../../utils/userIdentity.js";
 import { getTeacherAssignmentData } from "../assignments/assignment.service.js";
 import { toAuthUser } from "../auth/auth.service.js";
 import { createNotification } from "../notifications/notification.service.js";
@@ -380,10 +381,8 @@ export async function resetTeacherPassword(id: string): Promise<TeacherStatusRes
 }
 
 export async function createTeacher(input: TeacherCreateInput): Promise<TeacherDetailData> {
-  const existing = await User.findOne({ email: input.email }).lean();
-  if (existing) {
-    throw AppError.conflict("An account with this email already exists.", "EMAIL_IN_USE");
-  }
+  await assertEmailAvailable(input.email);
+  await assertPhoneAvailable(input.phone);
 
   let mainSubjectId: Types.ObjectId | null = null;
   if (input.mainSubjectId) {
@@ -430,7 +429,10 @@ export async function updateTeacher(
   const profile = await getOrCreateProfile(user._id);
 
   if (input.fullName !== undefined) user.fullName = input.fullName;
-  if (input.phone !== undefined) user.phone = input.phone;
+  if (input.phone !== undefined && input.phone !== user.phone) {
+    await assertPhoneAvailable(input.phone, user._id.toString());
+    user.phone = input.phone;
+  }
 
   if (input.qualification !== undefined) profile.qualification = input.qualification;
   if (input.experienceYears !== undefined) profile.experienceYears = input.experienceYears;
@@ -515,7 +517,6 @@ export async function updateMyProfile(
   if (!user) throw AppError.notFound("Teacher profile not found.", "PROFILE_NOT_FOUND");
 
   if (input.fullName !== undefined) user.fullName = input.fullName;
-  if (input.phone !== undefined) user.phone = input.phone;
 
   const profile = await getOrCreateProfile(user._id);
   if (input.qualification !== undefined) profile.qualification = input.qualification;

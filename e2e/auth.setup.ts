@@ -11,7 +11,7 @@ async function signIn(
   expectedPath: string,
 ): Promise<void> {
   await page.goto("/login");
-  await page.getByLabel("Email address", { exact: true }).fill(email);
+  await page.getByLabel("Email or mobile number", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL((url) => url.pathname.startsWith(expectedPath));
