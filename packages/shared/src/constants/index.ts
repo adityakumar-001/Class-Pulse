@@ -465,3 +465,112 @@ export const PERIOD_TIMES: Record<number, { start: string; end: string }> = {
 };
 
 export const WEEK_START_DAY = 1;
+
+/* ------------------------------------------------------------------ */
+/* Phase 7 — notifications, settings, and reports                      */
+/* ------------------------------------------------------------------ */
+
+export const NOTIFICATION_TYPES = [
+  "teacher_registered",
+  "teacher_approved",
+  "teacher_rejected",
+  "teacher_suspended",
+  "attendance_marked",
+  "short_duty",
+  "substitution_assigned",
+  "substitution_accepted",
+  "substitution_declined",
+  "substitution_uncovered",
+  "timetable_published",
+  "leave_submitted",
+  "leave_decided",
+] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
+  teacher_registered: "New registration",
+  teacher_approved: "Account approved",
+  teacher_rejected: "Registration rejected",
+  teacher_suspended: "Account suspended",
+  attendance_marked: "Attendance update",
+  short_duty: "Short duty",
+  substitution_assigned: "Cover assigned",
+  substitution_accepted: "Cover accepted",
+  substitution_declined: "Cover declined",
+  substitution_uncovered: "Cover needed",
+  timetable_published: "Timetable published",
+  leave_submitted: "Leave request",
+  leave_decided: "Leave decision",
+};
+
+/** Notification types each role receives; admins only see operational types. */
+export const ADMIN_NOTIFICATION_TYPES: NotificationType[] = [
+  "teacher_registered",
+  "short_duty",
+  "substitution_uncovered",
+  "leave_submitted",
+];
+
+export const REPORT_DEFAULTS = {
+  maxRangeDays: 366,
+  defaultRangeDays: 30,
+  maxRows: 500,
+} as const;
+
+export const FAIRNESS_WEIGHT_KEYS = [
+  "subjectMatch",
+  "freePeriods",
+  "substitutionsTaken",
+  "loadRatio",
+  "recency",
+] as const;
+export type FairnessWeightKey = (typeof FAIRNESS_WEIGHT_KEYS)[number];
+
+export const FAIRNESS_WEIGHT_LABELS: Record<FairnessWeightKey, string> = {
+  subjectMatch: "Subject match",
+  freePeriods: "Free periods",
+  substitutionsTaken: "Substitutions taken",
+  loadRatio: "Load headroom",
+  recency: "Recency balance",
+};
+
+/**
+ * Default settings mirror the fixed v1 school policy. The settings module can
+ * tune these values; the client renders the same defaults before the first
+ * request resolves.
+ */
+export const DEFAULT_SCHOOL_SETTINGS = {
+  schoolName: "ClassPulse Public School",
+  timezone: "Asia/Kolkata",
+  workingDays: [1, 2, 3, 4, 5, 6],
+  dayStart: ATTENDANCE_POLICY.dayStart,
+  dayEnd: ATTENDANCE_POLICY.dayEnd,
+  campusMinutesPerDay: SCHOOL_DAY.campusMinutes,
+  officialBreakMinutes: SCHOOL_DAY.officialBreakMinutes,
+  assemblyMinutes: 10,
+  firstPeriodStart: "08:20",
+  periods: PERIODS.map((period) => ({ ...period })),
+  lunch: { afterPeriod: SCHOOL_DAY.lunchAfterPeriod, durationMinutes: SCHOOL_DAY.lunchMinutes },
+  attendanceCutoff: ATTENDANCE_POLICY.cutoff,
+  requiredDutyMinutes: SCHOOL_DAY.activeDutyMinutes,
+  maxPeriodsPerDay: TEACHING_LOAD.maxPeriodsPerDay,
+  maxPeriodsPerWeek: TEACHING_LOAD.maxPeriodsPerWeek,
+  allowOverloadForSubstitution: false,
+  allowGeneralCover: true,
+  fairnessWeights: { ...FAIRNESS_POLICY.weights },
+  extraSubjectsPerWeek: WEEKLY_QUOTA.extraPeriodsPerSubject,
+  mainSubjectsStartDay: true,
+  saturday: {
+    yogaPeriod: SATURDAY_RULES.yogaPeriod,
+    activityPeriods: [...SATURDAY_RULES.activityPeriods],
+  },
+  autoCloseAttendance: false,
+  notificationToggles: {
+    substitutions: true,
+    leaves: true,
+    attendance: true,
+    timetables: true,
+  },
+} as const;
+
+export type SchoolSettingsDefaults = typeof DEFAULT_SCHOOL_SETTINGS;

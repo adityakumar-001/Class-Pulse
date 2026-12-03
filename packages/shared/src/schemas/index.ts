@@ -5,6 +5,7 @@ import {
   ATTENDANCE_STATUSES,
   LEAVE_STATUSES,
   LEAVE_TYPES,
+  NOTIFICATION_TYPES,
   STAGES,
   SUBJECT_TYPES,
   SUBSTITUTION_STATUSES,
@@ -19,6 +20,16 @@ export const optionalObjectIdSchema = z
   .union([objectIdSchema, z.literal("")])
   .optional()
   .transform((value) => (value ? value : undefined));
+
+export const dateKeySchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date such as 2026-11-29.");
+
+export const monthKeySchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}$/, "Use a month such as 2026-11.");
 
 export const passwordSchema = z
   .string()
@@ -183,12 +194,22 @@ export const teacherListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
 });
 
-export const auditListQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).optional().default(1),
-  limit: z.coerce.number().int().min(1).max(100).optional().default(30),
-  entityType: z.string().trim().max(40).optional(),
-  action: z.string().trim().max(60).optional(),
-});
+export const auditListQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).optional().default(1),
+    limit: z.coerce.number().int().min(1).max(100).optional().default(30),
+    entityType: z.string().trim().max(40).optional(),
+    action: z.string().trim().max(60).optional(),
+    actorId: optionalObjectIdSchema,
+    entityId: z.string().trim().max(60).optional(),
+    search: z.string().trim().max(80).optional(),
+    from: dateKeySchema.optional(),
+    to: dateKeySchema.optional(),
+  })
+  .refine((value) => !value.from || !value.to || value.from <= value.to, {
+    message: "The start date must be on or before the end date.",
+    path: ["to"],
+  });
 
 export const academicYearQuerySchema = z.object({
   academicYear: z
@@ -201,16 +222,6 @@ export const academicYearQuerySchema = z.object({
 /* ------------------------------------------------------------------ */
 /* Phase 3 — attendance schemas                                        */
 /* ------------------------------------------------------------------ */
-
-export const dateKeySchema = z
-  .string()
-  .trim()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date such as 2026-11-29.");
-
-export const monthKeySchema = z
-  .string()
-  .trim()
-  .regex(/^\d{4}-\d{2}$/, "Use a month such as 2026-11.");
 
 export const attendanceStatusSchema = z.enum(ATTENDANCE_STATUSES);
 
@@ -470,3 +481,142 @@ export type SubstitutionCandidatesQuery = z.infer<typeof substitutionCandidatesQ
 export type TeacherSubstitutionListQuery = z.infer<typeof teacherSubstitutionListQuerySchema>;
 export type SubstitutionDeclineInput = z.infer<typeof substitutionDeclineSchema>;
 export type FairnessQuery = z.infer<typeof fairnessQuerySchema>;
+
+/* ------------------------------------------------------------------ */
+/* Phase 7 — notifications, settings, and reports                      */
+/* ------------------------------------------------------------------ */
+
+export const notificationListQuerySchema = z.object({
+  unreadOnly: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((value) => value === "true"),
+  type: z.enum(NOTIFICATION_TYPES).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+const reportFormatSchema = z.enum(["json", "csv"]).optional().default("json");
+
+export const reportRangeQuerySchema = z
+  .object({
+    from: dateKeySchema.optional(),
+    to: dateKeySchema.optional(),
+    teacherId: optionalObjectIdSchema,
+    format: reportFormatSchema,
+  })
+  .refine((value) => !value.from || !value.to || value.from <= value.to, {
+    message: "The start date must be on or before the end date.",
+    path: ["to"],
+  });
+
+export const reportWeekQuerySchema = z.object({
+  weekStart: dateKeySchema.optional(),
+  format: reportFormatSchema,
+});
+
+export const coverageReportQuerySchema = z.object({
+  academicYear: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}$/, "Use an academic year such as 2026-27.")
+    .optional(),
+  format: reportFormatSchema,
+});
+
+export const teacherWorkloadQuerySchema = z.object({
+  weekStart: dateKeySchema.optional(),
+});
+
+export const teacherAttendanceReportQuerySchema = z
+  .object({
+    month: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}$/, "Use a month such as 2026-12.")
+      .optional(),
+    from: dateKeySchema.optional(),
+    to: dateKeySchema.optional(),
+  })
+  .refine((value) => !value.from || !value.to || value.from <= value.to, {
+    message: "The start date must be on or before the end date.",
+    path: ["to"],
+  });
+
+const timeOfDaySchema = z
+  .string()
+  .trim()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a 24-hour time such as 08:20.");
+
+const fairnessWeightsSchema = z.object({
+  subjectMatch: z.coerce.number().int().min(0).max(100),
+  freePeriods: z.coerce.number().int().min(0).max(100),
+  substitutionsTaken: z.coerce.number().int().min(0).max(100),
+  loadRatio: z.coerce.number().int().min(0).max(100),
+  recency: z.coerce.number().int().min(0).max(100),
+});
+
+export const schoolSettingsUpdateSchema = z.object({
+  schoolName: z.string().trim().min(2).max(120).optional(),
+  academicYear: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}$/, "Use an academic year such as 2026-27.")
+    .optional(),
+  timezone: z.string().trim().min(3).max(60).optional(),
+  workingDays: z.array(z.number().int().min(1).max(6)).min(1).max(6).optional(),
+  dayStart: timeOfDaySchema.optional(),
+  dayEnd: timeOfDaySchema.optional(),
+  campusMinutesPerDay: z.coerce.number().int().min(60).max(1440).optional(),
+  officialBreakMinutes: z.coerce.number().int().min(0).max(600).optional(),
+  assemblyMinutes: z.coerce.number().int().min(0).max(120).optional(),
+  firstPeriodStart: timeOfDaySchema.optional(),
+  periods: z
+    .array(
+      z.object({
+        periodNo: z.coerce.number().int().min(1).max(12),
+        durationMinutes: z.coerce.number().int().min(5).max(180),
+      }),
+    )
+    .min(1)
+    .max(12)
+    .optional(),
+  lunch: z
+    .object({
+      afterPeriod: z.coerce.number().int().min(1).max(12),
+      durationMinutes: z.coerce.number().int().min(0).max(180),
+    })
+    .optional(),
+  attendanceCutoff: timeOfDaySchema.optional(),
+  requiredDutyMinutes: z.coerce.number().int().min(0).max(1440).optional(),
+  maxPeriodsPerDay: z.coerce.number().int().min(1).max(12).optional(),
+  maxPeriodsPerWeek: z.coerce.number().int().min(1).max(60).optional(),
+  allowOverloadForSubstitution: z.boolean().optional(),
+  allowGeneralCover: z.boolean().optional(),
+  fairnessWeights: fairnessWeightsSchema.optional(),
+  extraSubjectsPerWeek: z.coerce.number().int().min(0).max(12).optional(),
+  mainSubjectsStartDay: z.boolean().optional(),
+  saturday: z
+    .object({
+      yogaPeriod: z.coerce.number().int().min(1).max(12),
+      activityPeriods: z.array(z.number().int().min(1).max(12)).min(1).max(6),
+    })
+    .optional(),
+  autoCloseAttendance: z.boolean().optional(),
+  notificationToggles: z
+    .object({
+      substitutions: z.boolean(),
+      leaves: z.boolean(),
+      attendance: z.boolean(),
+      timetables: z.boolean(),
+    })
+    .optional(),
+});
+
+export type NotificationListQuery = z.infer<typeof notificationListQuerySchema>;
+export type ReportRangeQuery = z.infer<typeof reportRangeQuerySchema>;
+export type ReportWeekQuery = z.infer<typeof reportWeekQuerySchema>;
+export type CoverageReportQuery = z.infer<typeof coverageReportQuerySchema>;
+export type TeacherWorkloadQuery = z.infer<typeof teacherWorkloadQuerySchema>;
+export type TeacherAttendanceReportQuery = z.infer<typeof teacherAttendanceReportQuerySchema>;
+export type SchoolSettingsUpdateInputSchema = z.infer<typeof schoolSettingsUpdateSchema>;

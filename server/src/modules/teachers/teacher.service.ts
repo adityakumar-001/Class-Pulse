@@ -19,7 +19,7 @@ import type {
   UserStatus,
   AuditListQuery,
 } from "@classpulse/shared";
-import { getAcademicYear } from "@classpulse/shared";
+import { dateKeyToDate, getAcademicYear } from "@classpulse/shared";
 import { AuthSession } from "../../models/AuthSession.js";
 import { AuditLog } from "../../models/AuditLog.js";
 import { ClassLevel } from "../../models/ClassLevel.js";
@@ -35,6 +35,7 @@ import { AppError } from "../../utils/AppError.js";
 import { hashPassword } from "../../utils/password.js";
 import { getTeacherAssignmentData } from "../assignments/assignment.service.js";
 import { toAuthUser } from "../auth/auth.service.js";
+import { createNotification } from "../notifications/notification.service.js";
 
 interface TeacherUserLike {
   _id: Types.ObjectId;
@@ -304,6 +305,36 @@ export async function updateTeacherStatus(
     );
   }
 
+  if (input.status === "active" || input.status === "rejected" || input.status === "suspended") {
+    const copy = {
+      active: {
+        type: "teacher_approved" as const,
+        title: "Your account is approved",
+        body: "You can now sign in to ClassPulse and view your timetable.",
+        link: "/teacher",
+      },
+      rejected: {
+        type: "teacher_rejected" as const,
+        title: "Registration not approved",
+        body: input.note ?? "Contact the school office for more information.",
+        link: "/pending",
+      },
+      suspended: {
+        type: "teacher_suspended" as const,
+        title: "Account suspended",
+        body: "Contact the school office to restore access.",
+        link: "/pending",
+      },
+    }[input.status];
+    await createNotification({
+      userId: user._id,
+      type: copy.type,
+      title: copy.title,
+      body: copy.body,
+      data: { link: copy.link },
+    });
+  }
+
   const subjectMap = await subjectMapFor([profile]);
   const message =
     input.status === "active"
@@ -556,6 +587,23 @@ export async function listAuditLogs(query: AuditListQuery): Promise<AuditLogData
   const filter: Record<string, unknown> = {};
   if (query.entityType) filter.entityType = query.entityType;
   if (query.action) filter.action = query.action;
+  if (query.actorId) filter.actorId = new Types.ObjectId(query.actorId);
+  if (query.entityId) filter.entityId = query.entityId;
+  if (query.search) {
+    const safe = query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.$or = [
+      { summary: { $regex: safe, $options: "i" } },
+      { actorName: { $regex: safe, $options: "i" } },
+      { action: { $regex: safe, $options: "i" } },
+      { entityType: { $regex: safe, $options: "i" } },
+    ];
+  }
+  if (query.from || query.to) {
+    const range: Record<string, Date> = {};
+    if (query.from) range.$gte = dateKeyToDate(query.from, "00:00");
+    if (query.to) range.$lte = dateKeyToDate(query.to, "23:59");
+    filter.createdAt = range;
+  }
 
   const page = query.page ?? 1;
   const limit = query.limit ?? 30;

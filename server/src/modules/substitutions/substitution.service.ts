@@ -28,6 +28,10 @@ import {
   type TeacherSubstitutionListQuery,
 } from "@classpulse/shared";
 import { emitSubstitutionEvent } from "../../realtime/socket.js";
+import {
+  createNotification,
+  notifyAdmins,
+} from "../notifications/notification.service.js";
 import { ClassLevel } from "../../models/ClassLevel.js";
 import { Holiday } from "../../models/Holiday.js";
 import { Section } from "../../models/Section.js";
@@ -510,6 +514,21 @@ function candidateForSlot(
   };
 }
 
+async function notifyCoverAssigned(substitution: SubLike): Promise<void> {
+  if (!substitution.substituteTeacherId) return;
+  await createNotification({
+    userId: substitution.substituteTeacherId.toString(),
+    type: "substitution_assigned",
+    title: "Cover assignment",
+    body: `${substitution.snapshot.sectionCode} · ${substitution.snapshot.subjectName} · ${substitution.dateKey} P${substitution.periodNo}`,
+    data: {
+      link: "/teacher/substitutions",
+      substitutionId: substitution._id.toString(),
+      dateKey: substitution.dateKey,
+    },
+  });
+}
+
 function candidatesForSlot(
   context: CoverContext,
   subjectId: string,
@@ -843,10 +862,19 @@ export async function generateCoverForDate(
       (substitution.status === "pending" || substitution.status === "accepted")
     ) {
       emitSubstitutionEvent(eventFor(substitution, context.users), "assigned");
+      await notifyCoverAssigned(substitution);
     }
   }
   for (const substitution of uncoveredEvents) {
     emitSubstitutionEvent(eventFor(substitution, context.users), "uncovered");
+  }
+  if (uncoveredEvents.length > 0) {
+    await notifyAdmins({
+      type: "substitution_uncovered",
+      title: "Cover needed",
+      body: `${uncoveredEvents.length} period${uncoveredEvents.length === 1 ? "" : "s"} on ${input.dateKey} still need cover.`,
+      data: { link: "/admin/substitutions", dateKey: input.dateKey },
+    });
   }
 
   await rebuildWeekStats(weekStartOf(input.dateKey));
@@ -1095,6 +1123,9 @@ export async function updateSubstitution(
   }
 
   const notes = input.notes?.trim() ?? "";
+  const releasedSubstituteId = input.status
+    ? (substitution.substituteTeacherId?.toString() ?? null)
+    : null;
   if (input.status) {
     if (notes.length < 3) {
       throw AppError.badRequest(
@@ -1117,6 +1148,15 @@ export async function updateSubstitution(
     await substitution.save();
     const maps = await loadMaps();
     emitSubstitutionEvent(eventFor(substitution.toObject() as SubLike, maps.users), "updated");
+    if (releasedSubstituteId) {
+      await createNotification({
+        userId: releasedSubstituteId,
+        type: "substitution_uncovered",
+        title: "Cover cancelled",
+        body: `${substitution.snapshot.sectionCode} · ${substitution.snapshot.subjectName} on ${substitution.dateKey} P${substitution.periodNo} no longer needs cover.`,
+        data: { link: "/teacher/substitutions", substitutionId: substitution._id.toString() },
+      });
+    }
     await rebuildWeekStats(weekStartOf(substitution.dateKey));
     const list = await loadSubstitutionItems(substitution.dateKey);
     return {
@@ -1199,6 +1239,7 @@ export async function updateSubstitution(
 
   const maps = await loadMaps();
   emitSubstitutionEvent(eventFor(substitution.toObject() as SubLike, maps.users), "assigned");
+  await notifyCoverAssigned(substitution.toObject() as SubLike);
   if (previousSubstituteId && previousSubstituteId !== substituteTeacherId) {
     const previous = context.candidates.get(previousSubstituteId);
     emitSubstitutionEvent(
@@ -1331,6 +1372,15 @@ async function teacherAction(
     eventFor(saved, maps.users),
     action === "decline" ? "uncovered" : "updated",
   );
+  if (action === "accept" || action === "decline") {
+    const teacherName = maps.users.get(teacherId) ?? "A teacher";
+    await notifyAdmins({
+      type: action === "accept" ? "substitution_accepted" : "substitution_declined",
+      title: action === "accept" ? "Cover accepted" : "Cover declined",
+      body: `${teacherName} ${action === "accept" ? "accepted" : "declined"} ${saved.snapshot.sectionCode} · ${saved.snapshot.subjectName} on ${saved.dateKey} P${saved.periodNo}.`,
+      data: { link: "/admin/substitutions", substitutionId: saved._id.toString() },
+    });
+  }
   await rebuildWeekStats(weekStartOf(saved.dateKey));
   const list = await loadSubstitutionItems(saved.dateKey);
   return {

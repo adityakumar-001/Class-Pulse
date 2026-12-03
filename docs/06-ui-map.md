@@ -319,7 +319,7 @@ Mobile: stat cards 2×2, coverage card full width, activity feed below.
 - Generate progress: effective date, optional seed, replace-current-draft note, and pending state.
 - Slot editor: Swap periods / Change details tabs; subject, teacher, room; live revalidation; draft only.
 - Empty state: “No timetable yet — generate your first draft.”
-- Print/export styles are deferred to Phase 7.
+- Print/export: landscape print sheet with school header, version, section/teacher identity, effective date, and the selected grid.
 
 ### 5.12 Substitutions `/admin/substitutions`
 
@@ -403,7 +403,7 @@ Sections:
 - Load summary: teaching periods, free periods, sections, and subjects.
 - Mobile: horizontally scrollable grid with a sticky period column.
 - Cover badges distinguish pending, accepted, completed, and uncovered periods.
-- Print/export is deferred to Phase 7.
+- Print/export: landscape print sheet with school header, teacher name, teaching load, section count, and the published grid.
 
 ### 5.20 Teacher substitutions `/teacher/substitutions`
 

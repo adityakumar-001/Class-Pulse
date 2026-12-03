@@ -7,6 +7,7 @@ import { TeacherProfile } from "../../models/TeacherProfile.js";
 import { User, type UserDocument } from "../../models/User.js";
 import { AppError } from "../../utils/AppError.js";
 import { hashPassword, verifyPassword } from "../../utils/password.js";
+import { notifyAdmins } from "../notifications/notification.service.js";
 import {
   createRefreshToken,
   hashToken,
@@ -100,6 +101,13 @@ export async function registerUser(
     await User.deleteOne({ _id: user._id });
     throw error;
   }
+
+  await notifyAdmins({
+    type: "teacher_registered",
+    title: "New teacher registration",
+    body: `${user.fullName} registered and is waiting for approval.`,
+    data: { link: "/admin/approvals", teacherId: user._id.toString() },
+  });
 
   return {
     user: toAuthUser(user),

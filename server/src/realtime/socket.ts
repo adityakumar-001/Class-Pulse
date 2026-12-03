@@ -3,6 +3,7 @@ import { Server } from "socket.io";
 import type {
   AttendanceRealtimeEvent,
   LeaveRealtimeEvent,
+  NotificationItem,
   Role,
   SubstitutionRealtimeEvent,
 } from "@classpulse/shared";
@@ -24,6 +25,7 @@ interface ServerToClientEvents {
   "substitution:uncovered": (payload: SubstitutionRealtimeEvent) => void;
   "leave:submitted": (payload: LeaveRealtimeEvent) => void;
   "leave:decided": (payload: LeaveRealtimeEvent) => void;
+  "notification:new": (payload: { notification: NotificationItem; unreadCount: number }) => void;
 }
 
 interface SocketData {
@@ -132,6 +134,15 @@ export function emitLeaveEvent(
   const event = kind === "submitted" ? "leave:submitted" : "leave:decided";
   socketServer.to("role:admin").emit(event, payload);
   socketServer.to(`user:${payload.teacherId}`).emit(event, payload);
+}
+
+export function emitNotification(
+  userId: string,
+  notification: NotificationItem,
+  unreadCount: number,
+): void {
+  if (!socketServer) return;
+  socketServer.to(`user:${userId}`).emit("notification:new", { notification, unreadCount });
 }
 
 export function disconnectSocketClients(): void {

@@ -1,13 +1,14 @@
 openapi: 3.1.0
 info:
   title: ClassPulse API
-  version: 0.6.0
-  summary: School API for attendance, timetables, leave, and fair substitutions.
+  version: 0.7.0
+  summary: School API for attendance, timetables, leave, fair substitutions, reports, settings, and notifications.
   description: |
-    The ClassPulse API now covers the Phase 1–6 surface: health checks, the full
+    The ClassPulse API covers the Phase 1–7 surface: health checks, the full
     authentication lifecycle, master data, teacher approvals, attendance, subject
     assignments, timetable generation/publishing, leave approval, fair cover generation,
-    admin overrides, teacher accept/decline/complete, weekly fairness, and CSV export.
+    admin overrides, teacher accept/decline/complete, weekly fairness, reports with CSV
+    export, school settings, in-app notifications, and the audit trail.
 
     **Auth model**
 
@@ -1060,6 +1061,30 @@ paths:
           in: query
           schema:
             type: string
+        - name: actorId
+          in: query
+          schema:
+            type: string
+        - name: entityId
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Case-insensitive match across summary, action, actor name, and entity type.
+          schema:
+            type: string
+            maxLength: 80
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
       responses:
         "200":
           description: Paginated audit log.
@@ -2952,6 +2977,474 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: The cover is cancelled or already completed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/reports/attendance:
+    get:
+      tags: [Admin, Reports]
+      operationId: getAttendanceReport
+      summary: Read attendance trends and per-teacher totals
+      description: Defaults to the last 30 days. Add `format=csv` for a UTF-8 CSV download.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+        - name: teacherId
+          in: query
+          schema: { type: string }
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, csv], default: json }
+      responses:
+        "200":
+          description: Attendance trend, summary, and per-teacher rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/AttendanceReportData"
+            text/csv:
+              schema: { type: string }
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/reports/workload:
+    get:
+      tags: [Admin, Reports]
+      operationId: getWorkloadReport
+      summary: Read per-teacher weekly workload
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: weekStart
+          in: query
+          description: Any date in the week; the response snaps to Monday.
+          schema: { type: string, format: date }
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, csv], default: json }
+      responses:
+        "200":
+          description: Weekly workload rows and summary.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/WorkloadReportData"
+            text/csv:
+              schema: { type: string }
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/reports/substitutions:
+    get:
+      tags: [Admin, Reports]
+      operationId: getSubstitutionReport
+      summary: Read substitution volume, statuses, and top covering teachers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, csv], default: json }
+      responses:
+        "200":
+          description: Substitution report for the range.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/SubstitutionReportData"
+            text/csv:
+              schema: { type: string }
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/reports/duty:
+    get:
+      tags: [Admin, Reports]
+      operationId: getDutyReport
+      summary: Read active-duty compliance
+      description: Compares recorded duty minutes with the required duty target from school settings.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+        - name: teacherId
+          in: query
+          schema: { type: string }
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, csv], default: json }
+      responses:
+        "200":
+          description: Duty compliance report.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/DutyReportData"
+            text/csv:
+              schema: { type: string }
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/reports/coverage:
+    get:
+      tags: [Admin, Reports]
+      operationId: getCoverageReport
+      summary: Read section-subject assignment coverage
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: academicYear
+          in: query
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, csv], default: json }
+      responses:
+        "200":
+          description: Coverage totals, gaps, and stage rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/CoverageReportData"
+            text/csv:
+              schema: { type: string }
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/reports/fairness:
+    get:
+      tags: [Admin, Reports]
+      operationId: getFairnessReport
+      summary: Read fairness scores with the active weights and period times
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: weekStart
+          in: query
+          description: Any date in the week; the response snaps to Monday.
+          schema: { type: string, format: date }
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, csv], default: json }
+      responses:
+        "200":
+          description: Weekly fairness rows plus the runtime configuration used to score them.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/FairnessReportData"
+            text/csv:
+              schema: { type: string }
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/workload:
+    get:
+      tags: [Teacher, Reports]
+      operationId: getOwnWorkload
+      summary: Read the signed-in teacher's weekly workload
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: weekStart
+          in: query
+          description: Any date in the week; the response snaps to Monday.
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Own weekly load, free periods, and fairness score.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherWorkloadData"
+        "404":
+          description: No workload row exists for this teacher and week.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /teacher/reports/attendance:
+    get:
+      tags: [Teacher, Reports]
+      operationId: getOwnAttendanceReport
+      summary: Read the signed-in teacher's attendance for a month or range
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: month
+          in: query
+          description: Month in `YYYY-MM` form. Ignored when `from` and `to` are provided.
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Own attendance summary and daily trend.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/TeacherAttendanceReportData"
+  /notifications:
+    get:
+      tags: [Notifications]
+      operationId: listNotifications
+      summary: List the signed-in user's notifications
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema: { type: string, enum: ["true", "false"], default: "false" }
+        - name: type
+          in: query
+          schema: { $ref: "#/components/schemas/NotificationType" }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        "200":
+          description: Paginated notifications with the unread count.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/NotificationListData"
+        "401":
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /notifications/unread-count:
+    get:
+      tags: [Notifications]
+      operationId: getUnreadNotificationCount
+      summary: Read the unread notification count
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The current unread count.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    type: object
+                    required: [unreadCount]
+                    properties:
+                      unreadCount: { type: integer, minimum: 0 }
+  /notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      operationId: markNotificationRead
+      summary: Mark one notification read
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The updated notification.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/NotificationItem"
+        "404":
+          description: Notification not found for this user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      operationId: markAllNotificationsRead
+      summary: Mark every notification read
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Number of notifications updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    type: object
+                    required: [updated, unreadCount]
+                    properties:
+                      updated: { type: integer, minimum: 0 }
+                      unreadCount: { type: integer, const: 0 }
+  /admin/settings:
+    get:
+      tags: [Admin, Settings]
+      operationId: getSchoolSettings
+      summary: Read the school settings singleton
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current settings, including the active published timetable version.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/SchoolSettings"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      tags: [Admin, Settings]
+      operationId: updateSchoolSettings
+      summary: Update school settings
+      description: |
+        Validates cross-field rules: period durations total 420 minutes, lunch is 30 minutes,
+        fairness weights total 100, the campus window equals dayEnd − dayStart, and required
+        duty equals the campus window minus official breaks. Changing periods, working days,
+        or bell times while a published timetable is active returns `TIMETABLE_REGEN_REQUIRED`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SchoolSettingsUpdateInput"
+      responses:
+        "200":
+          description: Updated settings and whether a timetable draft is required.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    $ref: "#/components/schemas/SchoolSettingsUpdateResult"
+        "400":
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin role required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Published timetable must be regenerated before these changes apply.
           content:
             application/json:
               schema:
@@ -5377,3 +5870,489 @@ components:
         summary:
           $ref: "#/components/schemas/SubstitutionSummary"
         pendingAcceptance: { type: integer, minimum: 0 }
+    NotificationType:
+      type: string
+      enum:
+        - teacher_registered
+        - teacher_approved
+        - teacher_rejected
+        - teacher_suspended
+        - attendance_marked
+        - short_duty
+        - substitution_assigned
+        - substitution_accepted
+        - substitution_declined
+        - substitution_uncovered
+        - timetable_published
+        - leave_submitted
+        - leave_decided
+    NotificationItem:
+      type: object
+      required: [id, type, title, body, data, readAt, createdAt]
+      properties:
+        id: { type: string }
+        type: { $ref: "#/components/schemas/NotificationType" }
+        title: { type: string }
+        body: { type: string }
+        data:
+          type: [object, "null"]
+          additionalProperties: true
+        readAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt: { type: string, format: date-time }
+    NotificationListData:
+      type: object
+      required: [items, total, page, limit, totalPages, unreadCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationItem"
+        total: { type: integer, minimum: 0 }
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1 }
+        totalPages: { type: integer, minimum: 1 }
+        unreadCount: { type: integer, minimum: 0 }
+    FairnessWeights:
+      type: object
+      required: [subjectMatch, freePeriods, substitutionsTaken, loadRatio, recency]
+      properties:
+        subjectMatch: { type: integer, minimum: 0, maximum: 100 }
+        freePeriods: { type: integer, minimum: 0, maximum: 100 }
+        substitutionsTaken: { type: integer, minimum: 0, maximum: 100 }
+        loadRatio: { type: integer, minimum: 0, maximum: 100 }
+        recency: { type: integer, minimum: 0, maximum: 100 }
+      description: Weights must total 100.
+    NotificationToggles:
+      type: object
+      required: [substitutions, leaves, attendance, timetables]
+      properties:
+        substitutions: { type: boolean }
+        leaves: { type: boolean }
+        attendance: { type: boolean }
+        timetables: { type: boolean }
+    PeriodSetting:
+      type: object
+      required: [periodNo, durationMinutes]
+      properties:
+        periodNo: { type: integer, minimum: 1, maximum: 12 }
+        durationMinutes: { type: integer, minimum: 5, maximum: 180 }
+    SchoolSettings:
+      type: object
+      required:
+        - id
+        - schoolName
+        - academicYear
+        - timezone
+        - workingDays
+        - dayStart
+        - dayEnd
+        - campusMinutesPerDay
+        - officialBreakMinutes
+        - assemblyMinutes
+        - firstPeriodStart
+        - periods
+        - lunch
+        - attendanceCutoff
+        - requiredDutyMinutes
+        - maxPeriodsPerDay
+        - maxPeriodsPerWeek
+        - allowOverloadForSubstitution
+        - allowGeneralCover
+        - fairnessWeights
+        - extraSubjectsPerWeek
+        - mainSubjectsStartDay
+        - saturday
+        - autoCloseAttendance
+        - notificationToggles
+        - periodTimes
+        - updatedByName
+        - updatedAt
+        - publishedTimetableVersion
+      properties:
+        id: { type: string }
+        schoolName: { type: string }
+        academicYear: { type: string }
+        timezone: { type: string }
+        workingDays:
+          type: array
+          items: { type: integer, minimum: 1, maximum: 6 }
+        dayStart: { type: string, pattern: "^\\d{2}:\\d{2}$" }
+        dayEnd: { type: string, pattern: "^\\d{2}:\\d{2}$" }
+        campusMinutesPerDay: { type: integer, minimum: 1 }
+        officialBreakMinutes: { type: integer, minimum: 0 }
+        assemblyMinutes: { type: integer, minimum: 0 }
+        firstPeriodStart: { type: string, pattern: "^\\d{2}:\\d{2}$" }
+        periods:
+          type: array
+          items:
+            $ref: "#/components/schemas/PeriodSetting"
+        lunch:
+          type: object
+          required: [afterPeriod, durationMinutes]
+          properties:
+            afterPeriod: { type: integer, minimum: 1 }
+            durationMinutes: { type: integer, minimum: 0 }
+        attendanceCutoff: { type: string, pattern: "^\\d{2}:\\d{2}$" }
+        requiredDutyMinutes: { type: integer, minimum: 0 }
+        maxPeriodsPerDay: { type: integer, minimum: 1 }
+        maxPeriodsPerWeek: { type: integer, minimum: 1 }
+        allowOverloadForSubstitution: { type: boolean }
+        allowGeneralCover: { type: boolean }
+        fairnessWeights:
+          $ref: "#/components/schemas/FairnessWeights"
+        extraSubjectsPerWeek: { type: integer, minimum: 0 }
+        mainSubjectsStartDay: { type: boolean }
+        saturday:
+          type: object
+          required: [yogaPeriod, activityPeriods]
+          properties:
+            yogaPeriod: { type: integer, minimum: 1 }
+            activityPeriods:
+              type: array
+              items: { type: integer, minimum: 1 }
+        autoCloseAttendance: { type: boolean }
+        notificationToggles:
+          $ref: "#/components/schemas/NotificationToggles"
+        periodTimes:
+          type: object
+          additionalProperties:
+            type: object
+            required: [start, end]
+            properties:
+              start: { type: string }
+              end: { type: string }
+        updatedByName:
+          type: [string, "null"]
+        updatedAt: { type: string, format: date-time }
+        publishedTimetableVersion:
+          type: [integer, "null"]
+    SchoolSettingsUpdateInput:
+      type: object
+      description: Every field is optional; supplied values are validated together with the stored settings.
+      properties:
+        schoolName: { type: string, minLength: 2, maxLength: 120 }
+        academicYear: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+        timezone: { type: string }
+        workingDays:
+          type: array
+          items: { type: integer, minimum: 1, maximum: 6 }
+        dayStart: { type: string, pattern: "^\\d{2}:\\d{2}$" }
+        dayEnd: { type: string, pattern: "^\\d{2}:\\d{2}$" }
+        campusMinutesPerDay: { type: integer, minimum: 1 }
+        officialBreakMinutes: { type: integer, minimum: 0 }
+        assemblyMinutes: { type: integer, minimum: 0 }
+        firstPeriodStart: { type: string, pattern: "^\\d{2}:\\d{2}$" }
+        periods:
+          type: array
+          items:
+            $ref: "#/components/schemas/PeriodSetting"
+        lunch:
+          type: object
+          required: [afterPeriod, durationMinutes]
+          properties:
+            afterPeriod: { type: integer, minimum: 1 }
+            durationMinutes: { type: integer, minimum: 0 }
+        attendanceCutoff: { type: string, pattern: "^\\d{2}:\\d{2}$" }
+        requiredDutyMinutes: { type: integer, minimum: 0 }
+        maxPeriodsPerDay: { type: integer, minimum: 1 }
+        maxPeriodsPerWeek: { type: integer, minimum: 1 }
+        allowOverloadForSubstitution: { type: boolean }
+        allowGeneralCover: { type: boolean }
+        fairnessWeights:
+          $ref: "#/components/schemas/FairnessWeights"
+        extraSubjectsPerWeek: { type: integer, minimum: 0 }
+        mainSubjectsStartDay: { type: boolean }
+        saturday:
+          type: object
+          required: [yogaPeriod, activityPeriods]
+          properties:
+            yogaPeriod: { type: integer, minimum: 1 }
+            activityPeriods:
+              type: array
+              items: { type: integer, minimum: 1 }
+        autoCloseAttendance: { type: boolean }
+        notificationToggles:
+          $ref: "#/components/schemas/NotificationToggles"
+    SchoolSettingsUpdateResult:
+      type: object
+      required: [settings, regenerationRequired, message]
+      properties:
+        settings:
+          $ref: "#/components/schemas/SchoolSettings"
+        regenerationRequired: { type: boolean }
+        message: { type: string }
+    AttendanceTrendPoint:
+      type: object
+      required: [dateKey, total, present, absent, late, halfDay, leave, shortDuty]
+      properties:
+        dateKey: { type: string, format: date }
+        total: { type: integer, minimum: 0 }
+        present: { type: integer, minimum: 0 }
+        absent: { type: integer, minimum: 0 }
+        late: { type: integer, minimum: 0 }
+        halfDay: { type: integer, minimum: 0 }
+        leave: { type: integer, minimum: 0 }
+        shortDuty: { type: integer, minimum: 0 }
+    AttendanceReportSummary:
+      type: object
+      required:
+        - records
+        - present
+        - absent
+        - late
+        - halfDay
+        - leave
+        - shortDuty
+        - averageDutyMinutes
+        - attendanceRate
+      properties:
+        records: { type: integer, minimum: 0 }
+        present: { type: integer, minimum: 0 }
+        absent: { type: integer, minimum: 0 }
+        late: { type: integer, minimum: 0 }
+        halfDay: { type: integer, minimum: 0 }
+        leave: { type: integer, minimum: 0 }
+        shortDuty: { type: integer, minimum: 0 }
+        averageDutyMinutes: { type: number }
+        attendanceRate: { type: number }
+    AttendanceReportTeacherRow:
+      type: object
+      required:
+        - teacherId
+        - teacherName
+        - employeeCode
+        - mainSubject
+        - records
+        - present
+        - absent
+        - late
+        - halfDay
+        - leave
+        - shortDuty
+        - dutyMinutes
+        - averageDutyMinutes
+      properties:
+        teacherId: { type: string }
+        teacherName: { type: string }
+        employeeCode: { type: [string, "null"] }
+        mainSubject: { type: [string, "null"] }
+        records: { type: integer, minimum: 0 }
+        present: { type: integer, minimum: 0 }
+        absent: { type: integer, minimum: 0 }
+        late: { type: integer, minimum: 0 }
+        halfDay: { type: integer, minimum: 0 }
+        leave: { type: integer, minimum: 0 }
+        shortDuty: { type: integer, minimum: 0 }
+        dutyMinutes: { type: integer, minimum: 0 }
+        averageDutyMinutes: { type: number }
+    AttendanceReportData:
+      type: object
+      required: [from, to, summary, trend, teachers]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        summary:
+          $ref: "#/components/schemas/AttendanceReportSummary"
+        trend:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceTrendPoint"
+        teachers:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceReportTeacherRow"
+    TeacherWorkloadData:
+      type: object
+      required: [weekStartKey, weekEndKey, targetPeriods, item]
+      properties:
+        weekStartKey: { type: string, format: date }
+        weekEndKey: { type: string, format: date }
+        targetPeriods: { type: integer, minimum: 0 }
+        item:
+          $ref: "#/components/schemas/TeacherWeeklyStatItem"
+    WorkloadReportData:
+      type: object
+      required: [weekStartKey, weekEndKey, targetPeriods, items, summary]
+      properties:
+        weekStartKey: { type: string, format: date }
+        weekEndKey: { type: string, format: date }
+        targetPeriods: { type: integer, minimum: 0 }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeacherWeeklyStatItem"
+        summary:
+          type: object
+          required:
+            - teachers
+            - averageEffectiveLoad
+            - averageFairnessScore
+            - overloadedTeachers
+            - underloadedTeachers
+            - totalSubstitutions
+          properties:
+            teachers: { type: integer, minimum: 0 }
+            averageEffectiveLoad: { type: number }
+            averageFairnessScore: { type: number }
+            overloadedTeachers: { type: integer, minimum: 0 }
+            underloadedTeachers: { type: integer, minimum: 0 }
+            totalSubstitutions: { type: integer, minimum: 0 }
+    FairnessReportData:
+      allOf:
+        - $ref: "#/components/schemas/FairnessData"
+        - type: object
+          required: [targetPeriods, weights, periodTimes]
+          properties:
+            targetPeriods: { type: integer, minimum: 0 }
+            weights:
+              $ref: "#/components/schemas/FairnessWeights"
+            periodTimes:
+              type: object
+              additionalProperties:
+                type: object
+                required: [start, end]
+                properties:
+                  start: { type: string }
+                  end: { type: string }
+    DutyReportRow:
+      type: object
+      required:
+        - teacherId
+        - teacherName
+        - employeeCode
+        - records
+        - presentDays
+        - shortDutyDays
+        - dutyMinutes
+        - averageDutyMinutes
+        - complianceRate
+      properties:
+        teacherId: { type: string }
+        teacherName: { type: string }
+        employeeCode: { type: [string, "null"] }
+        records: { type: integer, minimum: 0 }
+        presentDays: { type: integer, minimum: 0 }
+        shortDutyDays: { type: integer, minimum: 0 }
+        dutyMinutes: { type: integer, minimum: 0 }
+        averageDutyMinutes: { type: number }
+        complianceRate: { type: number }
+    DutyReportData:
+      type: object
+      required: [from, to, targetMinutes, summary, items]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        targetMinutes: { type: integer, minimum: 0 }
+        summary:
+          type: object
+          required:
+            - teachers
+            - records
+            - averageDutyMinutes
+            - complianceRate
+            - shortDutyDays
+            - expectedDutyMinutes
+          properties:
+            teachers: { type: integer, minimum: 0 }
+            records: { type: integer, minimum: 0 }
+            averageDutyMinutes: { type: number }
+            complianceRate: { type: number }
+            shortDutyDays: { type: integer, minimum: 0 }
+            expectedDutyMinutes: { type: integer, minimum: 0 }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DutyReportRow"
+    SubstitutionReportData:
+      type: object
+      required: [from, to, summary, statusBreakdown, trend, topTeachers, items]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        summary:
+          type: object
+          required:
+            - total
+            - covered
+            - uncovered
+            - pending
+            - accepted
+            - completed
+            - fallback
+            - cancelled
+            - coverRate
+            - teachersUsed
+          properties:
+            total: { type: integer, minimum: 0 }
+            covered: { type: integer, minimum: 0 }
+            uncovered: { type: integer, minimum: 0 }
+            pending: { type: integer, minimum: 0 }
+            accepted: { type: integer, minimum: 0 }
+            completed: { type: integer, minimum: 0 }
+            fallback: { type: integer, minimum: 0 }
+            cancelled: { type: integer, minimum: 0 }
+            coverRate: { type: number }
+            teachersUsed: { type: integer, minimum: 0 }
+        statusBreakdown:
+          type: array
+          items:
+            type: object
+            required: [status, count]
+            properties:
+              status:
+                $ref: "#/components/schemas/SubstitutionStatus"
+              count: { type: integer, minimum: 0 }
+        trend:
+          type: array
+          items:
+            type: object
+            required: [dateKey, total, covered, uncovered]
+            properties:
+              dateKey: { type: string, format: date }
+              total: { type: integer, minimum: 0 }
+              covered: { type: integer, minimum: 0 }
+              uncovered: { type: integer, minimum: 0 }
+        topTeachers:
+          type: array
+          items:
+            type: object
+            required: [teacherId, teacherName, employeeCode, count, completed]
+            properties:
+              teacherId: { type: string }
+              teacherName: { type: string }
+              employeeCode: { type: [string, "null"] }
+              count: { type: integer, minimum: 0 }
+              completed: { type: integer, minimum: 0 }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    CoverageReportData:
+      type: object
+      required: [academicYear, coverage, gaps, stages]
+      properties:
+        academicYear: { type: string }
+        coverage:
+          type: object
+          additionalProperties: true
+        gaps:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        stages:
+          type: array
+          items:
+            type: object
+            required: [stage, required, covered, gaps, coverageRate]
+            properties:
+              stage: { type: string }
+              required: { type: integer, minimum: 0 }
+              covered: { type: integer, minimum: 0 }
+              gaps: { type: integer, minimum: 0 }
+              coverageRate: { type: number }
+    TeacherAttendanceReportData:
+      $ref: "#/components/schemas/AttendanceReportData"

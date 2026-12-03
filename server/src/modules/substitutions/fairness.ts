@@ -1,14 +1,15 @@
 import {
   FAIRNESS_POLICY,
   PERIODS,
-  PERIOD_TIMES,
   addDaysToDateKey,
   dateKeyDayOfWeek,
   minutesOfDay,
   parseTimeToMinutes,
   toDateKey,
+  type FairnessWeightKey,
   type SubstitutionScoreBreakdown,
 } from "@classpulse/shared";
+import { getRuntimePeriodTimes, getRuntimeSettings } from "../../config/schoolSettings.js";
 
 export interface FairnessCandidate {
   teacherId: string;
@@ -48,6 +49,7 @@ export interface RankOptions {
   allowOverload?: boolean;
   includeIneligible?: boolean;
   dateKey?: string;
+  weights?: Record<FairnessWeightKey, number>;
 }
 
 export function isWorkingDay(dateKey: string): boolean {
@@ -91,7 +93,7 @@ export function isPeriodRemaining(
   if (dateKey > todayKey) return true;
   if (dateKey < todayKey) return false;
 
-  const timing = PERIOD_TIMES[periodNo];
+  const timing = getRuntimePeriodTimes()[periodNo];
   if (!timing) return false;
   const nowMinutes = minutesOfDay(now);
   return nowMinutes < parseTimeToMinutes(timing.start);
@@ -106,8 +108,8 @@ export function scoreCandidate(
   slot: FairnessSlot,
   dateKey: string,
   allowOverload = false,
+  weights: Record<FairnessWeightKey, number> = getRuntimeSettings().fairnessWeights,
 ): ScoredCandidate {
-  const weights = FAIRNESS_POLICY.weights;
   const reasons: string[] = [];
   const blockedBy: string[] = [];
 
@@ -212,7 +214,7 @@ export function rankCandidates(
   const allowOverload = options.allowOverload ?? false;
   const dateKey = options.dateKey ?? toDateKey();
   return candidates
-    .map((candidate) => scoreCandidate(candidate, slot, dateKey, allowOverload))
+    .map((candidate) => scoreCandidate(candidate, slot, dateKey, allowOverload, options.weights))
     .filter((candidate) => (options.includeIneligible ? true : candidate.eligible))
     .sort((first, second) => {
       if (first.eligible !== second.eligible) return first.eligible ? -1 : 1;

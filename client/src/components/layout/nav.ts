@@ -1,11 +1,13 @@
 import {
   BarChart3,
+  Bell,
   BookOpen,
   BookOpenCheck,
   Building2,
   CalendarCheck,
   CalendarRange,
   ClipboardList,
+  Gauge,
   LayoutDashboard,
   Settings,
   Shuffle,
@@ -55,14 +57,15 @@ export const adminNav: NavSection[] = [
     items: [
       { label: "Attendance", to: "/admin/attendance", icon: CalendarCheck },
       { label: "Leave requests", to: "/admin/leaves", icon: ClipboardList },
-      { label: "Reports", to: "/admin/reports", icon: BarChart3, soon: "P7" },
+      { label: "Reports", to: "/admin/reports", icon: BarChart3 },
     ],
   },
   {
     label: "System",
     items: [
+      { label: "Notifications", to: "/admin/notifications", icon: Bell },
       { label: "Audit log", to: "/admin/audit", icon: ClipboardList },
-      { label: "Settings", to: "/admin/settings", icon: Settings, soon: "P7" },
+      { label: "Settings", to: "/admin/settings", icon: Settings },
     ],
   },
 ];
@@ -79,12 +82,14 @@ export const teacherNav: NavSection[] = [
       { label: "My timetable", to: "/teacher/timetable", icon: CalendarRange },
       { label: "My attendance", to: "/teacher/attendance", icon: CalendarCheck },
       { label: "Substitutions", to: "/teacher/substitutions", icon: Shuffle },
+      { label: "My workload", to: "/teacher/workload", icon: Gauge },
     ],
   },
   {
     label: "Personal",
     items: [
       { label: "Leave requests", to: "/teacher/leaves", icon: ClipboardList },
+      { label: "Notifications", to: "/teacher/notifications", icon: Bell },
       { label: "My profile", to: "/teacher/profile", icon: UserRound },
     ],
   },

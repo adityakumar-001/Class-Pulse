@@ -1,5 +1,4 @@
 import { Route, Routes } from "react-router-dom";
-import { BarChart3, Settings, type LucideIcon } from "lucide-react";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { TeacherShell } from "@/components/layout/TeacherShell";
 import { ApprovalsPage } from "@/features/approvals/ApprovalsPage";
@@ -16,7 +15,11 @@ import { RegisterPage } from "@/features/auth/RegisterPage";
 import { PendingPage } from "@/features/auth/PendingPage";
 import { AdminLeavesPage } from "@/features/leaves/AdminLeavesPage";
 import { TeacherLeavePage } from "@/features/leaves/TeacherLeavePage";
+import { NotificationsPage } from "@/features/notifications/NotificationsPage";
 import { ProfilePage } from "@/features/profile/ProfilePage";
+import { ReportsPage } from "@/features/reports/ReportsPage";
+import { TeacherWorkloadPage } from "@/features/reports/TeacherWorkloadPage";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 import { SubjectsPage } from "@/features/subjects/SubjectsPage";
 import { AdminSubstitutionsPage } from "@/features/substitutions/AdminSubstitutionsPage";
 import { TeacherSubstitutionsPage } from "@/features/substitutions/TeacherSubstitutionsPage";
@@ -24,47 +27,10 @@ import { AdminTimetablePage } from "@/features/timetables/AdminTimetablePage";
 import { TeacherTimetablePage } from "@/features/timetables/TeacherTimetablePage";
 import { TeacherDetailPage } from "@/features/teachers/TeacherDetailPage";
 import { TeachersPage } from "@/features/teachers/TeachersPage";
-import { ComingSoon, type ComingSoonProps } from "@/features/placeholder/ComingSoon";
 import { LandingPage } from "@/pages/LandingPage";
 import { ForbiddenPage } from "@/pages/ForbiddenPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { GuestOnly, RequireAuth } from "./guards";
-
-interface SoonRoute extends ComingSoonProps {
-  path: string;
-  icon: LucideIcon;
-}
-
-const adminSoonRoutes: SoonRoute[] = [
-  {
-    path: "reports",
-    title: "Reports & insights",
-    phase: "Phase 7",
-    icon: BarChart3,
-    description:
-      "Attendance trends, workload distribution, duty compliance, coverage, and fairness — all exportable.",
-    bullets: [
-      "Attendance and short-duty trends",
-      "Workload and substitution fairness",
-      "Section-subject coverage report",
-      "CSV export for the school office",
-    ],
-  },
-  {
-    path: "settings",
-    title: "School settings",
-    phase: "Phase 7",
-    icon: Settings,
-    description:
-      "Configure the school profile, bell times, duty target, fairness weights, and Saturday rules in one audited place.",
-    bullets: [
-      "8-hour campus window and break rules",
-      "Attendance cutoff and late policy",
-      "Fairness weight sliders (sum to 100%)",
-      "Change history and audit notes",
-    ],
-  },
-];
 
 export function AppRoutes() {
   return (
@@ -92,22 +58,10 @@ export function AppRoutes() {
           <Route path="timetable" element={<AdminTimetablePage />} />
           <Route path="substitutions" element={<AdminSubstitutionsPage />} />
           <Route path="leaves" element={<AdminLeavesPage />} />
+          <Route path="reports" element={<ReportsPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
           <Route path="audit" element={<AuditPage />} />
-          {adminSoonRoutes.map((route) => (
-            <Route
-              key={route.path}
-              path={route.path}
-              element={
-                <ComingSoon
-                  title={route.title}
-                  description={route.description}
-                  phase={route.phase}
-                  icon={route.icon}
-                  bullets={route.bullets}
-                />
-              }
-            />
-          ))}
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
 
@@ -121,6 +75,8 @@ export function AppRoutes() {
           <Route path="substitutions" element={<TeacherSubstitutionsPage />} />
           <Route path="leave" element={<TeacherLeavePage />} />
           <Route path="leaves" element={<TeacherLeavePage />} />
+          <Route path="workload" element={<TeacherWorkloadPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
         </Route>
       </Route>
 

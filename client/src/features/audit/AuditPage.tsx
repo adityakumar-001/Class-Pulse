@@ -99,6 +99,8 @@ export function AuditPage() {
   const [entityType, setEntityType] = useState("");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -107,31 +109,24 @@ export function AuditPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [action, entityType]);
+  }, [action, entityType, debouncedSearch, from, to]);
 
   const query = useQuery({
-    queryKey: ["admin", "audit", { page, action, entityType }],
+    queryKey: ["admin", "audit", { page, action, entityType, debouncedSearch, from, to }],
     queryFn: () =>
       adminApi.auditLogs({
         page,
         limit: 20,
         action: action || undefined,
         entityType: entityType || undefined,
+        search: debouncedSearch || undefined,
+        from: from || undefined,
+        to: to || undefined,
       }),
   });
 
   const data = query.data;
-  const items = useMemo(() => {
-    const list = data?.items ?? [];
-    if (!debouncedSearch) return list;
-    const needle = debouncedSearch.toLowerCase();
-    return list.filter(
-      (item) =>
-        item.summary.toLowerCase().includes(needle) ||
-        item.actorName.toLowerCase().includes(needle) ||
-        item.action.toLowerCase().includes(needle),
-    );
-  }, [data?.items, debouncedSearch]);
+  const items = data?.items ?? [];
 
   const actions = useMemo(() => {
     const set = new Set<string>();
@@ -145,14 +140,14 @@ export function AuditPage() {
     return [...set].sort();
   }, [data?.items]);
 
-  const hasFilters = Boolean(action || entityType || debouncedSearch);
+  const hasFilters = Boolean(action || entityType || debouncedSearch || from || to);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="System · Phase 2"
+        eyebrow="System · Phase 7"
         title="Audit log"
-        description="Every approval, suspension, profile edit, and master-data change, with who did it and when."
+        description="Every approval, suspension, profile edit, settings change, and master-data change, with who did it and when. Search and filter across the full history."
         actions={
           <Button
             variant="outline"
@@ -208,7 +203,7 @@ export function AuditPage() {
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search this page…"
+              placeholder="Search the full history…"
               leftIcon={<Search className="h-4 w-4" />}
               className="h-9 w-full text-xs sm:w-60"
               aria-label="Search audit entries"
@@ -239,6 +234,22 @@ export function AuditPage() {
                 </option>
               ))}
             </Select>
+            <Input
+              type="date"
+              value={from}
+              max={to || undefined}
+              onChange={(event) => setFrom(event.target.value)}
+              className="h-9 w-full text-xs sm:w-36"
+              aria-label="Filter from date"
+            />
+            <Input
+              type="date"
+              value={to}
+              min={from || undefined}
+              onChange={(event) => setTo(event.target.value)}
+              className="h-9 w-full text-xs sm:w-36"
+              aria-label="Filter to date"
+            />
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="neutral">
@@ -252,6 +263,8 @@ export function AuditPage() {
                   setAction("");
                   setEntityType("");
                   setSearch("");
+                  setFrom("");
+                  setTo("");
                 }}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400"
               >
@@ -282,7 +295,7 @@ export function AuditPage() {
           title={hasFilters ? "No entries match these filters" : "No activity recorded yet"}
           description={
             hasFilters
-              ? "Try a different action or entity type. Filters only list values present on this page."
+              ? "Try a different search, date range, action, or entity type."
               : "Approving a teacher, editing a profile, or changing a section will create the first entry."
           }
         />

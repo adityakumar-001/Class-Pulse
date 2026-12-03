@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { io, type Socket } from "socket.io-client";
+import type { NotificationRealtimeEvent } from "@classpulse/shared";
 import { useAuthStore } from "@/stores/authStore";
 
 const SOCKET_URL =
@@ -53,6 +54,13 @@ export function RealtimeBridge() {
     socket.on("substitution:uncovered", refreshCover);
     socket.on("leave:submitted", refreshLeaves);
     socket.on("leave:decided", refreshLeaves);
+    socket.on("notification:new", (payload: NotificationRealtimeEvent) => {
+      queryClient.setQueryData(["notifications", "unread"], {
+        unreadCount: payload.unreadCount,
+      });
+      void queryClient.invalidateQueries({ queryKey: ["notifications", "list"] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications", "recent"] });
+    });
 
     return () => {
       socket.disconnect();

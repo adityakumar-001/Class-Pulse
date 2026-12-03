@@ -35,6 +35,7 @@ import {
 } from "../../models/TimetableSlot.js";
 import { User } from "../../models/User.js";
 import { AppError } from "../../utils/AppError.js";
+import { createManyNotifications } from "../notifications/notification.service.js";
 import {
   defaultGenerationSeed,
   generateSchedule,
@@ -837,6 +838,17 @@ export async function publishTimetable(
     timetable.createdBy?.toString() ?? null,
     timetable.publishedBy?.toString() ?? null,
   ]);
+
+  const teachers = await User.find({ role: "teacher", status: "active" }).select("_id").lean();
+  await createManyNotifications(
+    teachers.map((teacher) => teacher._id),
+    {
+      type: "timetable_published",
+      title: `Timetable v${timetable.version} published`,
+      body: `The timetable effective ${timetable.effectiveFrom} is now live. Check your weekly schedule.`,
+      data: { link: "/teacher/timetable", version: timetable.version },
+    },
+  );
 
   return {
     timetable: toSummary(timetable, names),

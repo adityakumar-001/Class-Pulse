@@ -6,6 +6,7 @@ import {
   CalendarRange,
   Clock3,
   Coffee,
+  Printer,
   RefreshCw,
   Users,
 } from "lucide-react";
@@ -29,6 +30,7 @@ import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, formatLongDate } from "@/lib/format";
+import { useAuthStore } from "@/stores/authStore";
 
 const WEEKLY_SLOTS = 48;
 
@@ -40,6 +42,7 @@ function slotTitle(slot: TimetableSlotItem): string {
 }
 
 export function TeacherTimetablePage() {
+  const user = useAuthStore((state) => state.user);
   const query = useQuery({
     queryKey: ["teacher", "timetable"],
     queryFn: () => timetablesApi.mine(),
@@ -138,7 +141,33 @@ export function TeacherTimetablePage() {
   const todaySlots = [...(today?.slots ?? [])].sort((a, b) => a.periodNo - b.periodNo);
 
   return (
-    <div className="space-y-6">
+    <>
+      <div className="print-only space-y-3">
+        <div className="flex items-end justify-between border-b-2 border-slate-800 pb-2">
+          <div>
+            <p className="font-display text-xl font-bold text-slate-900">ClassPulse Public School</p>
+            <p className="text-sm text-slate-600">
+              Weekly timetable · {data.timetable.academicYear} · v{data.timetable.version}
+            </p>
+          </div>
+          <div className="text-right text-sm">
+            <p className="font-semibold text-slate-900">{user?.fullName}</p>
+            <p className="text-slate-600">
+              {teachingSlots.length} teaching periods · {sectionCount} sections
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Printed {formatLongDate()} · effective {formatDate(data.timetable.effectiveFrom)}
+            </p>
+          </div>
+        </div>
+        <TimetableGrid slots={slots} mode="teacher" />
+        <p className="text-[10px] text-slate-500">
+          Free periods are available for preparation, duty, and fair substitution cover. Fixed
+          Saturday specials are marked in the grid.
+        </p>
+      </div>
+
+      <div className="space-y-6 print:hidden">
       <PageHeader
         eyebrow="My work · Phase 5"
         title="My timetable"
@@ -147,6 +176,14 @@ export function TeacherTimetablePage() {
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="success">Published v{data.timetable.version}</Badge>
             <Badge variant="neutral">{data.timetable.academicYear}</Badge>
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Printer className="h-3.5 w-3.5" />}
+              onClick={() => window.print()}
+            >
+              Print
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -350,6 +387,7 @@ export function TeacherTimetablePage() {
           <TimetableGrid slots={slots} mode="teacher" />
         </div>
       </Card>
-    </div>
+      </div>
+    </>
   );
 }

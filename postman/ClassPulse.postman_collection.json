@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "c1a55b70-0001-4a0e-9d6a-000000000001",
-    "name": "ClassPulse API — Phase 6",
-    "description": "Runnable contract for the ClassPulse API through Phase 6: health, auth, public registration, admin approvals, teacher management, RBAC, catalogs, audit, attendance, assignments, timetable generation/editing/publishing, leave approval, fair cover generation, admin overrides, teacher accept/decline/complete, fairness stats, and CSV export.\n\nRun against the local server with the ClassPulse Local environment:\n\n    postman collection run postman/ClassPulse.postman_collection.json -e postman/ClassPulse.local.postman_environment.json\n\nThe Phase 6 folder picks a random active teacher and a random future working date, so repeated runs do not reuse the same leave row. Seeded admin credentials come from the environment; seeded teacher passwords are documented in the README.",
+    "name": "ClassPulse API — Phase 7",
+    "description": "Runnable contract for the ClassPulse API through Phase 7: health, auth, public registration, admin approvals, teacher management, RBAC, catalogs, audit, attendance, assignments, timetable generation/editing/publishing, leave approval, fair cover generation, admin overrides, teacher accept/decline/complete, fairness stats, CSV export, reports, school settings, in-app notifications, audit search, and print-ready timetable data.\n\nRun against the local server with the ClassPulse Local environment:\n\n    postman collection run postman/ClassPulse.postman_collection.json -e postman/ClassPulse.local.postman_environment.json\n\nThe Phase 6 folder picks a random active teacher and a random future working date, so repeated runs do not reuse the same leave row. The Phase 7 folder reads the settings singleton, saves the same weekly cap back to prove the audited update path, checks rejected weights, exercises every report, and clears notifications. Run folders in chunks because the login limiter allows 10 attempts per 15 minutes. Seeded admin credentials come from the environment; seeded teacher passwords are documented in the README.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -6087,6 +6087,806 @@
                   "  pm.expect(lines[0]).to.include(\"Period\");",
                   "  pm.expect(lines[0]).to.include(\"Substitute\");",
                   "  pm.expect(lines.length).to.eql(Number(pm.collectionVariables.get(\"p6Total\")) + 1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Phase 7 — Reports, settings & notifications",
+      "description": "Settings, reports, notifications, and audit search. The settings write is a no-op that proves the audited update path; report requests use the server default date window so they stay stable over time.",
+      "item": [
+        {
+          "name": "Admin signs in for Phase 7",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@classpulse.school\",\"password\":\"Admin@12345\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "[\"p7AdminId\",\"p7MaxPeriodsPerWeek\",\"p7NotificationId\"].forEach((key) => pm.collectionVariables.unset(key));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin signs in for Phase 7\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.role).to.eql(\"admin\");",
+                  "  pm.collectionVariables.set(\"adminToken\", data.accessToken);",
+                  "  pm.collectionVariables.set(\"p7AdminId\", data.user.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads school settings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "settings"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"School settings are fully materialized\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.schoolName).to.be.a(\"string\");",
+                  "  pm.expect(data.periods.length).to.eql(8);",
+                  "  pm.expect(Object.keys(data.periodTimes).length).to.eql(8);",
+                  "  const weightTotal = Object.values(data.fairnessWeights).reduce(",
+                  "    (sum, value) => sum + value,",
+                  "    0,",
+                  "  );",
+                  "  pm.expect(weightTotal).to.eql(100);",
+                  "  pm.expect(data.requiredDutyMinutes).to.eql(",
+                  "    data.campusMinutesPerDay - data.officialBreakMinutes,",
+                  "  );",
+                  "  pm.collectionVariables.set(\"p7MaxPeriodsPerWeek\", data.maxPeriodsPerWeek);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin saves settings without changing policy",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "settings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"maxPeriodsPerWeek\":{{p7MaxPeriodsPerWeek}}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Settings save is audited and keeps the policy intact\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.settings.maxPeriodsPerWeek).to.eql(",
+                  "    Number(pm.collectionVariables.get(\"p7MaxPeriodsPerWeek\")),",
+                  "  );",
+                  "  pm.expect(data.regenerationRequired).to.eql(false);",
+                  "  pm.expect(data.settings.updatedByName).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin gets a clear validation error for bad weights",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "settings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fairnessWeights\":{\"subjectMatch\":40,\"freePeriods\":25,\"substitutionsTaken\":20,\"loadRatio\":10,\"recency\":4}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Settings validation rejects weights that do not total 100\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  const error = pm.response.json().error;",
+                  "  pm.expect(error.code).to.eql(\"INVALID_SETTINGS\");",
+                  "  pm.expect(error.details.length).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads the attendance report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/attendance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "attendance"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Attendance report returns a trend and per-teacher totals\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.from <= data.to).to.eql(true);",
+                  "  pm.expect(data.trend).to.be.an(\"array\");",
+                  "  pm.expect(data.teachers).to.be.an(\"array\");",
+                  "  pm.expect(data.summary.attendanceRate).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads the workload report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/workload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "workload"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Workload report covers every active teacher\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.items.length).to.be.at.least(60);",
+                  "  pm.expect(data.targetPeriods).to.eql(36);",
+                  "  pm.expect(",
+                  "    data.items.every(",
+                  "      (item) =>",
+                  "        item.effectiveTeachingLoad ===",
+                  "        Math.max(0, item.assignedPeriods - item.missedPeriods + item.substitutionPeriods),",
+                  "    ),",
+                  "  ).to.eql(true);",
+                  "  pm.expect(data.summary.teachers).to.eql(data.items.length);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads the substitution report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/substitutions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "substitutions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Substitution report explains volume and statuses\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.summary.total).to.be.a(\"number\");",
+                  "  pm.expect(data.summary.coverRate).to.be.within(0, 100);",
+                  "  pm.expect(data.statusBreakdown).to.be.an(\"array\");",
+                  "  pm.expect(data.topTeachers).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads the duty report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/duty",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "duty"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Duty report compares recorded minutes with the duty target\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.targetMinutes).to.be.above(0);",
+                  "  pm.expect(data.items).to.be.an(\"array\");",
+                  "  pm.expect(data.summary.complianceRate).to.be.within(0, 100);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads the coverage report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/coverage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "coverage"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Coverage report summarizes assignment gaps by stage\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.academicYear).to.match(/^\\d{4}-\\d{2}$/);",
+                  "  pm.expect(data.coverage.required).to.be.at.least(0);",
+                  "  pm.expect(data.stages).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads the fairness report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/fairness",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "fairness"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Fairness report exposes the runtime weights and period times\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  const total = Object.values(data.weights).reduce((sum, value) => sum + value, 0);",
+                  "  pm.expect(total).to.eql(100);",
+                  "  pm.expect(Object.keys(data.periodTimes).length).to.eql(8);",
+                  "  pm.expect(data.items.length).to.be.at.least(60);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin searches the audit trail for the settings change",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/audit?search=settings.updated&page=1&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "audit"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "settings.updated"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Audit search finds the settings change\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.items).to.be.an(\"array\");",
+                  "  pm.expect(data.items.some((item) => item.action === \"settings.updated\")).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin lists notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications?page=1&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Notifications are scoped to the signed-in user\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.items).to.be.an(\"array\");",
+                  "  pm.expect(data.unreadCount).to.be.a(\"number\");",
+                  "  pm.collectionVariables.set(",
+                  "    \"p7NotificationId\",",
+                  "    data.items.length > 0 ? data.items[0].id : \"000000000000000000000000\",",
+                  "  );",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin marks one notification read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/{{p7NotificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                "{{p7NotificationId}}",
+                "read"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"A missing notification is handled without leaking another user's data\", function () {",
+                  "  if (pm.collectionVariables.get(\"p7NotificationId\") === \"000000000000000000000000\") {",
+                  "    pm.response.to.have.status(404);",
+                  "  } else {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.readAt).to.not.eql(null);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads the unread count",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/unread-count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                "unread-count"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unread count is a non-negative number\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.unreadCount).to.be.a(\"number\");",
+                  "  pm.expect(data.unreadCount).to.be.at.least(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin marks all notifications read",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                "read-all"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read-all clears the badge\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.updated).to.be.a(\"number\");",
+                  "  pm.expect(data.unreadCount).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher signs in for Phase 7",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"ananya.sharma@classpulse.school\",\"password\":\"Teacher@12345\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher signs in for Phase 7\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.user.role).to.eql(\"teacher\");",
+                  "  pm.collectionVariables.set(\"teacherToken\", data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher reads own workload",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/workload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "workload"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher sees own effective load and fairness score\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.item.effectiveTeachingLoad).to.eql(",
+                  "    Math.max(",
+                  "      0,",
+                  "      data.item.assignedPeriods -",
+                  "        data.item.missedPeriods +",
+                  "        data.item.substitutionPeriods,",
+                  "    ),",
+                  "  );",
+                  "  pm.expect(data.targetPeriods).to.be.above(0);",
+                  "  pm.expect(data.item.fairnessScore).to.be.within(0, 100);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher reads own attendance report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/reports/attendance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "reports",
+                "attendance"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher sees own monthly attendance\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.from <= data.to).to.eql(true);",
+                  "  pm.expect(data.teachers.length).to.be.at.most(1);",
+                  "  pm.expect(data.summary).to.be.an(\"object\");",
                   "});"
                 ]
               }

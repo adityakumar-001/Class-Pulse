@@ -128,6 +128,11 @@ export const adminApi = {
         limit: params.limit,
         entityType: params.entityType,
         action: params.action,
+        actorId: params.actorId,
+        entityId: params.entityId,
+        search: params.search,
+        from: params.from,
+        to: params.to,
       })}`,
     );
   },

@@ -68,6 +68,35 @@ export function parseTimeToMinutes(value: string): number {
   return (hours ?? 0) * 60 + (minutes ?? 0);
 }
 
+/** Convert 495 to "08:15". */
+export function minutesToTime(value: number): string {
+  const safe = Math.max(0, Math.min(24 * 60, Math.round(value)));
+  const hours = Math.floor(safe / 60);
+  const minutes = safe % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+/**
+ * Derive bell times from the settings document. Periods run back to back with
+ * the configured lunch break inserted after its period. The same helper feeds
+ * the settings preview and cover generation, so they cannot drift.
+ */
+export function buildPeriodTimes(
+  firstPeriodStart: string,
+  periods: ReadonlyArray<{ periodNo: number; durationMinutes: number }>,
+  lunch: { afterPeriod: number; durationMinutes: number },
+): Record<number, { start: string; end: string }> {
+  let cursor = parseTimeToMinutes(firstPeriodStart);
+  const times: Record<number, { start: string; end: string }> = {};
+  for (const period of [...periods].sort((a, b) => a.periodNo - b.periodNo)) {
+    const start = cursor;
+    cursor += period.durationMinutes;
+    times[period.periodNo] = { start: minutesToTime(start), end: minutesToTime(cursor) };
+    if (period.periodNo === lunch.afterPeriod) cursor += lunch.durationMinutes;
+  }
+  return times;
+}
+
 /** Build a Date for a school-timezone date key and wall-clock time. */
 export function dateKeyToDate(dateKey: string, time = "00:00"): Date {
   return new Date(`${dateKey}T${time}:00${ATTENDANCE_POLICY.utcOffset}`);

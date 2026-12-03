@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, LogOut, Menu, Settings, Sparkles, UserRound } from "lucide-react";
+import { ChevronDown, LogOut, Menu, Settings, Sparkles, UserRound } from "lucide-react";
 import type { Role } from "@classpulse/shared";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -8,6 +8,7 @@ import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/Drawer";
 import { Logo } from "@/components/shared/Logo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { authApi } from "@/features/auth/api";
+import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { cn } from "@/lib/cn";
 import { useAuthStore } from "@/stores/authStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -115,13 +116,13 @@ function SidebarContent({ role, nav }: DashboardShellProps) {
       <div className="relative shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-indigo-900 p-3.5 text-white shadow-lg shadow-brand-900/20">
         <Sparkles className="absolute -right-3 -top-3 h-16 w-16 text-white/10" />
         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-200">
-          Phase 6 live
+          Phase 7 live
         </p>
-        <p className="mt-1 text-sm font-semibold">Fair cover for every absence</p>
+        <p className="mt-1 text-sm font-semibold">Reports, settings & notices</p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/20">
           <div className="h-full w-full rounded-full bg-mint-400" />
         </div>
-        <p className="mt-2 text-[11px] text-brand-100">Next: reports & settings</p>
+        <p className="mt-2 text-[11px] text-brand-100">Audited policy, exports, and print-ready grids</p>
       </div>
 
       <div className="flex shrink-0 items-center gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
@@ -291,18 +292,10 @@ export function DashboardShell({ role, nav }: DashboardShellProps) {
             <div className="ml-auto flex items-center gap-2">
               <Badge variant="mint" className="hidden sm:inline-flex">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                Phase 6
+                Phase 7
               </Badge>
               <ThemeToggle />
-              <button
-                type="button"
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
-                aria-label="Notifications"
-                title="Notifications arrive in a later phase"
-              >
-                <Bell className="h-[18px] w-[18px]" />
-                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-brand-500 ring-2 ring-white dark:ring-ink-950" />
-              </button>
+              <NotificationBell />
               <div className="mx-1 hidden h-6 w-px bg-slate-200 dark:bg-white/10 sm:block" />
               <UserMenu role={role} />
             </div>

@@ -34,6 +34,8 @@ const auditLogSchema = new Schema<AuditLogShape>(
 
 auditLogSchema.index({ createdAt: -1 });
 auditLogSchema.index({ entityType: 1, entityId: 1, createdAt: -1 });
+auditLogSchema.index({ action: 1, createdAt: -1 });
+auditLogSchema.index({ actorId: 1, createdAt: -1 });
 
 export type AuditLogDocument = HydratedDocument<AuditLogShape>;
 

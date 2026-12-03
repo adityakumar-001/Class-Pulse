@@ -18,6 +18,7 @@ import {
   type TeacherSubjectRef,
 } from "@classpulse/shared";
 import { emitLeaveEvent } from "../../realtime/socket.js";
+import { createNotification, notifyAdmins } from "../notifications/notification.service.js";
 import { Holiday } from "../../models/Holiday.js";
 import { LeaveRequest } from "../../models/LeaveRequest.js";
 import { Subject } from "../../models/Subject.js";
@@ -244,6 +245,12 @@ export async function submitLeave(
     },
     "submitted",
   );
+  await notifyAdmins({
+    type: "leave_submitted",
+    title: "New leave request",
+    body: `${item.teacherName} requested ${item.workingDays} working day${item.workingDays === 1 ? "" : "s"} of leave.`,
+    data: { link: "/admin/leaves", leaveId: item.id },
+  });
   return item;
 }
 
@@ -453,6 +460,16 @@ export async function reviewLeave(
     },
     "decided",
   );
+  await createNotification({
+    userId: request.teacherId,
+    type: "leave_decided",
+    title: request.status === "approved" ? "Leave approved" : "Leave not approved",
+    body:
+      request.status === "approved"
+        ? `Your leave for ${request.fromDateKey} to ${request.toDateKey} was approved. ${substitutionsCreated} cover assignment${substitutionsCreated === 1 ? "" : "s"} created.`
+        : (request.reviewNote || "Contact the school office if you need more information."),
+    data: { link: "/teacher/leaves", leaveId: request.id },
+  });
 
   return {
     request,

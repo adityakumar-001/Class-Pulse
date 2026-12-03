@@ -1,6 +1,5 @@
 import { Types } from "mongoose";
 import {
-  ATTENDANCE_POLICY,
   ATTENDANCE_STATUS_PRIORITY,
   addDaysToDateKey,
   calculateCampusDuty,
@@ -34,6 +33,7 @@ import {
 } from "@classpulse/shared";
 import { emitAttendanceMarked } from "../../realtime/socket.js";
 import { logger } from "../../config/logger.js";
+import { getRuntimeAttendancePolicy } from "../../config/schoolSettings.js";
 import { Holiday, type HolidayDocument } from "../../models/Holiday.js";
 import {
   releaseTeacherCover,
@@ -375,7 +375,7 @@ interface AdminEntryContext {
 }
 
 function defaultLateCheckIn(dateKey: string): Date {
-  const cutoff = parseTimeToMinutes(ATTENDANCE_POLICY.cutoff) + 15;
+  const cutoff = parseTimeToMinutes(getRuntimeAttendancePolicy().cutoff) + 15;
   const hours = Math.floor(cutoff / 60);
   const minutes = cutoff % 60;
   return dateKeyToDate(
@@ -423,13 +423,13 @@ async function applyAdminEntry(context: AdminEntryContext): Promise<AttendanceLi
     checkOutAt = null;
   } else {
     if (context.status === "present") {
-      if (!checkInAt) checkInAt = dateKeyToDate(context.dateKey, ATTENDANCE_POLICY.dayStart);
-      if (!checkOutAt) checkOutAt = dateKeyToDate(context.dateKey, ATTENDANCE_POLICY.dayEnd);
+      if (!checkInAt) checkInAt = dateKeyToDate(context.dateKey, getRuntimeAttendancePolicy().dayStart);
+      if (!checkOutAt) checkOutAt = dateKeyToDate(context.dateKey, getRuntimeAttendancePolicy().dayEnd);
     } else if (context.status === "late") {
       if (!checkInAt) checkInAt = defaultLateCheckIn(context.dateKey);
-      if (!checkOutAt) checkOutAt = dateKeyToDate(context.dateKey, ATTENDANCE_POLICY.dayEnd);
+      if (!checkOutAt) checkOutAt = dateKeyToDate(context.dateKey, getRuntimeAttendancePolicy().dayEnd);
     } else if (context.status === "half_day") {
-      if (!checkInAt) checkInAt = dateKeyToDate(context.dateKey, ATTENDANCE_POLICY.dayStart);
+      if (!checkInAt) checkInAt = dateKeyToDate(context.dateKey, getRuntimeAttendancePolicy().dayStart);
       if (!checkOutAt) checkOutAt = dateKeyToDate(context.dateKey, "12:00");
     }
   }
@@ -440,12 +440,12 @@ async function applyAdminEntry(context: AdminEntryContext): Promise<AttendanceLi
 
   const breakdown =
     checkInAt && checkOutAt
-      ? calculateCampusDuty(checkInAt, checkOutAt)
+      ? calculateCampusDuty(checkInAt, checkOutAt, getRuntimeAttendancePolicy())
       : { campusMinutes: 0, breakMinutes: 0, dutyMinutes: 0 };
   const dutyMinutes = context.dutyMinutes ?? breakdown.dutyMinutes;
   const shortDuty =
     ACTIVE_DUTY_STATUSES.includes(context.status) &&
-    dutyMinutes < ATTENDANCE_POLICY.requiredDutyMinutes;
+    dutyMinutes < getRuntimeAttendancePolicy().requiredDutyMinutes;
   const source: AttendanceSource = context.status === "leave" ? "leave" : "admin";
 
   const document = await TeacherAttendance.findOneAndUpdate(
@@ -671,13 +671,17 @@ export async function recalculateAttendanceDuty(
     );
   }
 
-  const breakdown = calculateCampusDuty(record.checkInAt, record.checkOutAt);
+  const breakdown = calculateCampusDuty(
+    record.checkInAt,
+    record.checkOutAt,
+    getRuntimeAttendancePolicy(),
+  );
   record.campusMinutes = breakdown.campusMinutes;
   record.breakMinutes = breakdown.breakMinutes;
   record.dutyMinutes = breakdown.dutyMinutes;
   record.shortDuty =
     ACTIVE_DUTY_STATUSES.includes(record.status) &&
-    breakdown.dutyMinutes < ATTENDANCE_POLICY.requiredDutyMinutes;
+    breakdown.dutyMinutes < getRuntimeAttendancePolicy().requiredDutyMinutes;
   record.source = "admin";
   record.markedBy = new Types.ObjectId(admin.id);
   record.markedByName = admin.fullName;
@@ -730,12 +734,12 @@ export async function getTeacherAttendanceToday(
   } else if (record?.checkInAt) {
     canCheckIn = false;
     reason = record.checkOutAt ? "Your campus day is complete." : "You are already checked in.";
-  } else if (currentMinutes < parseTimeToMinutes(ATTENDANCE_POLICY.checkInOpens)) {
+  } else if (currentMinutes < parseTimeToMinutes(getRuntimeAttendancePolicy().checkInOpens)) {
     canCheckIn = false;
-    reason = `Check-in opens at ${ATTENDANCE_POLICY.checkInOpens}.`;
-  } else if (currentMinutes > parseTimeToMinutes(ATTENDANCE_POLICY.dayEnd)) {
+    reason = `Check-in opens at ${getRuntimeAttendancePolicy().checkInOpens}.`;
+  } else if (currentMinutes > parseTimeToMinutes(getRuntimeAttendancePolicy().dayEnd)) {
     canCheckIn = false;
-    reason = `The campus day ended at ${ATTENDANCE_POLICY.dayEnd}. Ask the admin to mark you present.`;
+    reason = `The campus day ended at ${getRuntimeAttendancePolicy().dayEnd}. Ask the admin to mark you present.`;
   }
 
   return {
@@ -767,11 +771,11 @@ export async function checkInTeacher(teacherId: string): Promise<AttendanceCheck
   const now = new Date();
   const currentMinutes = minutesOfDay(now);
   if (
-    currentMinutes < parseTimeToMinutes(ATTENDANCE_POLICY.checkInOpens) ||
-    currentMinutes > parseTimeToMinutes(ATTENDANCE_POLICY.dayEnd)
+    currentMinutes < parseTimeToMinutes(getRuntimeAttendancePolicy().checkInOpens) ||
+    currentMinutes > parseTimeToMinutes(getRuntimeAttendancePolicy().dayEnd)
   ) {
     throw AppError.badRequest(
-      `Check-in is open from ${ATTENDANCE_POLICY.checkInOpens} to ${ATTENDANCE_POLICY.dayEnd}.`,
+      `Check-in is open from ${getRuntimeAttendancePolicy().checkInOpens} to ${getRuntimeAttendancePolicy().dayEnd}.`,
       "OUTSIDE_SCHOOL_HOURS",
     );
   }
@@ -801,7 +805,7 @@ export async function checkInTeacher(teacherId: string): Promise<AttendanceCheck
   }
 
   const status: AttendanceStatus =
-    currentMinutes > parseTimeToMinutes(ATTENDANCE_POLICY.cutoff) ? "late" : "present";
+    currentMinutes > parseTimeToMinutes(getRuntimeAttendancePolicy().cutoff) ? "late" : "present";
   const document = await TeacherAttendance.findOneAndUpdate(
     { teacherId: new Types.ObjectId(teacherId), dateKey },
     {
@@ -865,14 +869,14 @@ export async function checkOutTeacher(teacherId: string): Promise<AttendanceChec
     throw AppError.badRequest("Check-out must be after check-in.", "INVALID_TIME_RANGE");
   }
 
-  const breakdown = calculateCampusDuty(record.checkInAt, now);
+  const breakdown = calculateCampusDuty(record.checkInAt, now, getRuntimeAttendancePolicy());
   record.checkOutAt = now;
   record.campusMinutes = breakdown.campusMinutes;
   record.breakMinutes = breakdown.breakMinutes;
   record.dutyMinutes = breakdown.dutyMinutes;
   record.shortDuty =
     ACTIVE_DUTY_STATUSES.includes(record.status) &&
-    breakdown.dutyMinutes < ATTENDANCE_POLICY.requiredDutyMinutes;
+    breakdown.dutyMinutes < getRuntimeAttendancePolicy().requiredDutyMinutes;
   await record.save();
 
   emitAttendanceMarked({
@@ -1011,7 +1015,7 @@ export async function getTeacherAttendanceMonth(
       if (record.shortDuty) counts.shortDutyDays += 1;
       if (
         ACTIVE_DUTY_STATUSES.includes(record.status) &&
-        record.dutyMinutes >= ATTENDANCE_POLICY.requiredDutyMinutes
+        record.dutyMinutes >= getRuntimeAttendancePolicy().requiredDutyMinutes
       ) {
         counts.compliantDays += 1;
       }
@@ -1021,7 +1025,7 @@ export async function getTeacherAttendanceMonth(
   }
 
   const activeDutyDays = counts.compliantDays + counts.shortDutyDays;
-  const expectedDutyMinutes = activeDutyDays * ATTENDANCE_POLICY.requiredDutyMinutes;
+  const expectedDutyMinutes = activeDutyDays * getRuntimeAttendancePolicy().requiredDutyMinutes;
   const complianceRate =
     activeDutyDays > 0 ? Math.round((counts.compliantDays / activeDutyDays) * 100) : 0;
 
@@ -1030,7 +1034,7 @@ export async function getTeacherAttendanceMonth(
     monthLabel: new Intl.DateTimeFormat("en-IN", {
       month: "long",
       year: "numeric",
-      timeZone: ATTENDANCE_POLICY.timezone,
+      timeZone: getRuntimeAttendancePolicy().timezone,
     }).format(dateKeyToDate(first, "12:00")),
     days,
     counts,
@@ -1097,7 +1101,7 @@ function csvValue(value: string | number | boolean | null | undefined): string {
 function formatCsvTime(value: Date | null): string {
   if (!value) return "";
   return new Intl.DateTimeFormat("en-GB", {
-    timeZone: ATTENDANCE_POLICY.timezone,
+    timeZone: getRuntimeAttendancePolicy().timezone,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",

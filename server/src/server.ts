@@ -4,10 +4,13 @@ import { logger } from "./config/logger.js";
 import { connectDatabase, disconnectDatabase } from "./config/db.js";
 import { createApp } from "./app.js";
 import { disconnectSocketClients, initSocket } from "./realtime/socket.js";
+import { ensureSchoolSettings } from "./config/schoolSettings.js";
+import { startSchedulers, stopSchedulers } from "./jobs/scheduler.js";
 import { seedAdmin } from "./seed/seedAdmin.js";
 
 async function bootstrap(): Promise<void> {
   await connectDatabase();
+  await ensureSchoolSettings();
   const seeded = await seedAdmin();
 
   if (seeded.created) {
@@ -25,6 +28,7 @@ async function bootstrap(): Promise<void> {
       { port: env.PORT, environment: env.NODE_ENV },
       `ClassPulse API listening on http://localhost:${env.PORT}${"/api/v1/health"}`,
     );
+    startSchedulers();
   });
 
   let shuttingDown = false;
@@ -39,6 +43,7 @@ async function bootstrap(): Promise<void> {
     }, 10_000);
     forceExit.unref();
 
+    stopSchedulers();
     disconnectSocketClients();
     server.close(async () => {
       try {

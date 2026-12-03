@@ -4,8 +4,10 @@ import type {
   AssignmentStrategy,
   AttendanceSource,
   AttendanceStatus,
+  FairnessWeightKey,
   LeaveStatus,
   LeaveType,
+  NotificationType,
   Role,
   Stage,
   SubjectType,
@@ -1129,4 +1131,252 @@ export interface LeaveRealtimeEvent {
   status: LeaveStatus;
   fromDateKey: string;
   toDateKey: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 7 — notifications, settings, and reports                      */
+/* ------------------------------------------------------------------ */
+
+export interface NotificationItem {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  data: Record<string, unknown> | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationListData {
+  items: NotificationItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  unreadCount: number;
+}
+
+export interface NotificationRealtimeEvent {
+  notification: NotificationItem;
+  unreadCount: number;
+}
+
+export interface SchoolSettingsData {
+  id: string;
+  schoolName: string;
+  academicYear: string;
+  timezone: string;
+  workingDays: number[];
+  dayStart: string;
+  dayEnd: string;
+  campusMinutesPerDay: number;
+  officialBreakMinutes: number;
+  assemblyMinutes: number;
+  firstPeriodStart: string;
+  periods: Array<{ periodNo: number; durationMinutes: number }>;
+  lunch: { afterPeriod: number; durationMinutes: number };
+  attendanceCutoff: string;
+  requiredDutyMinutes: number;
+  maxPeriodsPerDay: number;
+  maxPeriodsPerWeek: number;
+  allowOverloadForSubstitution: boolean;
+  allowGeneralCover: boolean;
+  fairnessWeights: Record<FairnessWeightKey, number>;
+  extraSubjectsPerWeek: number;
+  mainSubjectsStartDay: boolean;
+  saturday: { yogaPeriod: number; activityPeriods: number[] };
+  autoCloseAttendance: boolean;
+  notificationToggles: {
+    substitutions: boolean;
+    leaves: boolean;
+    attendance: boolean;
+    timetables: boolean;
+  };
+  periodTimes: Record<number, { start: string; end: string }>;
+  updatedByName: string | null;
+  updatedAt: string;
+  publishedTimetableVersion: number | null;
+}
+
+export interface SchoolSettingsUpdateInput {
+  schoolName?: string;
+  academicYear?: string;
+  timezone?: string;
+  workingDays?: number[];
+  dayStart?: string;
+  dayEnd?: string;
+  campusMinutesPerDay?: number;
+  officialBreakMinutes?: number;
+  assemblyMinutes?: number;
+  firstPeriodStart?: string;
+  periods?: Array<{ periodNo: number; durationMinutes: number }>;
+  lunch?: { afterPeriod: number; durationMinutes: number };
+  attendanceCutoff?: string;
+  requiredDutyMinutes?: number;
+  maxPeriodsPerDay?: number;
+  maxPeriodsPerWeek?: number;
+  allowOverloadForSubstitution?: boolean;
+  allowGeneralCover?: boolean;
+  fairnessWeights?: Record<FairnessWeightKey, number>;
+  extraSubjectsPerWeek?: number;
+  mainSubjectsStartDay?: boolean;
+  saturday?: { yogaPeriod: number; activityPeriods: number[] };
+  autoCloseAttendance?: boolean;
+  notificationToggles?: {
+    substitutions: boolean;
+    leaves: boolean;
+    attendance: boolean;
+    timetables: boolean;
+  };
+}
+
+export interface SchoolSettingsUpdateResult {
+  settings: SchoolSettingsData;
+  regenerationRequired: boolean;
+  message: string;
+}
+
+export interface AttendanceTrendPoint {
+  dateKey: string;
+  total: number;
+  present: number;
+  absent: number;
+  late: number;
+  halfDay: number;
+  leave: number;
+  shortDuty: number;
+}
+
+export interface AttendanceReportTeacherRow {
+  teacherId: string;
+  teacherName: string;
+  employeeCode: string | null;
+  mainSubject: string | null;
+  records: number;
+  present: number;
+  absent: number;
+  late: number;
+  halfDay: number;
+  leave: number;
+  shortDuty: number;
+  dutyMinutes: number;
+  averageDutyMinutes: number;
+}
+
+export interface AttendanceReportData {
+  from: string;
+  to: string;
+  summary: {
+    records: number;
+    present: number;
+    absent: number;
+    late: number;
+    halfDay: number;
+    leave: number;
+    shortDuty: number;
+    averageDutyMinutes: number;
+    attendanceRate: number;
+  };
+  trend: AttendanceTrendPoint[];
+  teachers: AttendanceReportTeacherRow[];
+}
+
+export interface WorkloadReportData {
+  weekStartKey: string;
+  weekEndKey: string;
+  targetPeriods: number;
+  items: TeacherWeeklyStatItem[];
+  summary: {
+    teachers: number;
+    averageEffectiveLoad: number;
+    averageFairnessScore: number;
+    overloadedTeachers: number;
+    underloadedTeachers: number;
+    totalSubstitutions: number;
+  };
+}
+
+export interface SubstitutionReportData {
+  from: string;
+  to: string;
+  summary: {
+    total: number;
+    covered: number;
+    uncovered: number;
+    pending: number;
+    accepted: number;
+    completed: number;
+    fallback: number;
+    cancelled: number;
+    coverRate: number;
+    teachersUsed: number;
+  };
+  statusBreakdown: Array<{ status: SubstitutionStatus; count: number }>;
+  trend: Array<{ dateKey: string; total: number; covered: number; uncovered: number }>;
+  topTeachers: Array<{
+    teacherId: string;
+    teacherName: string;
+    employeeCode: string | null;
+    count: number;
+    completed: number;
+  }>;
+  items: Array<{
+    id: string;
+    dateKey: string;
+    periodNo: number;
+    sectionCode: string;
+    subjectName: string;
+    absentTeacherName: string;
+    substituteTeacherName: string | null;
+    status: SubstitutionStatus;
+    reason: SubstitutionReason;
+  }>;
+}
+
+export interface DutyReportRow {
+  teacherId: string;
+  teacherName: string;
+  employeeCode: string | null;
+  records: number;
+  presentDays: number;
+  shortDutyDays: number;
+  dutyMinutes: number;
+  averageDutyMinutes: number;
+  complianceRate: number;
+}
+
+export interface DutyReportData {
+  from: string;
+  to: string;
+  targetMinutes: number;
+  summary: {
+    teachers: number;
+    records: number;
+    averageDutyMinutes: number;
+    complianceRate: number;
+    shortDutyDays: number;
+    expectedDutyMinutes: number;
+  };
+  items: DutyReportRow[];
+}
+
+export interface CoverageStageRow {
+  stage: string;
+  required: number;
+  covered: number;
+  gaps: number;
+  coverageRate: number;
+}
+
+export interface FairnessReportData extends FairnessData {
+  targetPeriods: number;
+  weights: Record<FairnessWeightKey, number>;
+  periodTimes: Record<number, { start: string; end: string }>;
+}
+
+export interface CoverageReportData {
+  academicYear: string;
+  coverage: AssignmentCoverage;
+  gaps: AssignmentGap[];
+  stages: CoverageStageRow[];
 }

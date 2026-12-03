@@ -1,4 +1,5 @@
 import { connectDatabase, disconnectDatabase } from "../config/db.js";
+import { ensureSchoolSettings } from "../config/schoolSettings.js";
 import { seedAdmin } from "./seedAdmin.js";
 import { seedAssignments } from "./seedAssignments.js";
 import { seedAttendance } from "./seedAttendance.js";
@@ -8,6 +9,7 @@ import { seedTimetable } from "./seedTimetable.js";
 
 async function main(): Promise<void> {
   await connectDatabase();
+  await ensureSchoolSettings();
 
   const admin = await seedAdmin();
   console.log(
