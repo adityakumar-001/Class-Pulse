@@ -27,12 +27,7 @@ export interface ReportFilters {
 }
 
 export type ReportKind =
-  | "attendance"
-  | "workload"
-  | "substitutions"
-  | "coverage"
-  | "duty"
-  | "fairness";
+  "attendance" | "workload" | "substitutions" | "coverage" | "duty" | "fairness";
 
 export interface TeacherWorkloadData {
   weekStartKey: string;
@@ -41,7 +36,10 @@ export interface TeacherWorkloadData {
   item: TeacherWeeklyStatItem;
 }
 
-function reportParams(kind: ReportKind, filters: ReportFilters): Record<string, string | undefined> {
+function reportParams(
+  kind: ReportKind,
+  filters: ReportFilters,
+): Record<string, string | undefined> {
   if (kind === "workload" || kind === "fairness") {
     return { weekStart: filters.weekStart };
   }

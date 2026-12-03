@@ -98,7 +98,10 @@ export function NotificationsPage() {
     mutationFn: () => notificationApi.markAllRead(),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      toast.success("All caught up", `${result.updated} notification${result.updated === 1 ? "" : "s"} marked read.`);
+      toast.success(
+        "All caught up",
+        `${result.updated} notification${result.updated === 1 ? "" : "s"} marked read.`,
+      );
     },
     onError: (error) => toast.error("Could not mark all read", errorMessage(error)),
   });

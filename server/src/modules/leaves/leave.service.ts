@@ -92,8 +92,7 @@ function assertRange(fromDateKey: string, toDateKey: string): void {
     );
   }
   const days =
-    (Date.parse(`${toDateKey}T00:00:00Z`) - Date.parse(`${fromDateKey}T00:00:00Z`)) /
-    86_400_000;
+    (Date.parse(`${toDateKey}T00:00:00Z`) - Date.parse(`${fromDateKey}T00:00:00Z`)) / 86_400_000;
   if (days + 1 > FAIRNESS_POLICY.maxLeaveDays) {
     throw AppError.badRequest(
       `Keep leave requests to ${FAIRNESS_POLICY.maxLeaveDays} days or fewer.`,
@@ -102,7 +101,10 @@ function assertRange(fromDateKey: string, toDateKey: string): void {
   }
 }
 
-export async function workingDatesBetween(fromDateKey: string, toDateKey: string): Promise<string[]> {
+export async function workingDatesBetween(
+  fromDateKey: string,
+  toDateKey: string,
+): Promise<string[]> {
   const dates: string[] = [];
   let cursor = fromDateKey;
   while (cursor <= toDateKey) {
@@ -197,16 +199,10 @@ export async function submitLeave(
 ): Promise<LeaveRequestItem> {
   assertRange(input.fromDateKey, input.toDateKey);
   if (input.toDateKey < toDateKey()) {
-    throw AppError.badRequest(
-      "Leave requests cannot end in the past.",
-      "INVALID_DATE_RANGE",
-    );
+    throw AppError.badRequest("Leave requests cannot end in the past.", "INVALID_DATE_RANGE");
   }
   if (input.fromDateKey < toDateKey()) {
-    throw AppError.badRequest(
-      "Leave requests cannot start in the past.",
-      "INVALID_DATE_RANGE",
-    );
+    throw AppError.badRequest("Leave requests cannot start in the past.", "INVALID_DATE_RANGE");
   }
 
   const overlap = await LeaveRequest.findOne({
@@ -254,10 +250,7 @@ export async function submitLeave(
   return item;
 }
 
-export async function cancelLeave(
-  leaveId: string,
-  teacherId: string,
-): Promise<LeaveCancelResult> {
+export async function cancelLeave(leaveId: string, teacherId: string): Promise<LeaveCancelResult> {
   const document = await LeaveRequest.findById(leaveId);
   if (!document) {
     throw AppError.notFound("Leave request not found.", "LEAVE_NOT_FOUND");
@@ -266,10 +259,7 @@ export async function cancelLeave(
     throw AppError.forbidden("This leave request is not yours.", "NOT_YOUR_LEAVE");
   }
   if (document.status !== "pending") {
-    throw AppError.conflict(
-      "Only a pending request can be cancelled.",
-      "LEAVE_ALREADY_REVIEWED",
-    );
+    throw AppError.conflict("Only a pending request can be cancelled.", "LEAVE_ALREADY_REVIEWED");
   }
   document.status = "cancelled";
   await document.save();
@@ -356,10 +346,7 @@ async function affectedPeriodsFor(teacherId: string, dates: string[]): Promise<n
     { $group: { _id: "$dayOfWeek", count: { $sum: 1 } } },
   ]);
   const byDay = new Map(counts.map((row) => [row._id, row.count]));
-  return dates.reduce(
-    (total, dateKey) => total + (byDay.get(dateKeyDayOfWeek(dateKey)) ?? 0),
-    0,
-  );
+  return dates.reduce((total, dateKey) => total + (byDay.get(dateKeyDayOfWeek(dateKey)) ?? 0), 0);
 }
 
 export async function reviewLeave(
@@ -372,10 +359,7 @@ export async function reviewLeave(
     throw AppError.notFound("Leave request not found.", "LEAVE_NOT_FOUND");
   }
   if (document.status !== "pending") {
-    throw AppError.conflict(
-      "This request has already been reviewed.",
-      "LEAVE_ALREADY_REVIEWED",
-    );
+    throw AppError.conflict("This request has already been reviewed.", "LEAVE_ALREADY_REVIEWED");
   }
 
   const today = toDateKey();
@@ -441,10 +425,7 @@ export async function reviewLeave(
       uncoveredSlots += own.filter((substitution) => substitution.status === "uncovered").length;
     }
 
-    impact.affectedPeriods = await affectedPeriodsFor(
-      document.teacherId.toString(),
-      dates,
-    );
+    impact.affectedPeriods = await affectedPeriodsFor(document.teacherId.toString(), dates);
     impact.coverablePeriods = Math.max(0, impact.affectedPeriods - uncoveredSlots);
     impact.uncoveredPeriods = uncoveredSlots;
   }
@@ -467,7 +448,7 @@ export async function reviewLeave(
     body:
       request.status === "approved"
         ? `Your leave for ${request.fromDateKey} to ${request.toDateKey} was approved. ${substitutionsCreated} cover assignment${substitutionsCreated === 1 ? "" : "s"} created.`
-        : (request.reviewNote || "Contact the school office if you need more information."),
+        : request.reviewNote || "Contact the school office if you need more information.",
     data: { link: "/teacher/leaves", leaveId: request.id },
   });
 

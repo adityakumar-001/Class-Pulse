@@ -2,7 +2,7 @@
 
 A school management system for **teacher attendance, subject allocation, timetable generation, substitutions, and workload fairness**.
 
-> **Current status:** Phase 7 is complete — attendance, workload, substitution, duty, coverage, and fairness reports with CSV export, audited school settings with bell-schedule guardrails, an in-app notification center, background maintenance, audit search, and print-ready timetables. Phase 6 cover and fairness, Phase 5 timetables, Phase 4 assignments, Phase 3 attendance, and Phase 2 master data remain fully live. Phase 8 (hardening and deployment) is next.
+> **Current status:** Phase 8 is complete — the full Playwright journey, CI gate, load probe, backup/restore verification, Docker single-origin deployment, and handover runbook are in place. All phases (0–8) are live.
 
 ---
 
@@ -34,21 +34,29 @@ Open **http://localhost:5173**.
 
 **Demo teacher:** `ananya.sharma@classpulse.school` / `Teacher@12345` — all 60 seeded teachers share this demo password. Four pending applicants (`ritika.bose@…`, `farhan.ali@…`, `divya.nair@…`, `manav.gupta@…`) are waiting in the approval queue.
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Shared package watcher, API on `:4000`, client on `:5173` |
-| `npm run typecheck` | Type-check shared, server, and client |
-| `npm run build` | Production build for all three workspaces |
-| `npm run seed` | Create/refresh the admin, master data, 64 teacher accounts, demo attendance, and the published timetable (idempotent) |
-| `npm run format` | Format the repository with Prettier |
+| Command                                                 | What it does                                                                                                          |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                           | Shared package watcher, API on `:4000`, client on `:5173`                                                             |
+| `npm run typecheck`                                     | Type-check shared, server, and client                                                                                 |
+| `npm test`                                              | Unit and integration tests (Vitest + Supertest)                                                                       |
+| `npm run lint`                                          | ESLint across client, server, E2E, and scripts                                                                        |
+| `npm run e2e`                                           | Playwright journeys (16 tests; admin, teacher, public)                                                                |
+| `npm run loadtest`                                      | API load probe with p50/p95/p99 and RPS                                                                               |
+| `npm run build`                                         | Production build for all three workspaces                                                                             |
+| `npm run seed`                                          | Create/refresh the admin, master data, 64 teacher accounts, demo attendance, and the published timetable (idempotent) |
+| `npm run seed:prod`                                     | Seed from the compiled `server/dist` build                                                                            |
+| `npm run db:backup` / `db:restore` / `db:verify-backup` | Compressed EJSON backup, restore, and round-trip verification                                                         |
+| `npm run db:indexes`                                    | Create missing indexes and drop obsolete ones                                                                         |
+| `npm run verify`                                        | Format check, lint, typecheck, unit tests, and build                                                                  |
+| `npm run format`                                        | Format the repository with Prettier                                                                                   |
 
 ### API contract
 
-| Artifact | Path |
-| --- | --- |
-| OpenAPI 3.1 spec | [`postman/classpulse.openapi.yaml`](postman/classpulse.openapi.yaml) |
-| Runnable collection | [`postman/ClassPulse.postman_collection.json`](postman/ClassPulse.postman_collection.json) |
-| Local environment | [`postman/ClassPulse.local.postman_environment.json`](postman/ClassPulse.local.postman_environment.json) |
+| Artifact            | Path                                                                                                     |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| OpenAPI 3.1 spec    | [`postman/classpulse.openapi.yaml`](postman/classpulse.openapi.yaml)                                     |
+| Runnable collection | [`postman/ClassPulse.postman_collection.json`](postman/ClassPulse.postman_collection.json)               |
+| Local environment   | [`postman/ClassPulse.local.postman_environment.json`](postman/ClassPulse.local.postman_environment.json) |
 
 ```bash
 postman collection run postman/ClassPulse.postman_collection.json \
@@ -61,16 +69,17 @@ The collection covers health/readiness, pending registration, the pending-accoun
 
 ## Documentation map
 
-| Doc | Purpose |
-| --- | --- |
-| [00 — Project brief](docs/00-project-brief.md) | Scope, fixed school data, business rules, assumptions, confirmed decisions |
-| [01 — Workflows](docs/01-workflows.md) | End-to-end user and system flows with diagrams |
-| [02 — Architecture & project map](docs/02-architecture.md) | Stack, folder structure, module ownership, security, deployment |
-| [03 — Data model](docs/03-data-model.md) | MongoDB collections, fields, indexes, relationships, state machines |
-| [04 — Scheduling engine](docs/04-scheduling-engine.md) | Timetable rules, generation strategy, fairness and substitution algorithm |
-| [05 — API map](docs/05-api-map.md) | REST endpoints, auth, permissions, realtime events, error contract |
-| [06 — UI map](docs/06-ui-map.md) | Route map, page specs, design system, motion, responsive behavior |
-| [07 — Build plan](docs/07-build-plan.md) | Phased delivery, requirement traceability, acceptance criteria, risks |
+| Doc                                                                    | Purpose                                                                                 |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [00 — Project brief](docs/00-project-brief.md)                         | Scope, fixed school data, business rules, assumptions, confirmed decisions              |
+| [01 — Workflows](docs/01-workflows.md)                                 | End-to-end user and system flows with diagrams                                          |
+| [02 — Architecture & project map](docs/02-architecture.md)             | Stack, folder structure, module ownership, security, deployment                         |
+| [03 — Data model](docs/03-data-model.md)                               | MongoDB collections, fields, indexes, relationships, state machines                     |
+| [04 — Scheduling engine](docs/04-scheduling-engine.md)                 | Timetable rules, generation strategy, fairness and substitution algorithm               |
+| [05 — API map](docs/05-api-map.md)                                     | REST endpoints, auth, permissions, realtime events, error contract                      |
+| [06 — UI map](docs/06-ui-map.md)                                       | Route map, page specs, design system, motion, responsive behavior                       |
+| [07 — Build plan](docs/07-build-plan.md)                               | Phased delivery, requirement traceability, acceptance criteria, risks                   |
+| [08 — Hardening, testing, deployment](docs/08-hardening-deployment.md) | Security review, test suite, load results, Atlas, backups, Docker runbook, known issues |
 
 ---
 
@@ -273,18 +282,45 @@ ClassPulse/
 
 ---
 
+## What Phase 8 includes
+
+**Hardening**
+
+- Explicit production CSP (Google Fonts allowlisted, no inline scripts), `x-powered-by` disabled, `Cache-Control: no-store` on API responses, and configurable proxy hops.
+- Configurable rate limits sized for a school behind one NAT; login attempts are keyed by email + IP.
+- HTTP hardening tests for headers, readiness, JSON 404s, and CORS; production dependency audit at 0 vulnerabilities.
+
+**Testing**
+
+- Playwright E2E suite: 16 tests across public, admin, and teacher projects, with refresh-token rotation handled in the auth fixture.
+- ESLint 10 flat config and Prettier gate; `npm run verify` runs the same checks as CI.
+- GitHub Actions workflow with a verify job and a MongoDB-backed E2E job.
+
+**Performance**
+
+- Five-minute fairness read cache with mutation invalidation, published-slot cache, and parallelized admin overview/teacher directory queries.
+- Load probe covering health, dashboard, directory, workload, notifications, and timetable generation.
+
+**Deployment and operations**
+
+- Multi-stage Dockerfile, `docker-compose.yml` with MongoDB 7 and backup volume, non-root runtime, and readiness health check.
+- Compressed EJSON backup/restore scripts with collection-count and index verification; `db:indexes` sync.
+- README runbook plus [08 — Hardening, testing, deployment](docs/08-hardening-deployment.md) with the security review, load results, Atlas steps, backup drills, deployment guide, and known issues.
+
+---
+
 ## Development status
 
-| Phase | Status |
-| --- | --- |
-| 0. Blueprint and project mapping | ✅ Complete |
-| 1. Foundation, auth, design system | ✅ Complete |
+| Phase                                                  | Status      |
+| ------------------------------------------------------ | ----------- |
+| 0. Blueprint and project mapping                       | ✅ Complete |
+| 1. Foundation, auth, design system                     | ✅ Complete |
 | 2. Teacher onboarding, master data, subject assignment | ✅ Complete |
-| 3. Attendance and dashboards | ✅ Complete |
-| 4. Subject assignments and coverage | ✅ Complete |
-| 5. Timetable generation and publishing | ✅ Complete |
-| 6. Leave, substitutions, fairness | ✅ Complete |
-| 7. Reports, settings, audit, polish | ✅ Complete |
-| 8. Hardening and deployment | ⏳ Next |
+| 3. Attendance and dashboards                           | ✅ Complete |
+| 4. Subject assignments and coverage                    | ✅ Complete |
+| 5. Timetable generation and publishing                 | ✅ Complete |
+| 6. Leave, substitutions, fairness                      | ✅ Complete |
+| 7. Reports, settings, audit, polish                    | ✅ Complete |
+| 8. Hardening and deployment                            | ✅ Complete |
 
-**Next step:** Phase 8 — hardening, deployment, and handover. See [07 — Build plan](docs/07-build-plan.md#phase-8--hardening-and-deployment).
+**Next step:** all phases are complete. Follow [08 — Hardening, testing, deployment](docs/08-hardening-deployment.md) for the production checklist, backups, and the handover runbook.

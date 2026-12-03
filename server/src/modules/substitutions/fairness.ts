@@ -129,10 +129,7 @@ export function scoreCandidate(
   if (subjectMatch === "main") reasons.push("teaches_this_subject");
   if (subjectMatch === "extra") reasons.push("eligible_activity");
 
-  const freeRatio = Math.min(
-    1,
-    Math.max(0, candidate.remainingFreePeriods) / 12,
-  );
+  const freeRatio = Math.min(1, Math.max(0, candidate.remainingFreePeriods) / 12);
   const freePoints = Math.round(freeRatio * weights.freePeriods);
   if (candidate.remainingFreePeriods > 0) reasons.push("free_period");
 
@@ -167,10 +164,7 @@ export function scoreCandidate(
 
   const total = Math.max(
     0,
-    Math.min(
-      100,
-      subjectPoints + freePoints + substitutionPoints + loadPoints + recencyPoints,
-    ),
+    Math.min(100, subjectPoints + freePoints + substitutionPoints + loadPoints + recencyPoints),
   );
 
   if (candidate.unavailable) blockedBy.push("absent_or_on_leave");

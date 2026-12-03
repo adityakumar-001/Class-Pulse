@@ -195,9 +195,9 @@ describe("generateSchedule", () => {
     }
 
     for (const assignment of assignments()) {
-      expect(
-        sectionSubject.get(`${assignment.sectionId}:${assignment.subjectId}`),
-      ).toBe(assignment.weeklyPeriods);
+      expect(sectionSubject.get(`${assignment.sectionId}:${assignment.subjectId}`)).toBe(
+        assignment.weeklyPeriods,
+      );
     }
 
     expect(teacherSlots.size).toBe(TEACHER_COUNT);
@@ -264,9 +264,7 @@ describe("validateTimetable", () => {
     for (const load of report.teacherLoads) {
       expect(load.periods).toBe(36);
       expect(load.weeklyCap).toBe(36);
-      expect(load.maxDayLoad).toBeLessThanOrEqual(
-        TIMETABLE_POLICY.weekdayTeacherPeriodCap,
-      );
+      expect(load.maxDayLoad).toBeLessThanOrEqual(TIMETABLE_POLICY.weekdayTeacherPeriodCap);
       expect(load.overTargetDays).toEqual([]);
     }
   }, 60_000);
@@ -305,9 +303,7 @@ describe("validateTimetable", () => {
   }, 30_000);
 
   it("blocks a missing teacher and a missing slot", () => {
-    const slots = generated.slots
-      .filter((slot, index) => index !== 0)
-      .map((slot) => ({ ...slot }));
+    const slots = generated.slots.filter((slot, index) => index !== 0).map((slot) => ({ ...slot }));
     const teaching = slots.find((slot) => !slot.isFixed && Boolean(slot.teacherId));
     if (!teaching) throw new Error("No teaching slot found");
     teaching.teacherId = null;

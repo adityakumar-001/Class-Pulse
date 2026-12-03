@@ -1,10 +1,4 @@
-import {
-  CircleAlert,
-  CircleCheck,
-  ShieldCheck,
-  TriangleAlert,
-  Users,
-} from "lucide-react";
+import { CircleAlert, CircleCheck, ShieldCheck, TriangleAlert, Users } from "lucide-react";
 import {
   TIMETABLE_CONFLICT_LABELS,
   TIMETABLE_DAY_LABELS,
@@ -219,9 +213,7 @@ export function TimetableValidationPanel({
             {teacherLoads.map((load) => (
               <TR key={load.teacherId}>
                 <TD>
-                  <p className="font-semibold text-slate-900 dark:text-white">
-                    {load.teacherName}
-                  </p>
+                  <p className="font-semibold text-slate-900 dark:text-white">{load.teacherName}</p>
                   <p className="text-[10px] text-slate-400">{load.employeeCode ?? "—"}</p>
                 </TD>
                 <TD>

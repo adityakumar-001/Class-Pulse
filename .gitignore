@@ -29,7 +29,11 @@ pnpm-debug.log*
 coverage/
 playwright-report/
 test-results/
+playwright/.auth/
 .nyc_output/
+
+# Database backups
+backups/
 
 # Editor / OS
 .vscode/*

@@ -29,10 +29,7 @@ import { Subject } from "../../models/Subject.js";
 import { TeacherProfile } from "../../models/TeacherProfile.js";
 import { TeachingAssignment } from "../../models/TeachingAssignment.js";
 import { Timetable, type TimetableDocument } from "../../models/Timetable.js";
-import {
-  TimetableSlot,
-  type TimetableSlotShape,
-} from "../../models/TimetableSlot.js";
+import { TimetableSlot, type TimetableSlotShape } from "../../models/TimetableSlot.js";
 import { User } from "../../models/User.js";
 import { AppError } from "../../utils/AppError.js";
 import { createManyNotifications } from "../notifications/notification.service.js";
@@ -99,10 +96,7 @@ function conflictDetails(validation: TimetableValidationReport): Array<{
 }
 
 const SNAPSHOT_TTL_MS = 60_000;
-const snapshotCache = new Map<
-  string,
-  { at: number; promise: Promise<SchedulingSnapshot> }
->();
+const snapshotCache = new Map<string, { at: number; promise: Promise<SchedulingSnapshot> }>();
 
 async function loadSchedulingSnapshot(
   academicYear: string,
@@ -155,9 +149,7 @@ async function buildSchedulingSnapshot(academicYear: string): Promise<Scheduling
     })
     .sort(
       (a, b) =>
-        a.classOrder - b.classOrder ||
-        a.name.localeCompare(b.name) ||
-        a.code.localeCompare(b.code),
+        a.classOrder - b.classOrder || a.name.localeCompare(b.name) || a.code.localeCompare(b.code),
     );
 
   const subjectRows: SchedulingSubject[] = subjects
@@ -181,9 +173,7 @@ async function buildSchedulingSnapshot(academicYear: string): Promise<Scheduling
         fullName: user.fullName,
         employeeCode: profile?.employeeCode ?? null,
         mainSubjectId: profile?.mainSubjectId?.toString() ?? null,
-        extraSubjectIds: (profile?.extraSubjectIds ?? []).map((subjectId) =>
-          subjectId.toString(),
-        ),
+        extraSubjectIds: (profile?.extraSubjectIds ?? []).map((subjectId) => subjectId.toString()),
       };
     })
     .sort(
@@ -428,10 +418,7 @@ async function userNames(ids: Array<string | null>): Promise<Map<string, string>
   return new Map(users.map((user) => [user._id.toString(), user.fullName]));
 }
 
-function toSummary(
-  timetable: TimetableDocument,
-  names: Map<string, string>,
-): TimetableSummary {
+function toSummary(timetable: TimetableDocument, names: Map<string, string>): TimetableSummary {
   const createdById = timetable.createdBy?.toString() ?? null;
   const publishedById = timetable.publishedBy?.toString() ?? null;
   return {
@@ -543,9 +530,7 @@ async function saveValidationSummary(
   );
 }
 
-export async function listTimetables(
-  academicYear = getAcademicYear(),
-): Promise<TimetableListData> {
+export async function listTimetables(academicYear = getAcademicYear()): Promise<TimetableListData> {
   const timetables = await Timetable.find({ academicYear }).sort({ version: -1 });
   const ids = timetables.map((timetable) => timetable._id);
   const counts = await TimetableSlot.aggregate<{
@@ -601,7 +586,7 @@ export async function generateTimetableDraft(
   const snapshot = await loadSchedulingSnapshot(academicYear, { fresh: true });
   assertReadyToGenerate(snapshot);
 
-  let replaceDraft: TimetableDocument | null = null;
+  let replaceDraft: TimetableDocument | null;
   if (input.replaceDraftId) {
     replaceDraft = await Timetable.findOne({
       _id: parseObjectId(input.replaceDraftId, "draft"),
@@ -718,10 +703,7 @@ export async function getTimetableDetailById(id: string): Promise<TimetableDetai
 
   const [snapshot, names] = await Promise.all([
     loadSchedulingSnapshot(timetable.academicYear),
-    userNames([
-      timetable.createdBy?.toString() ?? null,
-      timetable.publishedBy?.toString() ?? null,
-    ]),
+    userNames([timetable.createdBy?.toString() ?? null, timetable.publishedBy?.toString() ?? null]),
   ]);
   const validation = await validateStoredTimetable(timetable, snapshot);
 
@@ -734,9 +716,7 @@ export async function getTimetableDetailById(id: string): Promise<TimetableDetai
   };
 }
 
-export async function getTimetableValidationById(
-  id: string,
-): Promise<TimetableValidationReport> {
+export async function getTimetableValidationById(id: string): Promise<TimetableValidationReport> {
   const timetable = await Timetable.findById(parseObjectId(id, "timetable"));
   if (!timetable) throw AppError.notFound("Timetable not found.", "TIMETABLE_NOT_FOUND");
   const snapshot = await loadSchedulingSnapshot(timetable.academicYear);
@@ -784,10 +764,7 @@ export async function publishTimetable(
   const timetable = await Timetable.findById(parseObjectId(id, "timetable"));
   if (!timetable) throw AppError.notFound("Timetable not found.", "TIMETABLE_NOT_FOUND");
   if (timetable.status === "published") {
-    throw AppError.conflict(
-      "This timetable is already published.",
-      "ALREADY_PUBLISHED",
-    );
+    throw AppError.conflict("This timetable is already published.", "ALREADY_PUBLISHED");
   }
   if (timetable.status === "archived") {
     throw AppError.conflict(
@@ -906,10 +883,7 @@ export async function updateTimetableSlot(
   });
   if (!slot) throw AppError.notFound("Timetable slot not found.", "SLOT_NOT_FOUND");
   if (slot.isFixed) {
-    throw AppError.conflict(
-      "Fixed Saturday slots cannot be edited.",
-      "FIXED_SLOT_MODIFIED",
-    );
+    throw AppError.conflict("Fixed Saturday slots cannot be edited.", "FIXED_SLOT_MODIFIED");
   }
 
   if (input.swapWithSlotId) {
@@ -928,7 +902,10 @@ export async function updateTimetableSlot(
       );
     }
     if (other.isFixed) {
-      throw AppError.conflict("The other slot is fixed and cannot be swapped.", "FIXED_SLOT_MODIFIED");
+      throw AppError.conflict(
+        "The other slot is fixed and cannot be swapped.",
+        "FIXED_SLOT_MODIFIED",
+      );
     }
 
     const first = {
@@ -1225,14 +1202,8 @@ export async function getSectionTimetableForUser(
       teacherId: new Types.ObjectId(actor.id),
     });
     if (!access) {
-      throw AppError.forbidden(
-        "You can only view timetables for sections you teach.",
-        "FORBIDDEN",
-      );
+      throw AppError.forbidden("You can only view timetables for sections you teach.", "FORBIDDEN");
     }
   }
   return publishedSlotsData(timetable, { sectionId, dayOfWeek });
 }
-
-
-

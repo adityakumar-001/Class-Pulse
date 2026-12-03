@@ -10,11 +10,7 @@ import {
   Scale,
   Shuffle,
 } from "lucide-react";
-import {
-  addDaysToDateKey,
-  dateKeyDayOfWeek,
-  toDateKey,
-} from "@classpulse/shared";
+import { addDaysToDateKey, dateKeyDayOfWeek, toDateKey } from "@classpulse/shared";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -67,7 +63,11 @@ export function TeacherWorkloadPage() {
   if (workloadQuery.isLoading) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="My work · Phase 7" title="My workload" description="Loading this week…" />
+        <PageHeader
+          eyebrow="My work · Phase 7"
+          title="My workload"
+          description="Loading this week…"
+        />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
             <Skeleton key={index} className="h-28 rounded-2xl" />
@@ -201,14 +201,20 @@ export function TeacherWorkloadPage() {
             <MeterRow
               label="Timetable teaching"
               value={item.assignedPeriods}
-              max={Math.max(workload.targetPeriods, item.assignedPeriods + item.substitutionPeriods)}
+              max={Math.max(
+                workload.targetPeriods,
+                item.assignedPeriods + item.substitutionPeriods,
+              )}
               hint={`${item.assignedPeriods}`}
               tone="brand"
             />
             <MeterRow
               label="Substitution cover"
               value={item.substitutionPeriods}
-              max={Math.max(workload.targetPeriods, item.assignedPeriods + item.substitutionPeriods)}
+              max={Math.max(
+                workload.targetPeriods,
+                item.assignedPeriods + item.substitutionPeriods,
+              )}
               hint={`${item.substitutionPeriods}`}
               tone="violet"
             />

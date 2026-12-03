@@ -84,7 +84,8 @@ export function validateTimetable(input: ValidationInput): TimetableValidationRe
     return section ? `${section.className} ${section.name}` : sectionId;
   };
   const subjectName = (subjectId: string): string => subjectById.get(subjectId)?.name ?? subjectId;
-  const teacherName = (teacherId: string): string => teacherById.get(teacherId)?.fullName ?? teacherId;
+  const teacherName = (teacherId: string): string =>
+    teacherById.get(teacherId)?.fullName ?? teacherId;
 
   const sectionDayPeriod = new Map<string, ValidationSlot[]>();
   const teacherDayPeriod = new Map<string, ValidationSlot[]>();
@@ -241,9 +242,7 @@ export function validateTimetable(input: ValidationInput): TimetableValidationRe
         });
       }
 
-      const assignment = assignmentBySectionSubject.get(
-        keyOf(slot.sectionId, slot.subjectId),
-      );
+      const assignment = assignmentBySectionSubject.get(keyOf(slot.sectionId, slot.subjectId));
       if (assignment && assignment.teacherId !== slot.teacherId) {
         pushSoft({
           code: "ASSIGNMENT_MISMATCH",

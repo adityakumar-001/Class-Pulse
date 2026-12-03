@@ -21,7 +21,9 @@ export interface NotificationInput {
   data?: Record<string, unknown> | null;
 }
 
-function categoryFor(type: NotificationType): keyof ReturnType<typeof getRuntimeSettings>["notificationToggles"] | null {
+function categoryFor(
+  type: NotificationType,
+): keyof ReturnType<typeof getRuntimeSettings>["notificationToggles"] | null {
   if (type.startsWith("substitution_")) return "substitutions";
   if (type.startsWith("leave_")) return "leaves";
   if (type === "attendance_marked" || type === "short_duty") return "attendance";
@@ -109,9 +111,7 @@ export async function createManyNotifications(
 }
 
 /** Fan out an operational notice to every active admin. */
-export async function notifyAdmins(
-  payload: Omit<NotificationInput, "userId">,
-): Promise<number> {
+export async function notifyAdmins(payload: Omit<NotificationInput, "userId">): Promise<number> {
   const admins = await User.find({ role: "admin", status: "active" }).select("_id").lean();
   return createManyNotifications(
     admins.map((admin) => admin._id),

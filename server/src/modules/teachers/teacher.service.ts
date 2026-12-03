@@ -199,9 +199,14 @@ export async function listTeachers(query: TeacherListQuery): Promise<TeacherList
     User.countDocuments(filter),
   ]);
 
-  const profiles = await TeacherProfile.find({ userId: { $in: users.map((user) => user._id) } });
+  const [profiles, subjects] = await Promise.all([
+    TeacherProfile.find({ userId: { $in: users.map((user) => user._id) } }),
+    Subject.find({ active: true }),
+  ]);
   const profileMap = new Map(profiles.map((profile) => [profile.userId.toString(), profile]));
-  const subjectMap = await subjectMapFor(profiles);
+  const subjectMap = new Map(
+    subjects.map((subject) => [subject._id.toString(), toSubjectRef(subject)]),
+  );
 
   return {
     items: users.map((user) =>
@@ -526,28 +531,23 @@ export async function updateMyProfile(
 
 export async function getAdminOverview(): Promise<AdminOverview> {
   const [
-    total,
-    active,
-    pending,
-    suspended,
-    rejected,
+    teacherStatusCounts,
     classLevels,
     sections,
     subjects,
     mainSubjects,
+    mainSubjectDocs,
+    counts,
+    recent,
   ] = await Promise.all([
-    User.countDocuments({ role: "teacher" }),
-    User.countDocuments({ role: "teacher", status: "active" }),
-    User.countDocuments({ role: "teacher", status: "pending" }),
-    User.countDocuments({ role: "teacher", status: "suspended" }),
-    User.countDocuments({ role: "teacher", status: "rejected" }),
+    User.aggregate<{ _id: string; count: number }>([
+      { $match: { role: "teacher" } },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
     ClassLevel.countDocuments({ active: true }),
     Section.countDocuments({ active: true }),
     Subject.countDocuments({ active: true }),
     Subject.countDocuments({ active: true, type: "main" }),
-  ]);
-
-  const [mainSubjectDocs, counts, recent] = await Promise.all([
     Subject.find({ type: "main", active: true }).sort({ order: 1 }),
     TeacherProfile.aggregate<{ _id: Types.ObjectId; count: number }>([
       { $match: { mainSubjectId: { $ne: null } } },
@@ -565,6 +565,15 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     ]),
     listTeachers({ status: "all", subjectId: undefined, page: 1, limit: 5 }),
   ]);
+
+  const statusCounts = new Map(
+    teacherStatusCounts.map((entry) => [entry._id, entry.count] as const),
+  );
+  const total = teacherStatusCounts.reduce((sum, entry) => sum + entry.count, 0);
+  const active = statusCounts.get("active") ?? 0;
+  const pending = statusCounts.get("pending") ?? 0;
+  const suspended = statusCounts.get("suspended") ?? 0;
+  const rejected = statusCounts.get("rejected") ?? 0;
 
   const countMap = new Map(counts.map((entry) => [entry._id.toString(), entry.count]));
 

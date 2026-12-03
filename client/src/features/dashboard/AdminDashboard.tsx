@@ -67,13 +67,15 @@ const setupSteps = [
   },
   {
     title: "Conflict-free timetables",
-    description: "48-section weekly grids, versioned drafts, period repair, validation, and publishing.",
+    description:
+      "48-section weekly grids, versioned drafts, period repair, validation, and publishing.",
     status: "done" as const,
     phase: "Phase 5",
   },
   {
     title: "Substitution cover",
-    description: "Fair, subject-aware cover ranking with reasons, leave planning, and a live cover board.",
+    description:
+      "Fair, subject-aware cover ranking with reasons, leave planning, and a live cover board.",
     status: "done" as const,
     phase: "Phase 6",
   },

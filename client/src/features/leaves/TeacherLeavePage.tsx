@@ -1,14 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CalendarDays,
-  Check,
-  ClipboardList,
-  Clock3,
-  Plus,
-  RefreshCw,
-  X,
-} from "lucide-react";
+import { CalendarDays, Check, ClipboardList, Clock3, Plus, RefreshCw, X } from "lucide-react";
 import {
   LEAVE_STATUS_LABELS,
   LEAVE_TYPE_LABELS,
@@ -255,7 +247,10 @@ export function TeacherLeavePage() {
                 title="No leave requests yet"
                 description="Request casual, sick, comp-off, or other leave. The admin reviews it and cover is generated automatically."
                 action={
-                  <Button onClick={() => setCreateOpen(true)} leftIcon={<Plus className="h-4 w-4" />}>
+                  <Button
+                    onClick={() => setCreateOpen(true)}
+                    leftIcon={<Plus className="h-4 w-4" />}
+                  >
                     Request leave
                   </Button>
                 }
@@ -332,9 +327,7 @@ export function TeacherLeavePage() {
             </h2>
             <div className="mt-3 space-y-2">
               {(data?.items ?? [])
-                .filter(
-                  (item) => item.status === "approved" && item.toDateKey >= todayDateKey(),
-                )
+                .filter((item) => item.status === "approved" && item.toDateKey >= todayDateKey())
                 .slice(0, 4)
                 .map((item) => (
                   <div

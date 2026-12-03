@@ -2,7 +2,10 @@ import { getAcademicYear, toDateKey } from "@classpulse/shared";
 import { Timetable } from "../models/Timetable.js";
 import { TimetableSlot } from "../models/TimetableSlot.js";
 import { User } from "../models/User.js";
-import { generateTimetableDraft, publishTimetable } from "../modules/timetables/timetable.service.js";
+import {
+  generateTimetableDraft,
+  publishTimetable,
+} from "../modules/timetables/timetable.service.js";
 
 export interface TimetableSeedResult {
   academicYear: string;

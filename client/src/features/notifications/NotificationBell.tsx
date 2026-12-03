@@ -119,7 +119,10 @@ export function NotificationBell() {
           {recentQuery.isLoading ? (
             <div className="space-y-2 p-3">
               {Array.from({ length: 3 }).map((_, index) => (
-                <div key={index} className="h-14 animate-pulse rounded-xl bg-slate-100 dark:bg-white/5" />
+                <div
+                  key={index}
+                  className="h-14 animate-pulse rounded-xl bg-slate-100 dark:bg-white/5"
+                />
               ))}
             </div>
           ) : items.length === 0 ? (

@@ -1,5 +1,12 @@
 node_modules
-dist
+**/node_modules
+**/dist
 coverage
+playwright-report
+test-results
+playwright/.auth
+backups
 package-lock.json
-*.md
+
+# Generated API artifacts keep their existing layout.
+postman/

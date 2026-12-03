@@ -63,9 +63,7 @@ export const substitutionsApi = {
   },
 
   adminFairness(weekStart?: string) {
-    return apiRequest<FairnessData>(
-      `/admin/substitutions/fairness${queryString({ weekStart })}`,
-    );
+    return apiRequest<FairnessData>(`/admin/substitutions/fairness${queryString({ weekStart })}`);
   },
 
   teacherList(params: { from?: string; to?: string; status?: string } = {}) {

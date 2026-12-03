@@ -79,7 +79,8 @@ export function GenerateTimetableDialog({
 
   const seedNumber = seed.trim() ? Number(seed.trim()) : null;
   const seedInvalid =
-    seedNumber !== null && (!Number.isFinite(seedNumber) || seedNumber < 0 || !Number.isInteger(seedNumber));
+    seedNumber !== null &&
+    (!Number.isFinite(seedNumber) || seedNumber < 0 || !Number.isInteger(seedNumber));
   const canSubmit = Boolean(effectiveFrom) && !seedInvalid && !mutation.isPending;
 
   return (
@@ -97,8 +98,8 @@ export function GenerateTimetableDialog({
           </DialogTitle>
           <DialogDescription>
             The engine lays out every section for {academicYear} across Monday–Saturday, honours the
-            subject quotas, keeps Period 1 for main subjects, and never double-books a teacher.
-            The finished grid is validated before anything is saved.
+            subject quotas, keeps Period 1 for main subjects, and never double-books a teacher. The
+            finished grid is validated before anything is saved.
           </DialogDescription>
         </DialogHeader>
 
@@ -145,7 +146,11 @@ export function GenerateTimetableDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={mutation.isPending}
+          >
             Cancel
           </Button>
           <Button

@@ -21,10 +21,10 @@ It replaces paper registers and manual substitution planning with:
 
 ### Primary users
 
-| Role | What they do |
-| --- | --- |
-| **Admin** | Approves teachers, assigns subjects/sections, marks or reviews attendance, publishes timetables, handles leave/substitutions, monitors fairness, manages settings |
-| **Teacher** | Registers, checks in/out, views timetable and substitutions, requests leave, views personal workload |
+| Role        | What they do                                                                                                                                                      |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Admin**   | Approves teachers, assigns subjects/sections, marks or reviews attendance, publishes timetables, handles leave/substitutions, monitors fairness, manages settings |
+| **Teacher** | Registers, checks in/out, views timetable and substitutions, requests leave, views personal workload                                                              |
 
 ### Product principles
 
@@ -92,35 +92,35 @@ It replaces paper registers and manual substitution planning with:
 
 ### 3.2 Classes and sections
 
-| Class | Sections | Section labels |
-| --- | ---: | --- |
-| Pre-Nursery | 3 | A, B, C |
-| Nursery | 3 | A, B, C |
-| L.K.G. | 3 | A, B, C |
-| Class 1 | 4 | A–D |
-| Class 2 | 4 | A–D |
-| Class 3 | 4 | A–D |
-| Class 4 | 5 | A–E |
-| Class 5 | 5 | A–E |
-| Class 6 | 5 | A–E |
-| Class 7 | 5 | A–E |
-| Class 8 | 3 | A–C |
-| Class 9 | 2 | A–B |
-| Class 10 | 2 | A–B |
-| **Total** | **48** | |
+| Class       | Sections | Section labels |
+| ----------- | -------: | -------------- |
+| Pre-Nursery |        3 | A, B, C        |
+| Nursery     |        3 | A, B, C        |
+| L.K.G.      |        3 | A, B, C        |
+| Class 1     |        4 | A–D            |
+| Class 2     |        4 | A–D            |
+| Class 3     |        4 | A–D            |
+| Class 4     |        5 | A–E            |
+| Class 5     |        5 | A–E            |
+| Class 6     |        5 | A–E            |
+| Class 7     |        5 | A–E            |
+| Class 8     |        3 | A–C            |
+| Class 9     |        2 | A–B            |
+| Class 10    |        2 | A–B            |
+| **Total**   |   **48** |                |
 
 ### 3.3 Daily period structure
 
-| Component | Duration |
-| --- | ---: |
-| Period 1 | 40 min |
-| Periods 2–4 | 90 min |
-| Lunch + other official breaks | 120 min |
-| Periods 5–8 | 120 min |
-| Active non-teaching duty (assembly, supervision, meetings, cover) | 110 min |
-| **School campus day** | **480 min = 8h** |
-| **of which instruction** | **250 min = 4h 10m** |
-| **of which active duty** | **360 min = 6h** |
+| Component                                                         |             Duration |
+| ----------------------------------------------------------------- | -------------------: |
+| Period 1                                                          |               40 min |
+| Periods 2–4                                                       |               90 min |
+| Lunch + other official breaks                                     |              120 min |
+| Periods 5–8                                                       |              120 min |
+| Active non-teaching duty (assembly, supervision, meetings, cover) |              110 min |
+| **School campus day**                                             |     **480 min = 8h** |
+| **of which instruction**                                          | **250 min = 4h 10m** |
+| **of which active duty**                                          |     **360 min = 6h** |
 
 The school is open for **8 hours including breaks**. Teachers are on campus for that window and complete **6 hours of active duty**; the other 2 hours are official lunch/recess/prep breaks. Free periods in the timetable still count as active duty because the teacher must remain available for cover. Lunch is 30 minutes of the 120-minute break allowance.
 
@@ -128,22 +128,22 @@ The school is open for **8 hours including breaks**. Teachers are on campus for 
 
 ### 3.4 Subjects
 
-| Type | Subjects | Weekly rule |
-| --- | --- | --- |
-| **Main** | Math, Science, English, Hindi, Social Science | Must start the day (Period 1, Mon–Fri); core weekly curriculum |
-| **Extra** | Game, Moral Classes, Computer, Library | Each subject **2 periods/week** for every section, Pre-Nursery to Class 10 |
-| **Special** | Yoga/PT (Saturday P1), Extra Curriculum Activity (Saturday P7–P8) | Fixed Saturday slots |
+| Type        | Subjects                                                          | Weekly rule                                                                |
+| ----------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **Main**    | Math, Science, English, Hindi, Social Science                     | Must start the day (Period 1, Mon–Fri); core weekly curriculum             |
+| **Extra**   | Game, Moral Classes, Computer, Library                            | Each subject **2 periods/week** for every section, Pre-Nursery to Class 10 |
+| **Special** | Yoga/PT (Saturday P1), Extra Curriculum Activity (Saturday P7–P8) | Fixed Saturday slots                                                       |
 
 ### 3.5 Weekly slot arithmetic (recommended default)
 
 A section has **6 days × 8 periods = 48 slots per week**.
 
-| Allocation | Slots/week |
-| --- | ---: |
-| Five main subjects | 37 |
-| Four extra subjects × 2 periods | 8 |
-| Saturday specials (P1 + P7 + P8) | 3 |
-| **Total** | **48** |
+| Allocation                       | Slots/week |
+| -------------------------------- | ---------: |
+| Five main subjects               |         37 |
+| Four extra subjects × 2 periods  |          8 |
+| Saturday specials (P1 + P7 + P8) |          3 |
+| **Total**                        |     **48** |
 
 The 37 main periods are distributed as **8 + 8 + 7 + 7 + 7**, rotating which subject receives 8 periods across class levels so the school-wide totals stay balanced.
 
@@ -239,17 +239,17 @@ Teacher registration, attendance changes, substitution assignments, and timetabl
 
 ## 6. Non-functional requirements
 
-| Area | Target |
-| --- | --- |
-| First meaningful paint | < 2.5s on a normal school network |
-| API response (p95) | < 500ms for dashboards, < 2s for timetable generation preview |
-| Availability | 99.5% during school hours |
-| Security | Hashed passwords, JWT in httpOnly cookie, RBAC, validation, rate limiting, audit log |
-| Accessibility | WCAG 2.1 AA for color contrast, keyboard navigation, focus states |
-| Responsiveness | 360px mobile through 1440px+ desktop |
-| Browser support | Latest Chrome, Edge, Firefox, Safari |
-| Timezone | `Asia/Kolkata`; date keys stored as `YYYY-MM-DD` |
-| Data retention | Attendance and substitutions retained for the academic year + 2 years |
+| Area                   | Target                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| First meaningful paint | < 2.5s on a normal school network                                                    |
+| API response (p95)     | < 500ms for dashboards, < 2s for timetable generation preview                        |
+| Availability           | 99.5% during school hours                                                            |
+| Security               | Hashed passwords, JWT in httpOnly cookie, RBAC, validation, rate limiting, audit log |
+| Accessibility          | WCAG 2.1 AA for color contrast, keyboard navigation, focus states                    |
+| Responsiveness         | 360px mobile through 1440px+ desktop                                                 |
+| Browser support        | Latest Chrome, Edge, Firefox, Safari                                                 |
+| Timezone               | `Asia/Kolkata`; date keys stored as `YYYY-MM-DD`                                     |
+| Data retention         | Attendance and substitutions retained for the academic year + 2 years                |
 
 ---
 
@@ -257,22 +257,22 @@ Teacher registration, attendance changes, substitution assignments, and timetabl
 
 These assumptions are used to make the blueprint concrete.
 
-| ID | Assumption |
-| --- | --- |
-| A1 | One school, one campus, one active academic year at a time. |
-| A2 | Teachers self-register; admin approval is required before activation. |
-| A3 | The school works Monday–Saturday. |
-| A4 | The school campus day is **8 hours including breaks**; there are **8 class periods per day**; teachers teach exactly **36 periods/week** (balanced 7/6/6/6/7/4 with hard caps of 7 weekdays / 5 Saturday) and complete **6 hours of active duty** plus 2 hours of official breaks/prep. |
-| A5 | 60 teachers and 48 sections are fixed for v1; the app can still add/edit records. |
-| A6 | All sections, including Pre-Nursery to L.K.G., follow the same five main-subject categories; content is adapted by stage. |
-| A7 | Each extra subject runs **2 periods per week** for every section. |
-| A8 | Saturday P1/P7/P8 are fixed specials; P2–P6 are regular slots. |
-| A9 | Admin attendance is authoritative; teacher self check-in/out is available and can be overridden. |
-| A10 | The school timezone is Asia/Kolkata. |
-| A11 | A teacher may teach more than one section of the same subject; the admin controls assignments. |
-| A12 | The timetable engine generates a draft; the admin reviews and publishes it. |
-| A13 | In-app notifications are the v1 notification channel. |
-| A14 | Official breaks are excluded from the 6-hour active duty calculation; free periods are included. |
+| ID  | Assumption                                                                                                                                                                                                                                                                              |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1  | One school, one campus, one active academic year at a time.                                                                                                                                                                                                                             |
+| A2  | Teachers self-register; admin approval is required before activation.                                                                                                                                                                                                                   |
+| A3  | The school works Monday–Saturday.                                                                                                                                                                                                                                                       |
+| A4  | The school campus day is **8 hours including breaks**; there are **8 class periods per day**; teachers teach exactly **36 periods/week** (balanced 7/6/6/6/7/4 with hard caps of 7 weekdays / 5 Saturday) and complete **6 hours of active duty** plus 2 hours of official breaks/prep. |
+| A5  | 60 teachers and 48 sections are fixed for v1; the app can still add/edit records.                                                                                                                                                                                                       |
+| A6  | All sections, including Pre-Nursery to L.K.G., follow the same five main-subject categories; content is adapted by stage.                                                                                                                                                               |
+| A7  | Each extra subject runs **2 periods per week** for every section.                                                                                                                                                                                                                       |
+| A8  | Saturday P1/P7/P8 are fixed specials; P2–P6 are regular slots.                                                                                                                                                                                                                          |
+| A9  | Admin attendance is authoritative; teacher self check-in/out is available and can be overridden.                                                                                                                                                                                        |
+| A10 | The school timezone is Asia/Kolkata.                                                                                                                                                                                                                                                    |
+| A11 | A teacher may teach more than one section of the same subject; the admin controls assignments.                                                                                                                                                                                          |
+| A12 | The timetable engine generates a draft; the admin reviews and publishes it.                                                                                                                                                                                                             |
+| A13 | In-app notifications are the v1 notification channel.                                                                                                                                                                                                                                   |
+| A14 | Official breaks are excluded from the 6-hour active duty calculation; free periods are included.                                                                                                                                                                                        |
 
 ---
 
@@ -280,15 +280,15 @@ These assumptions are used to make the blueprint concrete.
 
 Confirmed by the product owner on **29 Nov 2026**. D6–D7 remain optional setup choices.
 
-| ID | Question | Decision | Status |
-| --- | --- | --- | --- |
-| **D1** | Does "Daily 8Hr Class" mean 8 periods/day or 8 clock hours? | **8-hour campus day including breaks; 8 periods/day; every teacher teaches exactly 36 periods/week.** The original flat 6 periods/day was revised on 1 Dec 2026 after the feasibility check: weekday demand is 384 teacher-periods/day but 60 × 6 = 360, so the scheduler balances two 7-period weekdays, three 6-period weekdays, and a 4-period Saturday (hard caps 7/5). Active duty remains 6 hours plus 2 hours of official breaks/prep. | ✅ Confirmed (revised) |
-| **D2** | Who marks daily teacher attendance? | Teacher self check-in/out + admin override; admin is authoritative | ✅ Confirmed |
-| **D3** | Do the four extra subjects each run twice/week? | Each extra subject **2 periods/week** (8 slots total per section) | ✅ Confirmed |
-| **D4** | Does Pre-Nursery/Nursery/L.K.G. use the same five main subjects? | Same five categories, age-appropriate content | ✅ Confirmed |
-| **D5** | What happens in Saturday P2–P6? | Regular main/extra classes | ✅ Confirmed |
-| **D6** | Should one teacher be assigned as class teacher per section? | Optional v1.1; not required for attendance/substitution | ⏳ Optional |
-| **D7** | Are the 60 teachers demo records or real staff to import? | Seed 60 demo teachers; admin can edit/replace | ⏳ Optional |
+| ID     | Question                                                         | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                      | Status                 |
+| ------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| **D1** | Does "Daily 8Hr Class" mean 8 periods/day or 8 clock hours?      | **8-hour campus day including breaks; 8 periods/day; every teacher teaches exactly 36 periods/week.** The original flat 6 periods/day was revised on 1 Dec 2026 after the feasibility check: weekday demand is 384 teacher-periods/day but 60 × 6 = 360, so the scheduler balances two 7-period weekdays, three 6-period weekdays, and a 4-period Saturday (hard caps 7/5). Active duty remains 6 hours plus 2 hours of official breaks/prep. | ✅ Confirmed (revised) |
+| **D2** | Who marks daily teacher attendance?                              | Teacher self check-in/out + admin override; admin is authoritative                                                                                                                                                                                                                                                                                                                                                                            | ✅ Confirmed           |
+| **D3** | Do the four extra subjects each run twice/week?                  | Each extra subject **2 periods/week** (8 slots total per section)                                                                                                                                                                                                                                                                                                                                                                             | ✅ Confirmed           |
+| **D4** | Does Pre-Nursery/Nursery/L.K.G. use the same five main subjects? | Same five categories, age-appropriate content                                                                                                                                                                                                                                                                                                                                                                                                 | ✅ Confirmed           |
+| **D5** | What happens in Saturday P2–P6?                                  | Regular main/extra classes                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅ Confirmed           |
+| **D6** | Should one teacher be assigned as class teacher per section?     | Optional v1.1; not required for attendance/substitution                                                                                                                                                                                                                                                                                                                                                                                       | ⏳ Optional            |
+| **D7** | Are the 60 teachers demo records or real staff to import?        | Seed 60 demo teachers; admin can edit/replace                                                                                                                                                                                                                                                                                                                                                                                                 | ⏳ Optional            |
 
 ---
 
@@ -311,16 +311,16 @@ The build is successful when:
 
 ## 10. Glossary
 
-| Term | Meaning |
-| --- | --- |
-| **Section** | A teachable group, e.g. Class 6-B. There are 48. |
-| **Main subject** | One of Math, Science, English, Hindi, Social Science. |
-| **Extra subject** | Game, Moral Classes, Computer, Library. |
-| **Special** | Yoga/PT or Extra Curriculum Activity on Saturday. |
-| **Slot** | A specific day + period + section. |
-| **Duty hours** | Active on-campus duty, target 6 hours/day; official breaks are excluded. |
-| **Teaching load** | Number/minutes of classes taught, used for fairness. |
-| **Substitution** | A date-specific teacher change for an uncovered slot. |
-| **Weekly stat** | Cached per-teacher weekly workload used by the fairness engine. |
-| **Draft timetable** | Generated but not visible to teachers. |
-| **Published timetable** | Active timetable used for daily schedules and substitutions. |
+| Term                    | Meaning                                                                  |
+| ----------------------- | ------------------------------------------------------------------------ |
+| **Section**             | A teachable group, e.g. Class 6-B. There are 48.                         |
+| **Main subject**        | One of Math, Science, English, Hindi, Social Science.                    |
+| **Extra subject**       | Game, Moral Classes, Computer, Library.                                  |
+| **Special**             | Yoga/PT or Extra Curriculum Activity on Saturday.                        |
+| **Slot**                | A specific day + period + section.                                       |
+| **Duty hours**          | Active on-campus duty, target 6 hours/day; official breaks are excluded. |
+| **Teaching load**       | Number/minutes of classes taught, used for fairness.                     |
+| **Substitution**        | A date-specific teacher change for an uncovered slot.                    |
+| **Weekly stat**         | Cached per-teacher weekly workload used by the fairness engine.          |
+| **Draft timetable**     | Generated but not visible to teachers.                                   |
+| **Published timetable** | Active timetable used for daily schedules and substitutions.             |

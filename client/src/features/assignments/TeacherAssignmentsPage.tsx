@@ -1,12 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  BookOpenCheck,
-  Clock3,
-  Layers,
-  RefreshCw,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { BookOpenCheck, Clock3, Layers, RefreshCw, Sparkles, Users } from "lucide-react";
 import {
   ASSIGNMENT_SOURCE_LABELS,
   SUBJECT_TYPE_LABELS,
@@ -29,7 +22,10 @@ function byClass(assignments: TeacherAssignmentSummary[]): Array<{
   classOrder: number;
   items: TeacherAssignmentSummary[];
 }> {
-  const groups = new Map<string, { className: string; classOrder: number; items: TeacherAssignmentSummary[] }>();
+  const groups = new Map<
+    string,
+    { className: string; classOrder: number; items: TeacherAssignmentSummary[] }
+  >();
   for (const assignment of assignments) {
     const key = `${assignment.classOrder}:${assignment.className}`;
     const group = groups.get(key) ?? {
@@ -171,9 +167,8 @@ export function TeacherAssignmentsPage() {
                 sublabel={`of ${weeklyLoad.maxPeriodsPerWeek} teaching cap`}
               />
               <p className="mt-4 max-w-[15rem] text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                You have {weeklyLoad.freePeriods} free slots out of{" "}
-                {weeklyLoad.weeklyCapacity} each week. Free periods are used for prep and fair
-                substitution cover.
+                You have {weeklyLoad.freePeriods} free slots out of {weeklyLoad.weeklyCapacity} each
+                week. Free periods are used for prep and fair substitution cover.
               </p>
             </Card>
 
@@ -266,9 +261,7 @@ export function TeacherAssignmentsPage() {
                         {SUBJECT_TYPE_LABELS[assignment.subjectType]}
                       </Badge>
                     </TD>
-                    <TD className="text-slate-500 dark:text-slate-400">
-                      {assignment.room || "—"}
-                    </TD>
+                    <TD className="text-slate-500 dark:text-slate-400">{assignment.room || "—"}</TD>
                     <TD className="text-right font-semibold tabular-nums text-slate-900 dark:text-white">
                       {assignment.weeklyPeriods}
                     </TD>

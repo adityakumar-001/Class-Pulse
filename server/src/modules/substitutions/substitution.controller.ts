@@ -132,9 +132,7 @@ export async function adminFairness(req: Request, res: Response): Promise<void> 
 
 export async function teacherList(req: Request, res: Response): Promise<void> {
   const user = currentUser(req);
-  const query = teacherSubstitutionListQuerySchema.parse(
-    req.query,
-  ) as TeacherSubstitutionListQuery;
+  const query = teacherSubstitutionListQuerySchema.parse(req.query) as TeacherSubstitutionListQuery;
   sendSuccess(res, await listTeacherSubstitutions(user.id, query));
 }
 

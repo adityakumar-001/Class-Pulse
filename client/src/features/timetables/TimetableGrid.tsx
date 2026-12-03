@@ -101,7 +101,7 @@ export function TimetableGrid({
                     </span>
                     <span className="mt-0.5 block truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
                       {mode === "section"
-                        ? slot.teacherName ?? "Unassigned"
+                        ? (slot.teacherName ?? "Unassigned")
                         : `${slot.className} ${slot.sectionName}`}
                     </span>
                   </>

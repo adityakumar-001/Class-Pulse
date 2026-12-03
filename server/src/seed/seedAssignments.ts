@@ -55,8 +55,7 @@ export async function seedAssignments(): Promise<AssignmentSeedResult> {
   }
 
   const complete =
-    workspace.coverage.covered === workspace.coverage.required &&
-    workspace.assignments.length > 0;
+    workspace.coverage.covered === workspace.coverage.required && workspace.assignments.length > 0;
   const balanced =
     workspace.teachers.length > 0 &&
     workspace.teachers.every(

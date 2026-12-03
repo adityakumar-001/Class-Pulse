@@ -407,12 +407,7 @@ export const ACTIVE_SUBSTITUTION_STATUSES: readonly SubstitutionStatus[] = [
   "accepted",
 ] as const;
 
-export const SUBSTITUTION_REASONS = [
-  "teacher_absent",
-  "leave",
-  "manual",
-  "reassignment",
-] as const;
+export const SUBSTITUTION_REASONS = ["teacher_absent", "leave", "manual", "reassignment"] as const;
 export type SubstitutionReason = (typeof SUBSTITUTION_REASONS)[number];
 
 export const SUBSTITUTION_REASON_LABELS: Record<SubstitutionReason, string> = {

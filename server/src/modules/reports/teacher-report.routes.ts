@@ -1,9 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.js";
-import {
-  teacherAttendanceReportHandler,
-  teacherWorkloadHandler,
-} from "./report.controller.js";
+import { teacherAttendanceReportHandler, teacherWorkloadHandler } from "./report.controller.js";
 
 export const teacherReportRouter = Router();
 teacherReportRouter.use(requireAuth);

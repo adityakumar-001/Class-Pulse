@@ -7,7 +7,6 @@ import {
   LEAVE_TYPES,
   NOTIFICATION_TYPES,
   STAGES,
-  SUBJECT_TYPES,
   SUBSTITUTION_STATUSES,
 } from "../constants/index.js";
 

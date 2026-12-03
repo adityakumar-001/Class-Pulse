@@ -77,8 +77,7 @@ export function TeacherSubstitutionsPage() {
 
   const query = useQuery({
     queryKey: ["teacher", "substitutions", { from: fromDateKey, to: toDateKey }],
-    queryFn: () =>
-      substitutionsApi.teacherList({ from: fromDateKey, to: toDateKey }),
+    queryFn: () => substitutionsApi.teacherList({ from: fromDateKey, to: toDateKey }),
   });
 
   const invalidate = () => {
@@ -308,7 +307,9 @@ export function TeacherSubstitutionsPage() {
                               {periodLabel(item.periodNo)}
                             </span>
                             <SubstitutionStatusBadge status={item.status} />
-                            <Badge variant="outline">{SUBSTITUTION_REASON_LABELS[item.reason]}</Badge>
+                            <Badge variant="outline">
+                              {SUBSTITUTION_REASON_LABELS[item.reason]}
+                            </Badge>
                           </div>
                           <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">
                             {item.className} {item.sectionName} · {item.subjectName}
@@ -437,8 +438,8 @@ export function TeacherSubstitutionsPage() {
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              The period returns to the admin as uncovered. A short reason helps the office
-              reassign fairly.
+              The period returns to the admin as uncovered. A short reason helps the office reassign
+              fairly.
             </p>
             <Textarea
               label="Reason"

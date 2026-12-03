@@ -36,6 +36,7 @@ import { logger } from "../../config/logger.js";
 import { getRuntimeAttendancePolicy } from "../../config/schoolSettings.js";
 import { Holiday, type HolidayDocument } from "../../models/Holiday.js";
 import {
+  invalidateFairnessCache,
   releaseTeacherCover,
   syncCoverAfterAttendance,
 } from "../substitutions/substitution.service.js";
@@ -423,13 +424,17 @@ async function applyAdminEntry(context: AdminEntryContext): Promise<AttendanceLi
     checkOutAt = null;
   } else {
     if (context.status === "present") {
-      if (!checkInAt) checkInAt = dateKeyToDate(context.dateKey, getRuntimeAttendancePolicy().dayStart);
-      if (!checkOutAt) checkOutAt = dateKeyToDate(context.dateKey, getRuntimeAttendancePolicy().dayEnd);
+      if (!checkInAt)
+        checkInAt = dateKeyToDate(context.dateKey, getRuntimeAttendancePolicy().dayStart);
+      if (!checkOutAt)
+        checkOutAt = dateKeyToDate(context.dateKey, getRuntimeAttendancePolicy().dayEnd);
     } else if (context.status === "late") {
       if (!checkInAt) checkInAt = defaultLateCheckIn(context.dateKey);
-      if (!checkOutAt) checkOutAt = dateKeyToDate(context.dateKey, getRuntimeAttendancePolicy().dayEnd);
+      if (!checkOutAt)
+        checkOutAt = dateKeyToDate(context.dateKey, getRuntimeAttendancePolicy().dayEnd);
     } else if (context.status === "half_day") {
-      if (!checkInAt) checkInAt = dateKeyToDate(context.dateKey, getRuntimeAttendancePolicy().dayStart);
+      if (!checkInAt)
+        checkInAt = dateKeyToDate(context.dateKey, getRuntimeAttendancePolicy().dayStart);
       if (!checkOutAt) checkOutAt = dateKeyToDate(context.dateKey, "12:00");
     }
   }
@@ -574,6 +579,7 @@ export async function upsertAdminAttendance(
   if (!needsCover) {
     await safeReleaseCover(teacher.id, input.dateKey);
   }
+  invalidateFairnessCache(input.dateKey);
 
   return {
     dateKey: input.dateKey,
@@ -638,6 +644,7 @@ export async function bulkAdminAttendance(
   for (const teacherId of availableTeacherIds) {
     await safeReleaseCover(teacherId, input.dateKey);
   }
+  invalidateFairnessCache(input.dateKey);
 
   const summary = await getAdminAttendanceSummary(input.dateKey);
   return {
@@ -694,6 +701,7 @@ export async function recalculateAttendanceDuty(
     source: "admin",
     updatedAt: new Date().toISOString(),
   });
+  invalidateFairnessCache(dateKey);
 
   const summary = await getAdminAttendanceSummary(dateKey);
   return {
@@ -839,6 +847,7 @@ export async function checkInTeacher(teacherId: string): Promise<AttendanceCheck
     source: "self",
     updatedAt: now.toISOString(),
   });
+  invalidateFairnessCache(dateKey);
 
   return {
     record: toRecord(record),
@@ -886,6 +895,7 @@ export async function checkOutTeacher(teacherId: string): Promise<AttendanceChec
     source: record.source,
     updatedAt: now.toISOString(),
   });
+  invalidateFairnessCache(dateKey);
 
   return {
     record: toRecord(record.toObject() as AttendanceLike),

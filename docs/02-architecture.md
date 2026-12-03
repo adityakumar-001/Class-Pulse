@@ -45,28 +45,28 @@ flowchart TB
 
 ## 2. Technology decisions
 
-| Layer | Choice | Why |
-| --- | --- | --- |
-| Frontend | React 19 + TypeScript + Vite | Fast, modern, strong ecosystem |
-| Styling | Tailwind CSS v4 + CSS variables | Rapid custom design, consistent tokens |
-| UI primitives | Radix UI + custom components | Accessible behavior without a heavy theme |
-| Motion | Motion (Framer Motion) | Page/stagger/toast transitions with reduced-motion support |
-| Server state | TanStack Query v5 | Caching, retries, optimistic updates |
-| Client state | Zustand | Small auth/UI stores; no global dumping ground |
-| Routing | React Router v7 | Nested layouts, route guards |
-| Forms | React Hook Form + Zod | Shared validation and good UX |
-| Charts | Recharts | Dashboard workload/attendance charts |
-| Icons | Lucide React | Consistent icon set |
-| Backend | Node.js 22+ LTS + Express 5 + TypeScript | Simple, explicit, fast to iterate |
-| ODM | Mongoose 8 | Schemas, indexes, population, middleware |
-| Validation | Zod (shared package) | One schema for client and server |
-| Auth | Short-lived access JWT + rotating refresh token | Access token in memory; refresh in httpOnly cookie |
-| Realtime | Socket.IO | Live attendance, substitutions, notifications |
-| Logging | Pino + request IDs | Structured logs, easy production debugging |
-| Testing | Vitest, Supertest, mongodb-memory-server, Playwright | Unit → API → E2E coverage |
-| Lint/format | ESLint 9 + Prettier | Consistent code |
-| API contract | OpenAPI 3.1 + Postman collection | Reviewable, testable interface |
-| Deployment | Single Node service + MongoDB Atlas | Simple school-scale operations |
+| Layer         | Choice                                               | Why                                                        |
+| ------------- | ---------------------------------------------------- | ---------------------------------------------------------- |
+| Frontend      | React 19 + TypeScript + Vite                         | Fast, modern, strong ecosystem                             |
+| Styling       | Tailwind CSS v4 + CSS variables                      | Rapid custom design, consistent tokens                     |
+| UI primitives | Radix UI + custom components                         | Accessible behavior without a heavy theme                  |
+| Motion        | Motion (Framer Motion)                               | Page/stagger/toast transitions with reduced-motion support |
+| Server state  | TanStack Query v5                                    | Caching, retries, optimistic updates                       |
+| Client state  | Zustand                                              | Small auth/UI stores; no global dumping ground             |
+| Routing       | React Router v7                                      | Nested layouts, route guards                               |
+| Forms         | React Hook Form + Zod                                | Shared validation and good UX                              |
+| Charts        | Recharts                                             | Dashboard workload/attendance charts                       |
+| Icons         | Lucide React                                         | Consistent icon set                                        |
+| Backend       | Node.js 22+ LTS + Express 5 + TypeScript             | Simple, explicit, fast to iterate                          |
+| ODM           | Mongoose 8                                           | Schemas, indexes, population, middleware                   |
+| Validation    | Zod (shared package)                                 | One schema for client and server                           |
+| Auth          | Short-lived access JWT + rotating refresh token      | Access token in memory; refresh in httpOnly cookie         |
+| Realtime      | Socket.IO                                            | Live attendance, substitutions, notifications              |
+| Logging       | Pino + request IDs                                   | Structured logs, easy production debugging                 |
+| Testing       | Vitest, Supertest, mongodb-memory-server, Playwright | Unit → API → E2E coverage                                  |
+| Lint/format   | ESLint 9 + Prettier                                  | Consistent code                                            |
+| API contract  | OpenAPI 3.1 + Postman collection                     | Reviewable, testable interface                             |
+| Deployment    | Single Node service + MongoDB Atlas                  | Simple school-scale operations                             |
 
 ### Deliberate non-choices
 
@@ -197,18 +197,18 @@ Rules:
 
 ## 4. Feature-to-code map
 
-| Requirement | Client feature | API module | Models | Shared engine |
-| --- | --- | --- | --- | --- |
-| Teacher registration + approval | `features/auth`, `features/teachers` | `auth`, `teachers` | `User`, `TeacherProfile` | notifications |
-| Daily attendance | `features/attendance` | `attendance` | `TeacherAttendance`, `LeaveRequest` | stats |
-| Admin subject assignment | `features/assignments` | `assignments` | `TeachingAssignment` | coverage |
-| Class/section master data | `features/catalog` | `catalog` | `ClassLevel`, `Section`, `Subject` | — |
-| Timetable generation | `features/timetable` | `timetable` | `Timetable`, `TimetableSlot` | scheduler |
-| Absence substitution | `features/substitutions` | `substitutions` | `Substitution` | fairness, stats |
-| Leave workflow | `features/leaves` | `leaves` | `LeaveRequest`, `TeacherAttendance` | fairness |
-| Workload reports | `features/reports` | `reports` | `TeacherWeeklyStat` | stats |
-| Live updates | `lib/socket` | Socket.IO | `Notification` | notifications |
-| School settings | `features/settings` | `settings` | `SchoolSettings` | scheduler |
+| Requirement                     | Client feature                       | API module         | Models                              | Shared engine   |
+| ------------------------------- | ------------------------------------ | ------------------ | ----------------------------------- | --------------- |
+| Teacher registration + approval | `features/auth`, `features/teachers` | `auth`, `teachers` | `User`, `TeacherProfile`            | notifications   |
+| Daily attendance                | `features/attendance`                | `attendance`       | `TeacherAttendance`, `LeaveRequest` | stats           |
+| Admin subject assignment        | `features/assignments`               | `assignments`      | `TeachingAssignment`                | coverage        |
+| Class/section master data       | `features/catalog`                   | `catalog`          | `ClassLevel`, `Section`, `Subject`  | —               |
+| Timetable generation            | `features/timetable`                 | `timetable`        | `Timetable`, `TimetableSlot`        | scheduler       |
+| Absence substitution            | `features/substitutions`             | `substitutions`    | `Substitution`                      | fairness, stats |
+| Leave workflow                  | `features/leaves`                    | `leaves`           | `LeaveRequest`, `TeacherAttendance` | fairness        |
+| Workload reports                | `features/reports`                   | `reports`          | `TeacherWeeklyStat`                 | stats           |
+| Live updates                    | `lib/socket`                         | Socket.IO          | `Notification`                      | notifications   |
+| School settings                 | `features/settings`                  | `settings`         | `SchoolSettings`                    | scheduler       |
 
 ---
 
@@ -279,16 +279,16 @@ sequenceDiagram
 
 ### Roles
 
-| Capability | Admin | Teacher |
-| --- | :---: | :---: |
-| Approve/suspend teachers | ✅ | — |
-| Assign subjects/sections | ✅ | — |
-| Mark/override attendance | ✅ | own check-in/out only |
-| Generate/publish timetable | ✅ | view own |
-| Assign/reassign substitutions | ✅ | accept/complete own |
-| Approve leave | ✅ | request own |
-| View all reports | ✅ | own workload only |
-| School settings | ✅ | — |
+| Capability                    | Admin |        Teacher        |
+| ----------------------------- | :---: | :-------------------: |
+| Approve/suspend teachers      |  ✅   |           —           |
+| Assign subjects/sections      |  ✅   |           —           |
+| Mark/override attendance      |  ✅   | own check-in/out only |
+| Generate/publish timetable    |  ✅   |       view own        |
+| Assign/reassign substitutions |  ✅   |  accept/complete own  |
+| Approve leave                 |  ✅   |      request own      |
+| View all reports              |  ✅   |   own workload only   |
+| School settings               |  ✅   |           —           |
 
 Authorization is enforced server-side with `requireRole` and resource ownership checks. Hiding a button is never the only protection.
 
@@ -329,14 +329,14 @@ Authorization is enforced server-side with `requireRole` and resource ownership 
 
 ## 9. Background jobs
 
-| Job | Schedule | Purpose |
-| --- | --- | --- |
-| Close attendance | 16:15 school time, daily | Mark unresolved as absent/not-marked per policy; flag short active duty |
-| Weekly stats refresh | Nightly 22:00 + after events | Rebuild `TeacherWeeklyStat` |
-| Substitution reconciliation | Every 15 min during school hours | Detect uncovered/failed assignments and retry |
-| Timetable draft cleanup | Weekly | Archive old drafts |
-| Notification cleanup | Daily | Delete read notifications older than 90 days |
-| Backup verification | Daily (ops) | Ensure Atlas backup exists |
+| Job                         | Schedule                         | Purpose                                                                 |
+| --------------------------- | -------------------------------- | ----------------------------------------------------------------------- |
+| Close attendance            | 16:15 school time, daily         | Mark unresolved as absent/not-marked per policy; flag short active duty |
+| Weekly stats refresh        | Nightly 22:00 + after events     | Rebuild `TeacherWeeklyStat`                                             |
+| Substitution reconciliation | Every 15 min during school hours | Detect uncovered/failed assignments and retry                           |
+| Timetable draft cleanup     | Weekly                           | Archive old drafts                                                      |
+| Notification cleanup        | Daily                            | Delete read notifications older than 90 days                            |
+| Backup verification         | Daily (ops)                      | Ensure Atlas backup exists                                              |
 
 Use a lightweight in-process scheduler (`node-cron`) for v1; move to a queue (BullMQ/Redis) only if deployment scales horizontally.
 
@@ -401,6 +401,7 @@ flowchart LR
 ```
 
 Recommended: Render/Railway/Fly.io for the Node service, MongoDB Atlas for the database. A single origin avoids cookie/CORS issues. Add:
+
 - health check `/health` (liveness) and `/ready` (DB connectivity);
 - automatic TLS;
 - Atlas IP allowlist for the service;
@@ -411,14 +412,14 @@ Recommended: Render/Railway/Fly.io for the Node service, MongoDB Atlas for the d
 
 ## 13. Testing map
 
-| Layer | Tool | What must be tested |
-| --- | --- | --- |
-| Domain rules | Vitest | period math, date keys, fairness score, quota validation |
-| Scheduler | Vitest | no teacher double-booking, P1 rule, extras twice/week, Saturday specials, determinism |
-| API | Supertest + mongodb-memory-server | auth/RBAC, attendance uniqueness, approval, substitution idempotency |
-| UI components | Vitest + Testing Library | tables, dialogs, empty/error states |
-| E2E | Playwright | admin approves teacher → teacher logs in → attendance → substitution → timetable publish |
-| Load | k6 (later) | dashboard and timetable generation at school scale |
+| Layer         | Tool                              | What must be tested                                                                      |
+| ------------- | --------------------------------- | ---------------------------------------------------------------------------------------- |
+| Domain rules  | Vitest                            | period math, date keys, fairness score, quota validation                                 |
+| Scheduler     | Vitest                            | no teacher double-booking, P1 rule, extras twice/week, Saturday specials, determinism    |
+| API           | Supertest + mongodb-memory-server | auth/RBAC, attendance uniqueness, approval, substitution idempotency                     |
+| UI components | Vitest + Testing Library          | tables, dialogs, empty/error states                                                      |
+| E2E           | Playwright                        | admin approves teacher → teacher logs in → attendance → substitution → timetable publish |
+| Load          | k6 (later)                        | dashboard and timetable generation at school scale                                       |
 
 Test data:
 
@@ -430,15 +431,15 @@ Test data:
 
 ## 14. Architecture decision record (ADR) summary
 
-| # | Decision | Status |
-| --- | --- | --- |
-| ADR-01 | Single monorepo with npm workspaces | Accepted |
-| ADR-02 | One Node service serves SPA + API + Socket.IO | Accepted |
-| ADR-03 | Access JWT in memory + refresh cookie | Accepted |
-| ADR-04 | Mongoose models centralized; feature modules for behavior | Accepted |
-| ADR-05 | Deterministic heuristic scheduler + local repair | Accepted for v1 |
-| ADR-06 | Date key strings in `Asia/Kolkata` | Accepted |
-| ADR-07 | Weekly stats cached and rebuildable | Accepted |
-| ADR-08 | Substitutions are date-specific; timetable stays template | Accepted |
-| ADR-09 | No student/parent/payroll scope in v1 | Accepted |
-| ADR-10 | Admin override with audit is always available | Accepted |
+| #      | Decision                                                  | Status          |
+| ------ | --------------------------------------------------------- | --------------- |
+| ADR-01 | Single monorepo with npm workspaces                       | Accepted        |
+| ADR-02 | One Node service serves SPA + API + Socket.IO             | Accepted        |
+| ADR-03 | Access JWT in memory + refresh cookie                     | Accepted        |
+| ADR-04 | Mongoose models centralized; feature modules for behavior | Accepted        |
+| ADR-05 | Deterministic heuristic scheduler + local repair          | Accepted for v1 |
+| ADR-06 | Date key strings in `Asia/Kolkata`                        | Accepted        |
+| ADR-07 | Weekly stats cached and rebuildable                       | Accepted        |
+| ADR-08 | Substitutions are date-specific; timetable stays template | Accepted        |
+| ADR-09 | No student/parent/payroll scope in v1                     | Accepted        |
+| ADR-10 | Admin override with audit is always available             | Accepted        |

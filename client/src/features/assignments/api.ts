@@ -14,13 +14,10 @@ export const assignmentsApi = {
   },
 
   upsert(sectionId: string, subjectId: string, input: AssignmentUpsertInput) {
-    return apiRequest<AssignmentUpsertResult>(
-      `/admin/assignments/${sectionId}/${subjectId}`,
-      {
-        method: "PUT",
-        body: JSON.stringify(input),
-      },
-    );
+    return apiRequest<AssignmentUpsertResult>(`/admin/assignments/${sectionId}/${subjectId}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    });
   },
 
   autoAllocate(input: AutoAllocateAssignmentsInput) {

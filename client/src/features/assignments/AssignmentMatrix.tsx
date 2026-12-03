@@ -31,7 +31,10 @@ export function AssignmentMatrix({
   onSelect,
 }: AssignmentMatrixProps) {
   const byKey = new Map(
-    assignments.map((assignment) => [`${assignment.sectionId}:${assignment.subjectId}`, assignment]),
+    assignments.map((assignment) => [
+      `${assignment.sectionId}:${assignment.subjectId}`,
+      assignment,
+    ]),
   );
 
   return (

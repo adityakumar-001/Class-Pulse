@@ -362,7 +362,9 @@ export function AssignmentsPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
             <p>
-              <span className="font-semibold text-slate-800 dark:text-white">{sections.length}</span>{" "}
+              <span className="font-semibold text-slate-800 dark:text-white">
+                {sections.length}
+              </span>{" "}
               of {data.sections.length} sections shown · {data.assignments.length} assignments
             </p>
             <div className="flex items-center gap-3">
@@ -383,9 +385,7 @@ export function AssignmentsPage() {
             sections={sections}
             subjects={data.subjects}
             assignments={data.assignments}
-            onSelect={(section, subject, assignment) =>
-              setPicker({ section, subject, assignment })
-            }
+            onSelect={(section, subject, assignment) => setPicker({ section, subject, assignment })}
           />
         </div>
       </Card>

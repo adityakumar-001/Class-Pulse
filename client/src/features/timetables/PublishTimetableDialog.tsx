@@ -1,12 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  AlertTriangle,
-  CalendarCheck,
-  CheckCircle2,
-  Globe2,
-  ShieldCheck,
-} from "lucide-react";
+import { AlertTriangle, CalendarCheck, CheckCircle2, Globe2, ShieldCheck } from "lucide-react";
 import type {
   TimetablePublishResult,
   TimetableSummary,
@@ -92,8 +86,8 @@ export function PublishTimetableDialog({
             Publish timetable v{timetable.version}
           </DialogTitle>
           <DialogDescription>
-            Publishing makes this grid visible to every teacher and archives the previous
-            published version. Published timetables are read-only; later changes need a new draft.
+            Publishing makes this grid visible to every teacher and archives the previous published
+            version. Published timetables are read-only; later changes need a new draft.
           </DialogDescription>
         </DialogHeader>
 
@@ -181,7 +175,11 @@ export function PublishTimetableDialog({
         ) : null}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={mutation.isPending}
+          >
             Cancel
           </Button>
           <Button

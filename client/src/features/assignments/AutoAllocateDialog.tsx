@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  RefreshCw,
-  Sparkles,
-  Wand2,
-} from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, RefreshCw, Sparkles, Wand2 } from "lucide-react";
 import {
   ASSIGNMENT_SCOPES,
   ASSIGNMENT_SCOPE_LABELS,
@@ -58,8 +51,7 @@ export function AutoAllocateDialog({
   }, [open, assignmentCount]);
 
   const previewMutation = useMutation({
-    mutationFn: () =>
-      assignmentsApi.autoAllocate({ scope, strategy, apply: false }),
+    mutationFn: () => assignmentsApi.autoAllocate({ scope, strategy, apply: false }),
     onSuccess: (result) => setPreview(result),
     onError: (error) => toast.error("Could not build the preview", errorMessage(error)),
   });
@@ -110,7 +102,8 @@ export function AutoAllocateDialog({
           </DialogTitle>
           <DialogDescription>
             A deterministic dry run balances weekly load, respects subject eligibility, avoids
-            section conflicts, and never crosses the 36-period (6 classes/day) cap. Review before applying.
+            section conflicts, and never crosses the 36-period (6 classes/day) cap. Review before
+            applying.
           </DialogDescription>
         </DialogHeader>
 
@@ -160,8 +153,8 @@ export function AutoAllocateDialog({
         {strategy === "replace" ? (
           <p className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            Rebalancing replaces manual overrides inside the selected scope. Choose “Fill gaps
-            only” to keep existing assignments.
+            Rebalancing replaces manual overrides inside the selected scope. Choose “Fill gaps only”
+            to keep existing assignments.
           </p>
         ) : null}
 
@@ -179,9 +172,7 @@ export function AutoAllocateDialog({
               </p>
             </div>
             <div className="flex gap-2">
-              <Badge variant={coverage.gaps > 0 ? "danger" : "success"}>
-                {coverage.gaps} gaps
-              </Badge>
+              <Badge variant={coverage.gaps > 0 ? "danger" : "success"}>{coverage.gaps} gaps</Badge>
               <Badge variant={coverage.teachersOverCap > 0 ? "danger" : "success"}>
                 {coverage.teachersOverCap} over cap
               </Badge>

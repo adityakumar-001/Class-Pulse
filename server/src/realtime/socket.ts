@@ -126,10 +126,7 @@ export function emitSubstitutionEvent(
   }
 }
 
-export function emitLeaveEvent(
-  payload: LeaveRealtimeEvent,
-  kind: "submitted" | "decided",
-): void {
+export function emitLeaveEvent(payload: LeaveRealtimeEvent, kind: "submitted" | "decided"): void {
   if (!socketServer) return;
   const event = kind === "submitted" ? "leave:submitted" : "leave:decided";
   socketServer.to("role:admin").emit(event, payload);

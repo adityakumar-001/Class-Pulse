@@ -18,11 +18,29 @@ export function createApp(): express.Express {
   const app = express();
 
   app.disable("x-powered-by");
-  app.set("trust proxy", 1);
+  app.set("trust proxy", env.TRUST_PROXY);
 
   app.use(
     helmet({
-      contentSecurityPolicy: env.isProduction ? undefined : false,
+      contentSecurityPolicy: env.isProduction
+        ? {
+            useDefaults: false,
+            directives: {
+              defaultSrc: ["'self'"],
+              baseUri: ["'self'"],
+              fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+              formAction: ["'self'"],
+              frameAncestors: ["'self'"],
+              imgSrc: ["'self'", "data:"],
+              objectSrc: ["'none'"],
+              scriptSrc: ["'self'"],
+              scriptSrcAttr: ["'none'"],
+              styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+              connectSrc: ["'self'"],
+              upgradeInsecureRequests: [],
+            },
+          }
+        : false,
       crossOriginResourcePolicy: { policy: "cross-origin" },
     }),
   );
@@ -46,7 +64,15 @@ export function createApp(): express.Express {
     }),
   );
 
-  app.use(API_PREFIX, generalLimiter, apiRouter);
+  app.use(
+    API_PREFIX,
+    generalLimiter,
+    (_req, res, next) => {
+      res.setHeader("Cache-Control", "no-store");
+      next();
+    },
+    apiRouter,
+  );
 
   // In production the same Node process serves the built SPA.
   if (env.isProduction) {

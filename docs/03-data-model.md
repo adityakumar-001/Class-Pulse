@@ -122,10 +122,20 @@ Teacher-specific data, one-to-one with `users`.
 Indexes:
 
 ```js
-{ userId: 1 } unique
-{ employeeId: 1 } unique, sparse
-{ mainSubjectId: 1 }
-{ extraSubjectIds: 1 }
+{
+  userId: 1;
+}
+unique;
+{
+  employeeId: 1;
+}
+(unique, sparse);
+{
+  mainSubjectId: 1;
+}
+{
+  extraSubjectIds: 1;
+}
 ```
 
 Rules:
@@ -184,8 +194,13 @@ Master list of classes (not sections).
 Indexes:
 
 ```js
-{ slug: 1 } unique
-{ order: 1 }
+{
+  slug: 1;
+}
+unique;
+{
+  order: 1;
+}
 ```
 
 Seed: 13 class levels — Pre-Nursery, Nursery, L.K.G., Class 1–10.
@@ -251,11 +266,11 @@ Indexes:
 
 Seed:
 
-| Type | Subjects |
-| --- | --- |
-| Main | Math, Science, English, Hindi, Social Science |
-| Extra | Game, Moral Classes, Computer, Library |
-| Special | Yoga/PT, Extra Curriculum Activity |
+| Type    | Subjects                                      |
+| ------- | --------------------------------------------- |
+| Main    | Math, Science, English, Hindi, Social Science |
+| Extra   | Game, Moral Classes, Computer, Library        |
+| Special | Yoga/PT, Extra Curriculum Activity            |
 
 ---
 
@@ -289,12 +304,12 @@ Indexes:
 
 Seed defaults per section:
 
-| Subject type | Weekly periods | First period eligible | Max/day |
-| --- | ---: | :---: | ---: |
-| Main | 8/8/7/7/7 rotation | ✅ | 2 |
-| Extra | 2 each (8 total) | ❌ | 1 |
-| Yoga/PT | 1 (Saturday P1) | ✅ (special) | 1 |
-| Extra Curriculum Activity | 2 (Saturday P7–P8) | ❌ | 2 |
+| Subject type              |     Weekly periods | First period eligible | Max/day |
+| ------------------------- | -----------------: | :-------------------: | ------: |
+| Main                      | 8/8/7/7/7 rotation |          ✅           |       2 |
+| Extra                     |   2 each (8 total) |          ❌           |       1 |
+| Yoga/PT                   |    1 (Saturday P1) |     ✅ (special)      |       1 |
+| Extra Curriculum Activity | 2 (Saturday P7–P8) |          ❌           |       2 |
 
 The sum must equal **48** for every class level, including Saturday specials.
 
@@ -698,7 +713,10 @@ Singleton configuration document.
 Index:
 
 ```js
-{ key: 1 } unique
+{
+  key: 1;
+}
+unique;
 ```
 
 Validation:
@@ -728,8 +746,13 @@ Validation:
 Indexes:
 
 ```js
-{ dateKey: 1 } unique
-{ academicYear: 1 }
+{
+  dateKey: 1;
+}
+unique;
+{
+  academicYear: 1;
+}
 ```
 
 Phase 3 ships a simple holiday flag: holidays make the date non-working for attendance and are reflected in summary/month views. Holiday types, exam events, and timetable effects are added when the settings module lands.
@@ -805,31 +828,31 @@ Never store passwords, tokens, or full secrets in audit documents.
 
 ## 4. Index summary and why
 
-| Collection | Critical index | Guards |
-| --- | --- | --- |
-| `users` | `email` unique | duplicate accounts |
-| `teacher_profiles` | `userId` unique | one profile per user |
-| `teaching_assignments` | `(academicYear, sectionId, subjectId)` unique | one owner per subject-section |
-| `timetable_slots` | `(timetableId, sectionId, day, period)` unique | one class per section slot |
-| `timetable_slots` | `(timetableId, teacherId, day, period)` unique partial | no teacher double-booking |
-| `teacher_attendance` | `(teacherId, dateKey)` unique | one attendance per teacher per day |
-| `leave_requests` | `(teacherId, status, fromDateKey)` | fast own-request and overlap queries |
-| `substitutions` | `(dateKey, timetableSlotId)` unique | one cover per slot per day |
-| `teacher_weekly_stats` | `(weekStartKey, teacherId)` unique | one stat row per week |
-| `auth_sessions` | `refreshTokenHash` unique | no duplicate session token |
-| `school_settings` | `key` unique | one settings document |
-| `holidays` | `dateKey` unique | one calendar entry per day |
+| Collection             | Critical index                                         | Guards                               |
+| ---------------------- | ------------------------------------------------------ | ------------------------------------ |
+| `users`                | `email` unique                                         | duplicate accounts                   |
+| `teacher_profiles`     | `userId` unique                                        | one profile per user                 |
+| `teaching_assignments` | `(academicYear, sectionId, subjectId)` unique          | one owner per subject-section        |
+| `timetable_slots`      | `(timetableId, sectionId, day, period)` unique         | one class per section slot           |
+| `timetable_slots`      | `(timetableId, teacherId, day, period)` unique partial | no teacher double-booking            |
+| `teacher_attendance`   | `(teacherId, dateKey)` unique                          | one attendance per teacher per day   |
+| `leave_requests`       | `(teacherId, status, fromDateKey)`                     | fast own-request and overlap queries |
+| `substitutions`        | `(dateKey, timetableSlotId)` unique                    | one cover per slot per day           |
+| `teacher_weekly_stats` | `(weekStartKey, teacherId)` unique                     | one stat row per week                |
+| `auth_sessions`        | `refreshTokenHash` unique                              | no duplicate session token           |
+| `school_settings`      | `key` unique                                           | one settings document                |
+| `holidays`             | `dateKey` unique                                       | one calendar entry per day           |
 
 ---
 
 ## 5. Denormalization and snapshots
 
-| Where | What is copied | Why |
-| --- | --- | --- |
-| `timetable_slots` | `classLevelId`, `teacherId`, `subjectId` | Fast teacher/section/day queries |
-| `substitutions` | section code, subject name, teacher names | History survives renames/transfers |
-| `teacher_weekly_stats` | workload totals | Fairness queries and charts without heavy aggregation |
-| `audit_logs` | before/after summaries | Explain overrides and disputes |
+| Where                  | What is copied                            | Why                                                   |
+| ---------------------- | ----------------------------------------- | ----------------------------------------------------- |
+| `timetable_slots`      | `classLevelId`, `teacherId`, `subjectId`  | Fast teacher/section/day queries                      |
+| `substitutions`        | section code, subject name, teacher names | History survives renames/transfers                    |
+| `teacher_weekly_stats` | workload totals                           | Fairness queries and charts without heavy aggregation |
+| `audit_logs`           | before/after summaries                    | Explain overrides and disputes                        |
 
 Keep copied fields immutable once the source is published, except where the service explicitly refreshes them.
 
@@ -851,9 +874,25 @@ Keep copied fields immutable once the source is published, except where the serv
 
 ```ts
 export const USER_STATUSES = ["pending", "active", "suspended", "rejected"] as const;
-export const ATTENDANCE_STATUSES = ["present", "absent", "late", "half_day", "leave", "not_marked"] as const;
+export const ATTENDANCE_STATUSES = [
+  "present",
+  "absent",
+  "late",
+  "half_day",
+  "leave",
+  "not_marked",
+] as const;
 export const TIMETABLE_STATUSES = ["draft", "published", "archived"] as const;
-export const SUBSTITUTION_STATUSES = ["pending", "accepted", "completed", "missed", "uncovered", "self_study", "combined", "cancelled"] as const;
+export const SUBSTITUTION_STATUSES = [
+  "pending",
+  "accepted",
+  "completed",
+  "missed",
+  "uncovered",
+  "self_study",
+  "combined",
+  "cancelled",
+] as const;
 export const LEAVE_STATUSES = ["pending", "approved", "rejected", "cancelled"] as const;
 ```
 
@@ -863,22 +902,22 @@ All enums live in `packages/shared/src/constants` and are used by Mongoose, Zod,
 
 ## 8. Seed data plan
 
-| Data | Count | Notes |
-| --- | ---: | --- |
-| Admin | 1 | Email/password from env; forced change on first login (recommended) |
-| Main subjects | 5 | Math, Science, English, Hindi, Social Science |
-| Extra subjects | 4 | Game, Moral Classes, Computer, Library |
-| Special subjects | 2 | Yoga/PT, Extra Curriculum Activity |
-| Class levels | 13 | Pre-Nursery → Class 10 |
-| Sections | 48 | Exact counts from the brief |
-| Teachers | 60 active + 4 pending | 12 active per main subject; demo names/emails; four approval-queue applicants |
-| Curriculum rules | 13 × 11 = 143 | Main + extra + Saturday special quotas per class level |
-| Teaching assignments | 240 main + 192 extra | Every section covered (Phase 4) |
-| Timetable | 1 draft/published | Optional; generated by the seed command (Phase 5) |
-| Attendance | Six weeks + today | 2,280 history records plus today's demo mix; one teacher left unmarked |
-| Leave requests | 0 | Created through the teacher flow or Postman; not seeded |
-| Substitutions | 0 | Generated by attendance/leave hooks or the admin board; not seeded |
-| Weekly stats | 0 | Rebuilt on demand from timetable + attendance + substitutions |
+| Data                 |                 Count | Notes                                                                         |
+| -------------------- | --------------------: | ----------------------------------------------------------------------------- |
+| Admin                |                     1 | Email/password from env; forced change on first login (recommended)           |
+| Main subjects        |                     5 | Math, Science, English, Hindi, Social Science                                 |
+| Extra subjects       |                     4 | Game, Moral Classes, Computer, Library                                        |
+| Special subjects     |                     2 | Yoga/PT, Extra Curriculum Activity                                            |
+| Class levels         |                    13 | Pre-Nursery → Class 10                                                        |
+| Sections             |                    48 | Exact counts from the brief                                                   |
+| Teachers             | 60 active + 4 pending | 12 active per main subject; demo names/emails; four approval-queue applicants |
+| Curriculum rules     |         13 × 11 = 143 | Main + extra + Saturday special quotas per class level                        |
+| Teaching assignments |  240 main + 192 extra | Every section covered (Phase 4)                                               |
+| Timetable            |     1 draft/published | Optional; generated by the seed command (Phase 5)                             |
+| Attendance           |     Six weeks + today | 2,280 history records plus today's demo mix; one teacher left unmarked        |
+| Leave requests       |                     0 | Created through the teacher flow or Postman; not seeded                       |
+| Substitutions        |                     0 | Generated by attendance/leave hooks or the admin board; not seeded            |
+| Weekly stats         |                     0 | Rebuilt on demand from timetable + attendance + substitutions                 |
 
 Seed command must be idempotent (`npm run seed` can run repeatedly without duplicates).
 
@@ -888,15 +927,15 @@ Phases 1–6 ship the admin, subjects, class levels, sections, 143 rules, 60 act
 
 ## 9. Data retention
 
-| Data | Retention |
-| --- | --- |
-| Attendance, substitutions, leaves | Academic year + 2 years |
-| Audit logs | 2 years |
-| Read notifications | 90 days (TTL) |
-| Auth sessions | 7 days after expiry (TTL) |
-| Draft timetables | 30 days after superseded |
-| Archived published timetables | Retained for history |
-| Suspended users | Retained; anonymize only on explicit request |
+| Data                              | Retention                                    |
+| --------------------------------- | -------------------------------------------- |
+| Attendance, substitutions, leaves | Academic year + 2 years                      |
+| Audit logs                        | 2 years                                      |
+| Read notifications                | 90 days (TTL)                                |
+| Auth sessions                     | 7 days after expiry (TTL)                    |
+| Draft timetables                  | 30 days after superseded                     |
+| Archived published timetables     | Retained for history                         |
+| Suspended users                   | Retained; anonymize only on explicit request |
 
 Backups: MongoDB Atlas daily snapshots + monthly restore test.
 

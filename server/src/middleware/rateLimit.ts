@@ -1,5 +1,6 @@
-import { rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import type { Request, Response } from "express";
+import { env } from "../config/env.js";
 
 function limitHandler(_req: Request, res: Response): void {
   res.status(429).json({
@@ -14,23 +15,35 @@ function limitHandler(_req: Request, res: Response): void {
 
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 600,
+  limit: env.RATE_LIMIT_GENERAL_MAX,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   handler: limitHandler,
 });
 
+/**
+ * Brute-force protection is per account, not per campus IP: a whole school can
+ * sign in from one NAT address, so the IP alone would lock everyone out.
+ */
+function loginKey(req: Request): string {
+  const body = req.body as { email?: unknown } | undefined;
+  const email =
+    typeof body?.email === "string" ? body.email.trim().toLowerCase().slice(0, 120) : "unknown";
+  return `${ipKeyGenerator(req.ip ?? "0.0.0.0")}:${email}`;
+}
+
 export const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: env.RATE_LIMIT_LOGIN_MAX,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   handler: limitHandler,
+  keyGenerator: loginKey,
 });
 
 export const registerLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  limit: 10,
+  limit: env.RATE_LIMIT_REGISTER_MAX,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   handler: limitHandler,
@@ -38,7 +51,7 @@ export const registerLimiter = rateLimit({
 
 export const refreshLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 120,
+  limit: env.RATE_LIMIT_REFRESH_MAX,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   handler: limitHandler,

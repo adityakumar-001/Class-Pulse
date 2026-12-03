@@ -383,28 +383,28 @@ stateDiagram-v2
 
 ## 12. Failure and recovery flows
 
-| Failure | System behavior | Recovery |
-| --- | --- | --- |
-| API down | UI shows retry state; cached last data if available | Retry; no silent failure |
-| Socket disconnected | Polling fallback every 30s + reconnect banner | Auto-reconnect with backoff |
-| No substitute | Slot marked `UNCOVERED`; admin alerted | Admin override, combine class, or self-study |
-| Timetable generation timeout | Draft job returns partial status | Retry with fewer sections or adjust constraints |
-| Duplicate check-in | Idempotent; returns existing attendance | No duplicate record |
-| Attendance edited after substitutions | Only future periods recalculated | Admin sees audit trail |
-| Teacher deleted with history | Soft-delete/suspend; history retained | Reassign active duties |
-| MongoDB transaction unavailable | Use atomic updates + compensation job | Reconciliation report |
+| Failure                               | System behavior                                     | Recovery                                        |
+| ------------------------------------- | --------------------------------------------------- | ----------------------------------------------- |
+| API down                              | UI shows retry state; cached last data if available | Retry; no silent failure                        |
+| Socket disconnected                   | Polling fallback every 30s + reconnect banner       | Auto-reconnect with backoff                     |
+| No substitute                         | Slot marked `UNCOVERED`; admin alerted              | Admin override, combine class, or self-study    |
+| Timetable generation timeout          | Draft job returns partial status                    | Retry with fewer sections or adjust constraints |
+| Duplicate check-in                    | Idempotent; returns existing attendance             | No duplicate record                             |
+| Attendance edited after substitutions | Only future periods recalculated                    | Admin sees audit trail                          |
+| Teacher deleted with history          | Soft-delete/suspend; history retained               | Reassign active duties                          |
+| MongoDB transaction unavailable       | Use atomic updates + compensation job               | Reconciliation report                           |
 
 ---
 
 ## 13. Cross-panel realtime events
 
-| Event | Emitted when | Admin panel | Teacher panel |
-| --- | --- | --- | --- |
-| `teacher:registered` | New registration | Pending badge + toast | — |
-| `attendance:marked` | Status changed | Refresh board | Own status updated |
-| `substitution:assigned` | Auto/manual cover | Coverage feed | New substitution alert |
-| `substitution:accepted` | Teacher accepts | Status updated | Confirmation |
-| `substitution:uncovered` | No candidate | Critical alert | — |
-| `timetable:published` | Version published | Version info | New schedule |
-| `leave:decided` | Admin decision | — | Decision alert |
-| `notification:new` | Any notification | Badge | Badge |
+| Event                    | Emitted when      | Admin panel           | Teacher panel          |
+| ------------------------ | ----------------- | --------------------- | ---------------------- |
+| `teacher:registered`     | New registration  | Pending badge + toast | —                      |
+| `attendance:marked`      | Status changed    | Refresh board         | Own status updated     |
+| `substitution:assigned`  | Auto/manual cover | Coverage feed         | New substitution alert |
+| `substitution:accepted`  | Teacher accepts   | Status updated        | Confirmation           |
+| `substitution:uncovered` | No candidate      | Critical alert        | —                      |
+| `timetable:published`    | Version published | Version info          | New schedule           |
+| `leave:decided`          | Admin decision    | —                     | Decision alert         |
+| `notification:new`       | Any notification  | Badge                 | Badge                  |

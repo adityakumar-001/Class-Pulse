@@ -185,10 +185,7 @@ export function SettingsPage() {
     );
   };
 
-  const updateToggle = (
-    key: keyof SchoolSettingsData["notificationToggles"],
-    value: boolean,
-  ) => {
+  const updateToggle = (key: keyof SchoolSettingsData["notificationToggles"], value: boolean) => {
     setDraft((current) =>
       current
         ? {
@@ -224,10 +221,7 @@ export function SettingsPage() {
   const balanceWeights = () => {
     setDraft((current) => {
       if (!current) return current;
-      const total = Object.values(current.fairnessWeights).reduce(
-        (sum, weight) => sum + weight,
-        0,
-      );
+      const total = Object.values(current.fairnessWeights).reduce((sum, weight) => sum + weight, 0);
       const keys = FAIRNESS_WEIGHT_KEYS;
       const next = { ...current.fairnessWeights };
       let remaining = 100 - total;
@@ -266,7 +260,10 @@ export function SettingsPage() {
       return;
     }
     if (!derived.lastPeriodValid) {
-      toast.error("Check the bell schedule", "The last period must finish before the campus day ends.");
+      toast.error(
+        "Check the bell schedule",
+        "The last period must finish before the campus day ends.",
+      );
       return;
     }
 
@@ -555,9 +552,7 @@ export function SettingsPage() {
                   value={draft.dayEnd}
                   onChange={(event) => update("dayEnd", event.target.value)}
                   error={
-                    derived.windowValid
-                      ? undefined
-                      : "The campus day must end after it starts."
+                    derived.windowValid ? undefined : "The campus day must end after it starts."
                   }
                 />
                 <Input
@@ -743,9 +738,7 @@ export function SettingsPage() {
                 <input
                   type="checkbox"
                   checked={draft.allowOverloadForSubstitution}
-                  onChange={(event) =>
-                    update("allowOverloadForSubstitution", event.target.checked)
-                  }
+                  onChange={(event) => update("allowOverloadForSubstitution", event.target.checked)}
                   className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600"
                 />
                 <span>
@@ -866,7 +859,11 @@ export function SettingsPage() {
             <CardContent className="space-y-2">
               {(
                 [
-                  ["substitutions", "Substitutions", "Cover assigned, accepted, declined, and needed."],
+                  [
+                    "substitutions",
+                    "Substitutions",
+                    "Cover assigned, accepted, declined, and needed.",
+                  ],
                   ["leaves", "Leave requests", "New requests and admin decisions."],
                   ["attendance", "Attendance", "Short-duty warnings and attendance updates."],
                   ["timetables", "Timetables", "New published timetable versions."],

@@ -75,9 +75,12 @@ export function startSchedulers(): void {
     void runMaintenance();
   }, 15_000);
   kickoff.unref();
-  timer = setInterval(() => {
-    void runMaintenance();
-  }, 6 * 60 * 60 * 1000);
+  timer = setInterval(
+    () => {
+      void runMaintenance();
+    },
+    6 * 60 * 60 * 1000,
+  );
   timer.unref();
   logger.info("Background maintenance scheduler started");
 }

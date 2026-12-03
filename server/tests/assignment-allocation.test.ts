@@ -85,9 +85,9 @@ describe("planAssignments", () => {
     expect(new Set(keys).size).toBe(keys.length);
     const teacherSections = result.proposed.map((item) => `${item.sectionId}:${item.teacherId}`);
     expect(new Set(teacherSections).size).toBe(teacherSections.length);
-    expect(result.loads.every((load) => load.assignedPeriods <= TEACHING_LOAD.maxPeriodsPerWeek)).toBe(
-      true,
-    );
+    expect(
+      result.loads.every((load) => load.assignedPeriods <= TEACHING_LOAD.maxPeriodsPerWeek),
+    ).toBe(true);
   });
 
   it("only gives a main subject to a teacher who owns that subject", () => {
@@ -139,9 +139,9 @@ describe("planAssignments", () => {
       ],
     });
     const result = planAssignments(input);
-    expect(result.proposed.some((item) => item.sectionId === "section-1" && item.subjectId === "math")).toBe(
-      false,
-    );
+    expect(
+      result.proposed.some((item) => item.sectionId === "section-1" && item.subjectId === "math"),
+    ).toBe(false);
     expect(result.proposed).toHaveLength(17);
     const keys = result.proposed.map((item) => `${item.sectionId}:${item.subjectId}`);
     expect(new Set(keys).size).toBe(keys.length);

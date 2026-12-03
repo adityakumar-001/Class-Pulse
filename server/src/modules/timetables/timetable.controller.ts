@@ -35,10 +35,7 @@ function academicYearQuery(value: unknown): string | undefined {
   }
   const year = value.trim();
   if (!/^\d{4}-\d{2}$/.test(year)) {
-    throw AppError.badRequest(
-      "Use an academic year such as 2026-27.",
-      "INVALID_ACADEMIC_YEAR",
-    );
+    throw AppError.badRequest("Use an academic year such as 2026-27.", "INVALID_ACADEMIC_YEAR");
   }
   return year;
 }
@@ -87,11 +84,7 @@ export async function generateTimetableHandler(req: Request, res: Response): Pro
 export async function publishTimetableHandler(req: Request, res: Response): Promise<void> {
   if (!req.user) throw AppError.unauthorized();
   const input = timetablePublishSchema.parse(req.body) as TimetablePublishInputSchema;
-  const result = await publishTimetable(
-    req.user._id.toString(),
-    requireParam(req, "id"),
-    input,
-  );
+  const result = await publishTimetable(req.user._id.toString(), requireParam(req, "id"), input);
 
   await writeAuditLog(req, {
     action: "timetable.published",
@@ -109,10 +102,7 @@ export async function publishTimetableHandler(req: Request, res: Response): Prom
   sendSuccess(res, result);
 }
 
-export async function updateTimetableSlotHandler(
-  req: Request,
-  res: Response,
-): Promise<void> {
+export async function updateTimetableSlotHandler(req: Request, res: Response): Promise<void> {
   const input = timetableSlotUpdateSchema.parse(req.body) as TimetableSlotUpdateInputSchema;
   const result = await updateTimetableSlot(
     requireParam(req, "id"),
@@ -169,10 +159,7 @@ export async function scopedTimetableHandler(req: Request, res: Response): Promi
   const filters = timetableSlotQuerySchema.parse(req.query);
   sendSuccess(
     res,
-    await getScopedTimetable(
-      { id: req.user._id.toString(), role: req.user.role },
-      filters,
-    ),
+    await getScopedTimetable({ id: req.user._id.toString(), role: req.user.role }, filters),
   );
 }
 

@@ -1,4 +1,9 @@
-import { TEACHING_LOAD, type AssignmentScope, type AssignmentStrategy, type Stage } from "@classpulse/shared";
+import {
+  TEACHING_LOAD,
+  type AssignmentScope,
+  type AssignmentStrategy,
+  type Stage,
+} from "@classpulse/shared";
 
 /**
  * Pure, deterministic assignment planner. It has no database imports so the
@@ -336,11 +341,12 @@ function repairSectionConflicts(
 export function planAssignments(input: AllocationInput): AllocationResult {
   const maxWeeklyPeriods = input.maxWeeklyPeriods ?? TEACHING_LOAD.maxPeriodsPerWeek;
   const sections = [...input.sections].sort(sortSections);
-  const subjects = [...input.subjects].sort(
-    (a, b) => (a.type === b.type ? a.order - b.order : a.type === "main" ? -1 : 1),
+  const subjects = [...input.subjects].sort((a, b) =>
+    a.type === b.type ? a.order - b.order : a.type === "main" ? -1 : 1,
   );
   const teachers = [...input.teachers].sort(
-    (a, b) => (a.employeeCode ?? "").localeCompare(b.employeeCode ?? "") || a.id.localeCompare(b.id),
+    (a, b) =>
+      (a.employeeCode ?? "").localeCompare(b.employeeCode ?? "") || a.id.localeCompare(b.id),
   );
 
   const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
@@ -401,9 +407,15 @@ export function planAssignments(input: AllocationInput): AllocationResult {
   const warnings: AllocationWarning[] = [];
 
   const addLoad = (assignment: AssignmentState, subjectType: "main" | "extra") => {
-    load.set(assignment.teacherId, (load.get(assignment.teacherId) ?? 0) + assignment.weeklyPeriods);
+    load.set(
+      assignment.teacherId,
+      (load.get(assignment.teacherId) ?? 0) + assignment.weeklyPeriods,
+    );
     const target = subjectType === "main" ? mainLoad : extraLoad;
-    target.set(assignment.teacherId, (target.get(assignment.teacherId) ?? 0) + assignment.weeklyPeriods);
+    target.set(
+      assignment.teacherId,
+      (target.get(assignment.teacherId) ?? 0) + assignment.weeklyPeriods,
+    );
     const sectionSet = sectionSets.get(assignment.teacherId) ?? new Set<string>();
     sectionSet.add(assignment.sectionId);
     sectionSets.set(assignment.teacherId, sectionSet);
@@ -543,7 +555,9 @@ export function planAssignments(input: AllocationInput): AllocationResult {
       sectionCount: sectionSets.get(teacher.id)?.size ?? 0,
       subjectCount: subjectSets.get(teacher.id)?.size ?? 0,
     }))
-    .sort((a, b) => b.assignedPeriods - a.assignedPeriods || a.teacherId.localeCompare(b.teacherId));
+    .sort(
+      (a, b) => b.assignedPeriods - a.assignedPeriods || a.teacherId.localeCompare(b.teacherId),
+    );
 
   const overCap = loads.filter((item) => item.assignedPeriods > maxWeeklyPeriods);
   if (overCap.length > 0) {

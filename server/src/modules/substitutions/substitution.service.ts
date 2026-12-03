@@ -28,10 +28,7 @@ import {
   type TeacherSubstitutionListQuery,
 } from "@classpulse/shared";
 import { emitSubstitutionEvent } from "../../realtime/socket.js";
-import {
-  createNotification,
-  notifyAdmins,
-} from "../notifications/notification.service.js";
+import { createNotification, notifyAdmins } from "../notifications/notification.service.js";
 import { ClassLevel } from "../../models/ClassLevel.js";
 import { Holiday } from "../../models/Holiday.js";
 import { Section } from "../../models/Section.js";
@@ -176,10 +173,6 @@ const ACTIVE_STATUS_SET = new Set<string>(ACTIVE_SUBSTITUTION_STATUSES);
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
-function keyOf(...parts: Array<string | number>): string {
-  return parts.join(":");
-}
-
 function assertRealDateKey(dateKey: string): void {
   const [year, month, day] = dateKey.split("-").map(Number);
   const date = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1));
@@ -257,13 +250,15 @@ function toSubstitutionItem(
       fullName: document.snapshot.absentTeacherName,
       employeeCode: null,
     },
-    substituteTeacher: substitute ?? (document.substituteTeacherId
-      ? {
-          id: document.substituteTeacherId.toString(),
-          fullName: document.snapshot.substituteTeacherName,
-          employeeCode: null,
-        }
-      : null),
+    substituteTeacher:
+      substitute ??
+      (document.substituteTeacherId
+        ? {
+            id: document.substituteTeacherId.toString(),
+            fullName: document.snapshot.substituteTeacherName,
+            employeeCode: null,
+          }
+        : null),
     status: document.status,
     reason: document.reason,
     assignedBy: document.assignedBy,
@@ -320,10 +315,7 @@ function reasonForStatus(status: string): "teacher_absent" | "leave" {
   return status === "leave" ? "leave" : "teacher_absent";
 }
 
-function eventFor(
-  document: SubLike,
-  users: Map<string, UserLike>,
-): SubstitutionRealtimeEvent {
+function eventFor(document: SubLike): SubstitutionRealtimeEvent {
   return {
     substitutionId: document._id.toString(),
     dateKey: document.dateKey,
@@ -357,15 +349,19 @@ async function loadCoverContext(
       TimetableSlot.find({ timetableId: timetable._id })
         .select("sectionId classLevelId dayOfWeek periodNo subjectId teacherId room")
         .lean() as Promise<SlotLike[]>,
-      Section.find({ active: true }).select("classLevelId name code").lean() as Promise<SectionLike[]>,
-      Subject.find({ active: true }).select("name shortName color").lean() as Promise<SubjectLike[]>,
-      ClassLevel.find({ active: true }).select("name order").lean() as Promise<LevelLike[]>,
-      User.find({ role: "teacher", status: "active" })
-        .select("fullName")
-        .lean() as Promise<UserLike[]>,
-      TeacherProfile.find().select("userId employeeCode mainSubjectId extraSubjectIds").lean() as Promise<
-        ProfileLike[]
+      Section.find({ active: true }).select("classLevelId name code").lean() as Promise<
+        SectionLike[]
       >,
+      Subject.find({ active: true }).select("name shortName color").lean() as Promise<
+        SubjectLike[]
+      >,
+      ClassLevel.find({ active: true }).select("name order").lean() as Promise<LevelLike[]>,
+      User.find({ role: "teacher", status: "active" }).select("fullName").lean() as Promise<
+        UserLike[]
+      >,
+      TeacherProfile.find()
+        .select("userId employeeCode mainSubjectId extraSubjectIds")
+        .lean() as Promise<ProfileLike[]>,
       TeacherAttendance.find({ dateKey }).select("teacherId status dutyMinutes").lean() as Promise<
         AttendanceLike[]
       >,
@@ -431,10 +427,7 @@ async function loadCoverContext(
 
   const dateSubs = new Map<string, number>();
   for (const substitution of existing) {
-    if (
-      substitution.substituteTeacherId &&
-      ACTIVE_STATUS_SET.has(substitution.status)
-    ) {
+    if (substitution.substituteTeacherId && ACTIVE_STATUS_SET.has(substitution.status)) {
       const id = substitution.substituteTeacherId.toString();
       dateSubs.set(id, (dateSubs.get(id) ?? 0) + 1);
       const busy = busyByTeacher.get(id) ?? new Set<number>();
@@ -504,10 +497,7 @@ async function loadCoverContext(
   };
 }
 
-function candidateForSlot(
-  state: MutableCandidate,
-  periodNo: number,
-): FairnessCandidate {
+function candidateForSlot(state: MutableCandidate, periodNo: number): FairnessCandidate {
   return {
     ...state,
     freeInPeriod: !state.periodsBusy.has(periodNo),
@@ -535,12 +525,14 @@ function candidatesForSlot(
   periodNo: number,
   options: { includeIneligible?: boolean; allowOverload?: boolean } = {},
 ): ScoredCandidate[] {
-  const states = [...context.candidates.values()].map((state) =>
-    candidateForSlot(state, periodNo),
-  );
+  const states = [...context.candidates.values()].map((state) => candidateForSlot(state, periodNo));
   return rankCandidates(
     states,
-    { subjectId, subjectName: context.subjects.get(subjectId)?.name ?? "Subject", dayOfWeek: context.dayOfWeek },
+    {
+      subjectId,
+      subjectName: context.subjects.get(subjectId)?.name ?? "Subject",
+      dayOfWeek: context.dayOfWeek,
+    },
     {
       dateKey: context.dateKey,
       includeIneligible: options.includeIneligible,
@@ -621,7 +613,7 @@ export async function generateCoverForDate(
     const periodCanStillChange = context.remainingPeriods.has(substitution.periodNo);
     const substituteId = substitution.substituteTeacherId?.toString() ?? null;
     const substituteUnavailable = substituteId
-      ? context.candidates.get(substituteId)?.unavailable ?? false
+      ? (context.candidates.get(substituteId)?.unavailable ?? false)
       : false;
 
     if (
@@ -717,7 +709,11 @@ export async function generateCoverForDate(
   // first, so a tight P1 or Saturday slot is not starved by easier periods.
   const preliminary = new Map<string, number>();
   for (const target of targets) {
-    const ranked = candidatesForSlot(context, target.slot.subjectId.toString(), target.slot.periodNo);
+    const ranked = candidatesForSlot(
+      context,
+      target.slot.subjectId.toString(),
+      target.slot.periodNo,
+    );
     preliminary.set(target.slot._id.toString(), ranked.length);
     candidatesConsidered += ranked.length;
   }
@@ -861,12 +857,12 @@ export async function generateCoverForDate(
       substitution.substituteTeacherId &&
       (substitution.status === "pending" || substitution.status === "accepted")
     ) {
-      emitSubstitutionEvent(eventFor(substitution, context.users), "assigned");
+      emitSubstitutionEvent(eventFor(substitution), "assigned");
       await notifyCoverAssigned(substitution);
     }
   }
   for (const substitution of uncoveredEvents) {
-    emitSubstitutionEvent(eventFor(substitution, context.users), "uncovered");
+    emitSubstitutionEvent(eventFor(substitution), "uncovered");
   }
   if (uncoveredEvents.length > 0) {
     await notifyAdmins({
@@ -877,7 +873,7 @@ export async function generateCoverForDate(
     });
   }
 
-  await rebuildWeekStats(weekStartOf(input.dateKey));
+  await refreshWeekStats(weekStartOf(input.dateKey));
 
   const list = await loadSubstitutionItems(input.dateKey);
   return {
@@ -944,10 +940,7 @@ export async function syncCoverAfterAttendance(input: {
 }
 
 /** Cancel cover when a teacher is marked available again. */
-export async function releaseTeacherCover(
-  teacherId: string,
-  dateKey: string,
-): Promise<number> {
+export async function releaseTeacherCover(teacherId: string, dateKey: string): Promise<number> {
   const documents = (await Substitution.find({
     dateKey,
     absentTeacherId: teacherId,
@@ -969,12 +962,12 @@ export async function releaseTeacherCover(
       { returnDocument: "after" },
     ).lean()) as SubLike | null;
     if (saved) {
-      emitSubstitutionEvent(eventFor(saved, new Map()), "updated");
+      emitSubstitutionEvent(eventFor(saved), "updated");
       cancelled += 1;
     }
   }
   if (cancelled > 0) {
-    await rebuildWeekStats(weekStartOf(dateKey));
+    await refreshWeekStats(weekStartOf(dateKey));
   }
   return cancelled;
 }
@@ -995,9 +988,9 @@ async function loadMaps(): Promise<{
     Subject.find().select("name shortName color").lean() as Promise<SubjectLike[]>,
     ClassLevel.find().select("name order").lean() as Promise<LevelLike[]>,
     User.find({ role: "teacher" }).select("fullName").lean() as Promise<UserLike[]>,
-    TeacherProfile.find().select("userId employeeCode mainSubjectId extraSubjectIds").lean() as Promise<
-      ProfileLike[]
-    >,
+    TeacherProfile.find()
+      .select("userId employeeCode mainSubjectId extraSubjectIds")
+      .lean() as Promise<ProfileLike[]>,
   ]);
   return {
     sections: new Map(sections.map((section) => [section._id.toString(), section])),
@@ -1037,17 +1030,14 @@ export async function listSubstitutions(
   if (query.teacherId) {
     items = items.filter(
       (item) =>
-        item.absentTeacher.id === query.teacherId ||
-        item.substituteTeacher?.id === query.teacherId,
+        item.absentTeacher.id === query.teacherId || item.substituteTeacher?.id === query.teacherId,
     );
   }
   if (query.sectionId) items = items.filter((item) => item.sectionId === query.sectionId);
   return { ...list, items, summary: summaryOf(items) };
 }
 
-export async function getSubstitutionSummary(
-  dateKey?: string,
-): Promise<SubstitutionSummary> {
+export async function getSubstitutionSummary(dateKey?: string): Promise<SubstitutionSummary> {
   return (await loadSubstitutionItems(dateKey ?? toDateKey())).summary;
 }
 
@@ -1128,10 +1118,7 @@ export async function updateSubstitution(
     : null;
   if (input.status) {
     if (notes.length < 3) {
-      throw AppError.badRequest(
-        "Add a short reason for the override.",
-        "NOTE_REQUIRED",
-      );
+      throw AppError.badRequest("Add a short reason for the override.", "NOTE_REQUIRED");
     }
     const now = new Date();
     substitution.set({
@@ -1147,7 +1134,7 @@ export async function updateSubstitution(
     });
     await substitution.save();
     const maps = await loadMaps();
-    emitSubstitutionEvent(eventFor(substitution.toObject() as SubLike, maps.users), "updated");
+    emitSubstitutionEvent(eventFor(substitution.toObject() as SubLike), "updated");
     if (releasedSubstituteId) {
       await createNotification({
         userId: releasedSubstituteId,
@@ -1157,7 +1144,7 @@ export async function updateSubstitution(
         data: { link: "/teacher/substitutions", substitutionId: substitution._id.toString() },
       });
     }
-    await rebuildWeekStats(weekStartOf(substitution.dateKey));
+    await refreshWeekStats(weekStartOf(substitution.dateKey));
     const list = await loadSubstitutionItems(substitution.dateKey);
     return {
       substitution: toSubstitutionItem(substitution.toObject() as SubLike, maps),
@@ -1238,13 +1225,13 @@ export async function updateSubstitution(
   await substitution.save();
 
   const maps = await loadMaps();
-  emitSubstitutionEvent(eventFor(substitution.toObject() as SubLike, maps.users), "assigned");
+  emitSubstitutionEvent(eventFor(substitution.toObject() as SubLike), "assigned");
   await notifyCoverAssigned(substitution.toObject() as SubLike);
   if (previousSubstituteId && previousSubstituteId !== substituteTeacherId) {
     const previous = context.candidates.get(previousSubstituteId);
     emitSubstitutionEvent(
       {
-        ...eventFor(substitution.toObject() as SubLike, maps.users),
+        ...eventFor(substitution.toObject() as SubLike),
         substituteTeacherId: previousSubstituteId,
         substituteTeacherName: previous?.fullName ?? null,
         status: "cancelled",
@@ -1252,7 +1239,7 @@ export async function updateSubstitution(
       "updated",
     );
   }
-  await rebuildWeekStats(weekStartOf(substitution.dateKey));
+  await refreshWeekStats(weekStartOf(substitution.dateKey));
   const list = await loadSubstitutionItems(substitution.dateKey);
   return {
     substitution: toSubstitutionItem(substitution.toObject() as SubLike, maps),
@@ -1303,10 +1290,7 @@ async function findTeacherSubstitution(
     throw AppError.notFound("Substitution not found.", "SUBSTITUTION_NOT_FOUND");
   }
   if (substitution.substituteTeacherId?.toString() !== teacherId) {
-    throw AppError.forbidden(
-      "This cover is not assigned to you.",
-      "NOT_ASSIGNED_TO_YOU",
-    );
+    throw AppError.forbidden("This cover is not assigned to you.", "NOT_ASSIGNED_TO_YOU");
   }
   return substitution;
 }
@@ -1368,10 +1352,7 @@ async function teacherAction(
     throw AppError.notFound("Substitution not found.", "SUBSTITUTION_NOT_FOUND");
   }
   const maps = await loadMaps();
-  emitSubstitutionEvent(
-    eventFor(saved, maps.users),
-    action === "decline" ? "uncovered" : "updated",
-  );
+  emitSubstitutionEvent(eventFor(saved), action === "decline" ? "uncovered" : "updated");
   if (action === "accept" || action === "decline") {
     const teacherName = maps.users.get(teacherId) ?? "A teacher";
     await notifyAdmins({
@@ -1381,7 +1362,7 @@ async function teacherAction(
       data: { link: "/admin/substitutions", substitutionId: saved._id.toString() },
     });
   }
-  await rebuildWeekStats(weekStartOf(saved.dateKey));
+  await refreshWeekStats(weekStartOf(saved.dateKey));
   const list = await loadSubstitutionItems(saved.dateKey);
   return {
     substitution: toSubstitutionItem(saved, maps),
@@ -1421,6 +1402,52 @@ export function completeSubstitution(
 /* Weekly stats and fairness                                           */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* Fairness read cache                                                 */
+/* ------------------------------------------------------------------ */
+
+interface FairnessCacheEntry {
+  promise: Promise<FairnessData>;
+  expiresAt: number;
+}
+
+const FAIRNESS_CACHE_TTL_MS = 5 * 60_000;
+const fairnessCache = new Map<string, FairnessCacheEntry>();
+
+export function invalidateFairnessCache(weekStartKeyInput?: string): void {
+  if (!weekStartKeyInput) {
+    fairnessCache.clear();
+    return;
+  }
+  fairnessCache.delete(weekStartOf(weekStartKeyInput));
+}
+
+async function refreshWeekStats(weekStartKey: string): Promise<void> {
+  await rebuildWeekStats(weekStartKey);
+  invalidateFairnessCache(weekStartKey);
+}
+
+interface PublishedSlotCache {
+  timetableId: string;
+  slots: SlotLike[];
+}
+
+let publishedSlotCache: PublishedSlotCache | null = null;
+
+/**
+ * Published timetables are immutable, so their teacher/day/period map can be
+ * reused across weekly-stat rebuilds instead of pulling ~20k slots each time.
+ */
+async function loadPublishedSlots(timetable: TimetableLike): Promise<SlotLike[]> {
+  const timetableId = timetable._id.toString();
+  if (publishedSlotCache?.timetableId === timetableId) return publishedSlotCache.slots;
+  const slots = (await TimetableSlot.find({ timetableId: timetable._id })
+    .select("teacherId dayOfWeek periodNo")
+    .lean()) as SlotLike[];
+  publishedSlotCache = { timetableId, slots };
+  return slots;
+}
+
 export async function rebuildWeekStats(weekStartKeyInput: string): Promise<void> {
   assertRealDateKey(weekStartKeyInput);
   const weekStartKey = weekStartOf(weekStartKeyInput);
@@ -1428,9 +1455,10 @@ export async function rebuildWeekStats(weekStartKeyInput: string): Promise<void>
   const academicYear = academicYearFor(weekStartKey);
 
   const [timetable, users, attendance, substitutions] = await Promise.all([
-    Timetable.findOne({ academicYear, status: "published" }).lean() as Promise<
-      TimetableLike | null
-    >,
+    Timetable.findOne({
+      academicYear,
+      status: "published",
+    }).lean() as Promise<TimetableLike | null>,
     User.find({ role: "teacher", status: "active" }).select("fullName").lean() as Promise<
       UserLike[]
     >,
@@ -1447,11 +1475,7 @@ export async function rebuildWeekStats(weekStartKeyInput: string): Promise<void>
       .lean() as Promise<SubLike[]>,
   ]);
 
-  const slots = timetable
-    ? ((await TimetableSlot.find({ timetableId: timetable._id })
-        .select("teacherId dayOfWeek periodNo")
-        .lean()) as SlotLike[])
-    : [];
+  const slots = timetable ? await loadPublishedSlots(timetable) : [];
 
   const dutyByTeacher = new Map<string, number>();
   const absentDays = new Map<string, Set<string>>();
@@ -1519,10 +1543,7 @@ export async function rebuildWeekStats(weekStartKeyInput: string): Promise<void>
       1,
       Math.max(0, FAIRNESS_POLICY.totalWeeklyPeriods - effectiveLoad) / 12,
     );
-    const substitutionRatio = Math.min(
-      1,
-      substituted / FAIRNESS_POLICY.maxWeeklySubstitutions,
-    );
+    const substitutionRatio = Math.min(1, substituted / FAIRNESS_POLICY.maxWeeklySubstitutions);
     const fairnessScore = Math.round(headroomRatio * 50 + (1 - substitutionRatio) * 50);
 
     return {
@@ -1575,8 +1596,7 @@ function dateKeyForDayOfWeek(weekStartKey: string, dayOfWeek: number): string {
   return addDaysToDateKey(weekStartKey, dayOfWeek - 1);
 }
 
-export async function getFairnessOverview(weekStartInput?: string): Promise<FairnessData> {
-  const weekStartKey = weekStartOf(weekStartInput ?? toDateKey());
+async function computeFairnessOverview(weekStartKey: string): Promise<FairnessData> {
   await rebuildWeekStats(weekStartKey);
   const weekEndKey = weekEndOf(weekStartKey);
 
@@ -1588,9 +1608,7 @@ export async function getFairnessOverview(weekStartInput?: string): Promise<Fair
     TeacherProfile.find().select("userId employeeCode").lean() as Promise<ProfileLike[]>,
   ]);
   const userById = new Map(users.map((user) => [user._id.toString(), user]));
-  const profileByUser = new Map(
-    profiles.map((profile) => [profile.userId.toString(), profile]),
-  );
+  const profileByUser = new Map(profiles.map((profile) => [profile.userId.toString(), profile]));
 
   const items: TeacherWeeklyStatItem[] = stats.map((stat) => {
     const id = stat.teacherId.toString();
@@ -1616,8 +1634,7 @@ export async function getFairnessOverview(weekStartInput?: string): Promise<Fair
   const average = (values: number[]): number =>
     values.length === 0
       ? 0
-      : Math.round((values.reduce((total, value) => total + value, 0) / values.length) * 10) /
-        10;
+      : Math.round((values.reduce((total, value) => total + value, 0) / values.length) * 10) / 10;
   return {
     weekStartKey,
     weekEndKey,
@@ -1629,12 +1646,37 @@ export async function getFairnessOverview(weekStartInput?: string): Promise<Fair
       overloadedTeachers: items.filter(
         (item) => item.effectiveTeachingLoad > FAIRNESS_POLICY.targetWeeklyPeriods,
       ).length,
-      totalSubstitutions: items.reduce(
-        (total, item) => total + item.substitutionPeriods,
-        0,
-      ),
+      totalSubstitutions: items.reduce((total, item) => total + item.substitutionPeriods, 0),
     },
   };
+}
+
+export async function getFairnessOverview(weekStartInput?: string): Promise<FairnessData> {
+  const weekStartKey = weekStartOf(weekStartInput ?? toDateKey());
+  const cached = fairnessCache.get(weekStartKey);
+  if (cached && (cached.expiresAt === 0 || cached.expiresAt > Date.now())) {
+    return cached.promise;
+  }
+  if (cached) fairnessCache.delete(weekStartKey);
+
+  const promise = computeFairnessOverview(weekStartKey).then((data) => {
+    // If a mutation invalidated the cache while this rebuild ran, do not
+    // publish a result that may predate the change.
+    if (fairnessCache.get(weekStartKey)?.promise === promise) {
+      fairnessCache.set(weekStartKey, {
+        promise: Promise.resolve(data),
+        expiresAt: Date.now() + FAIRNESS_CACHE_TTL_MS,
+      });
+    }
+    return data;
+  });
+  promise.catch(() => {
+    if (fairnessCache.get(weekStartKey)?.promise === promise) {
+      fairnessCache.delete(weekStartKey);
+    }
+  });
+  fairnessCache.set(weekStartKey, { promise, expiresAt: 0 });
+  return promise;
 }
 
 /* ------------------------------------------------------------------ */

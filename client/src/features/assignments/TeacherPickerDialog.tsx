@@ -80,8 +80,7 @@ export function TeacherPickerDialog({
     });
 
     function projectedLoad(teacher: AssignmentTeacherLoad): number {
-      const credit =
-        assignment?.teacherId === teacher.teacherId ? assignment.weeklyPeriods : 0;
+      const credit = assignment?.teacherId === teacher.teacherId ? assignment.weeklyPeriods : 0;
       return teacher.assignedPeriods - credit + weeklyPeriods;
     }
   }, [eligible, search, assignment, weeklyPeriods]);
@@ -129,9 +128,7 @@ export function TeacherPickerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>
-            {assignment ? "Change teacher" : "Assign teacher"}
-          </DialogTitle>
+          <DialogTitle>{assignment ? "Change teacher" : "Assign teacher"}</DialogTitle>
           <DialogDescription>
             {subject?.name} · {section?.className} {section?.name} ({section?.code}) ·{" "}
             {weeklyPeriods} periods/week
@@ -182,7 +179,7 @@ export function TeacherPickerDialog({
               const isCurrent = teacher.teacherId === assignment?.teacherId;
               const projected =
                 teacher.assignedPeriods -
-                (isCurrent ? assignment?.weeklyPeriods ?? 0 : 0) +
+                (isCurrent ? (assignment?.weeklyPeriods ?? 0) : 0) +
                 weeklyPeriods;
               const overCap = projected > maxWeeklyPeriods;
               return (

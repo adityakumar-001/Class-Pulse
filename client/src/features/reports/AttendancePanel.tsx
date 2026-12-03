@@ -53,9 +53,8 @@ export function AttendancePanel({ filters }: { filters: ReportFilters }) {
           value:
             point.total === 0
               ? 0
-              : Math.round(
-                  ((point.present + point.late + point.halfDay) / point.total) * 1000,
-                ) / 10,
+              : Math.round(((point.present + point.late + point.halfDay) / point.total) * 1000) /
+                10,
           detail: `${point.present} present · ${point.absent} absent`,
         })),
     [data?.trend],

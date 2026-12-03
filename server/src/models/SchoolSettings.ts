@@ -103,7 +103,4 @@ const schoolSettingsSchema = new Schema<SchoolSettingsShape>(
 
 export type SchoolSettingsDocument = HydratedDocument<SchoolSettingsShape>;
 
-export const SchoolSettings = model<SchoolSettingsShape>(
-  "SchoolSettings",
-  schoolSettingsSchema,
-);
+export const SchoolSettings = model<SchoolSettingsShape>("SchoolSettings", schoolSettingsSchema);

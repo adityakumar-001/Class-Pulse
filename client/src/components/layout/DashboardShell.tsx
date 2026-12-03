@@ -122,7 +122,9 @@ function SidebarContent({ role, nav }: DashboardShellProps) {
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/20">
           <div className="h-full w-full rounded-full bg-mint-400" />
         </div>
-        <p className="mt-2 text-[11px] text-brand-100">Audited policy, exports, and print-ready grids</p>
+        <p className="mt-2 text-[11px] text-brand-100">
+          Audited policy, exports, and print-ready grids
+        </p>
       </div>
 
       <div className="flex shrink-0 items-center gap-3 border-t border-slate-200 pt-4 dark:border-white/10">

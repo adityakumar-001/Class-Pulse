@@ -26,12 +26,7 @@ export async function upsert(req: Request, res: Response): Promise<void> {
   const input = assignmentUpsertSchema.parse(req.body) as AssignmentUpsertInput;
   const sectionId = requireParam(req, "sectionId");
   const subjectId = requireParam(req, "subjectId");
-  const result = await upsertAssignment(
-    req.user._id.toString(),
-    sectionId,
-    subjectId,
-    input,
-  );
+  const result = await upsertAssignment(req.user._id.toString(), sectionId, subjectId, input);
 
   await writeAuditLog(req, {
     action: result.removed ? "assignment.cleared" : "assignment.updated",

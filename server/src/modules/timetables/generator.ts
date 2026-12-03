@@ -96,13 +96,6 @@ export class TimetableGenerationError extends Error {
   }
 }
 
-interface DayLesson {
-  sectionId: string;
-  dayOfWeek: number;
-  subjectId: string;
-  teacherId: string;
-}
-
 export interface TeacherDayTargets {
   targets: Map<string, number>;
   weekdaySevenDays: Map<string, Set<number>>;
@@ -270,8 +263,14 @@ function buildSectionDays(
           if (chosen) break;
         }
         if (!chosen) break;
-        counts.set(keyOf(chosen.subjectId, from), (counts.get(keyOf(chosen.subjectId, from)) ?? 0) - 1);
-        counts.set(keyOf(chosen.subjectId, chosen.to), (counts.get(keyOf(chosen.subjectId, chosen.to)) ?? 0) + 1);
+        counts.set(
+          keyOf(chosen.subjectId, from),
+          (counts.get(keyOf(chosen.subjectId, from)) ?? 0) - 1,
+        );
+        counts.set(
+          keyOf(chosen.subjectId, chosen.to),
+          (counts.get(keyOf(chosen.subjectId, chosen.to)) ?? 0) + 1,
+        );
         dayTotals.set(from, (dayTotals.get(from) ?? 0) - 1);
         dayTotals.set(chosen.to, (dayTotals.get(chosen.to) ?? 0) + 1);
         moved = true;
@@ -513,7 +512,7 @@ class Dinic {
     let flow = 0;
     while (this.bfs(source, sink)) {
       this.iterator = new Array(this.size).fill(0);
-      let pushed = 0;
+      let pushed: number;
       while ((pushed = this.dfs(source, sink, Number.MAX_SAFE_INTEGER)) > 0) {
         flow += pushed;
       }
@@ -598,9 +597,7 @@ function colorDay(day: number, lessons: Edge[], colorCount: number): Edge[][] | 
     }
     if (flow.maxFlow(superSource, superSink) !== requiredFlow) return null;
 
-    const matched = lessonEdges
-      .filter(({ edge }) => edge.cap === 0)
-      .map(({ lesson }) => lesson);
+    const matched = lessonEdges.filter(({ edge }) => edge.cap === 0).map(({ lesson }) => lesson);
     if (matched.length === 0) return null;
     colors.push(matched);
     const matchedSet = new Set(matched);
@@ -654,17 +651,20 @@ function choosePeriodOne(
   return new Map([...chosen].map(([sectionId, value]) => [sectionId, value.subjectId]));
 }
 
-function scheduleAttempt(
-  input: GenerateScheduleInput,
-  random: () => number,
-): GeneratedSlot[] {
+function scheduleAttempt(input: GenerateScheduleInput, random: () => number): GeneratedSlot[] {
   const subjectById = new Map(input.subjects.map((subject) => [subject.id, subject]));
   const subjectByKey = new Map(input.subjects.map((subject) => [subject.key, subject]));
   const assignmentBySectionSubject = new Map(
-    input.assignments.map((assignment) => [keyOf(assignment.sectionId, assignment.subjectId), assignment]),
+    input.assignments.map((assignment) => [
+      keyOf(assignment.sectionId, assignment.subjectId),
+      assignment,
+    ]),
   );
   const teacherBySectionSubject = new Map(
-    input.assignments.map((assignment) => [keyOf(assignment.sectionId, assignment.subjectId), assignment.teacherId]),
+    input.assignments.map((assignment) => [
+      keyOf(assignment.sectionId, assignment.subjectId),
+      assignment.teacherId,
+    ]),
   );
   const assignmentBySection = new Map<string, SchedulingAssignment[]>();
   for (const assignment of input.assignments) {
@@ -727,16 +727,7 @@ function scheduleAttempt(
 
   // Saturday fixed specials are identical for every section.
   for (const section of input.sections) {
-    pushSlot(
-      section.id,
-      6,
-      SATURDAY_RULES.yogaPeriod,
-      yoga.id,
-      null,
-      "special",
-      yoga.name,
-      true,
-    );
+    pushSlot(section.id, 6, SATURDAY_RULES.yogaPeriod, yoga.id, null, "special", yoga.name, true);
     for (const period of SATURDAY_RULES.activityPeriods) {
       pushSlot(section.id, 6, period, activity.id, null, "activity", activity.name, true);
     }
@@ -783,9 +774,8 @@ function scheduleAttempt(
     const colors = colorDay(day, lessons, colorCount);
     if (!colors) return fail(`edge-color-day-${day}`);
     colors.forEach((matched, colorIndex) => {
-      const period = day === 6
-        ? SATURDAY_RULES.regularPeriods[colorIndex] ?? colorIndex + 2
-        : colorIndex + 2;
+      const period =
+        day === 6 ? (SATURDAY_RULES.regularPeriods[colorIndex] ?? colorIndex + 2) : colorIndex + 2;
       for (const lesson of matched) {
         const subject = subjectById.get(lesson.subjectId);
         pushSlot(
@@ -818,7 +808,10 @@ function scheduleAttempt(
     subjectCounts.set(key, (subjectCounts.get(key) ?? 0) + 1);
   }
   for (const assignment of input.assignments) {
-    if ((subjectCounts.get(keyOf(assignment.sectionId, assignment.subjectId)) ?? 0) !== assignment.weeklyPeriods) {
+    if (
+      (subjectCounts.get(keyOf(assignment.sectionId, assignment.subjectId)) ?? 0) !==
+      assignment.weeklyPeriods
+    ) {
       return fail("subject-quota");
     }
   }

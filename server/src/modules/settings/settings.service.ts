@@ -8,14 +8,8 @@ import {
 } from "@classpulse/shared";
 import { AppError } from "../../utils/AppError.js";
 import { Timetable } from "../../models/Timetable.js";
-import {
-  SchoolSettings,
-  type SchoolSettingsDocument,
-} from "../../models/SchoolSettings.js";
-import {
-  applySettingsToCache,
-  ensureSchoolSettings,
-} from "../../config/schoolSettings.js";
+import { type SchoolSettingsDocument } from "../../models/SchoolSettings.js";
+import { applySettingsToCache, ensureSchoolSettings } from "../../config/schoolSettings.js";
 import type { UserDocument } from "../../models/User.js";
 
 function publishedVersion(): Promise<number | null> {
@@ -25,10 +19,7 @@ function publishedVersion(): Promise<number | null> {
     .then((timetable) => timetable?.version ?? null);
 }
 
-function toData(
-  document: SchoolSettingsDocument,
-  version: number | null,
-): SchoolSettingsData {
+function toData(document: SchoolSettingsDocument, version: number | null): SchoolSettingsData {
   return {
     id: document._id.toString(),
     schoolName: document.schoolName,
@@ -128,7 +119,10 @@ function validateSettings(candidate: CandidateSettings): void {
     });
   }
 
-  if (candidate.requiredDutyMinutes !== candidate.campusMinutesPerDay - candidate.officialBreakMinutes) {
+  if (
+    candidate.requiredDutyMinutes !==
+    candidate.campusMinutesPerDay - candidate.officialBreakMinutes
+  ) {
     details.push({
       field: "requiredDutyMinutes",
       message: "Required duty must equal the campus day minus official breaks.",
@@ -137,7 +131,10 @@ function validateSettings(candidate: CandidateSettings): void {
 
   const periodNos = candidate.periods.map((period) => period.periodNo).sort((a, b) => a - b);
   const expected = Array.from({ length: SCHOOL_DAY.periodCount }, (_, index) => index + 1);
-  if (periodNos.length !== expected.length || periodNos.some((value, index) => value !== expected[index])) {
+  if (
+    periodNos.length !== expected.length ||
+    periodNos.some((value, index) => value !== expected[index])
+  ) {
     details.push({
       field: "periods",
       message: `Configure exactly ${SCHOOL_DAY.periodCount} periods numbered 1 to ${SCHOOL_DAY.periodCount}.`,

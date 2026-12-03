@@ -1,8 +1,5 @@
 import { Router } from "express";
-import {
-  substitutionGenerateSchema,
-  substitutionUpdateSchema,
-} from "@classpulse/shared";
+import { substitutionGenerateSchema, substitutionUpdateSchema } from "@classpulse/shared";
 import { requireAuth } from "../../middleware/auth.js";
 import { requireRole } from "../../middleware/rbac.js";
 import { validateBody } from "../../middleware/validate.js";

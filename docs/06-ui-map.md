@@ -7,7 +7,7 @@
 
 ## 1. Design direction
 
-**Concept:** *“Calm control.”* The admin sees the whole school at a glance; the teacher sees only what matters next.
+**Concept:** _“Calm control.”_ The admin sees the whole school at a glance; the teacher sees only what matters next.
 
 - Warm off-white canvas with deep navy ink.
 - Indigo primary, teal secondary, amber accent for attention.
@@ -19,12 +19,12 @@
 
 ### Brand voice
 
-| Do | Avoid |
-| --- | --- |
-| Clear, warm, professional | Corporate jargon |
-| Short action labels | Vague “Submit” |
-| Explain automation | Black-box “smart” claims |
-| Show status + next step | Decorative charts without decisions |
+| Do                        | Avoid                               |
+| ------------------------- | ----------------------------------- |
+| Clear, warm, professional | Corporate jargon                    |
+| Short action labels       | Vague “Submit”                      |
+| Explain automation        | Black-box “smart” claims            |
+| Show status + next step   | Decorative charts without decisions |
 
 ---
 
@@ -32,49 +32,49 @@
 
 ### 2.1 Color
 
-| Token | Light | Dark | Usage |
-| --- | --- | --- | --- |
-| `--bg` | `#F6F7FB` | `#080B16` | App canvas |
-| `--surface` | `#FFFFFF` | `#101528` | Cards, panels |
-| `--surface-2` | `#F0F2F9` | `#171E35` | Subtle fills, table headers |
-| `--ink` | `#111827` | `#F8FAFC` | Primary text |
-| `--muted` | `#64748B` | `#94A3B8` | Secondary text |
-| `--line` | `#E2E8F0` | `#243049` | Borders, dividers |
-| `--primary` | `#4F46E5` | `#818CF8` | Primary actions, focus |
-| `--primary-soft` | `#EEF2FF` | `#1E1B4B` | Selected states |
-| `--secondary` | `#0D9488` | `#2DD4BF` | Success/coverage accents |
-| `--accent` | `#F59E0B` | `#FBBF24` | Warnings, attention |
-| `--danger` | `#E11D48` | `#FB7185` | Absent, errors |
-| `--success` | `#059669` | `#34D399` | Present, completed |
-| `--info` | `#0284C7` | `#38BDF8` | Informational |
+| Token            | Light     | Dark      | Usage                       |
+| ---------------- | --------- | --------- | --------------------------- |
+| `--bg`           | `#F6F7FB` | `#080B16` | App canvas                  |
+| `--surface`      | `#FFFFFF` | `#101528` | Cards, panels               |
+| `--surface-2`    | `#F0F2F9` | `#171E35` | Subtle fills, table headers |
+| `--ink`          | `#111827` | `#F8FAFC` | Primary text                |
+| `--muted`        | `#64748B` | `#94A3B8` | Secondary text              |
+| `--line`         | `#E2E8F0` | `#243049` | Borders, dividers           |
+| `--primary`      | `#4F46E5` | `#818CF8` | Primary actions, focus      |
+| `--primary-soft` | `#EEF2FF` | `#1E1B4B` | Selected states             |
+| `--secondary`    | `#0D9488` | `#2DD4BF` | Success/coverage accents    |
+| `--accent`       | `#F59E0B` | `#FBBF24` | Warnings, attention         |
+| `--danger`       | `#E11D48` | `#FB7185` | Absent, errors              |
+| `--success`      | `#059669` | `#34D399` | Present, completed          |
+| `--info`         | `#0284C7` | `#38BDF8` | Informational               |
 
 Subject colors (configurable, accessible with labels/icons):
 
-| Subject | Token |
-| --- | --- |
-| Math | Indigo |
-| Science | Teal |
-| English | Violet |
-| Hindi | Amber |
-| Social Science | Rose |
-| Game | Emerald |
-| Moral Classes | Sky |
-| Computer | Cyan |
-| Library | Orange |
-| Yoga/PT | Lime |
-| Activity | Fuchsia |
+| Subject        | Token   |
+| -------------- | ------- |
+| Math           | Indigo  |
+| Science        | Teal    |
+| English        | Violet  |
+| Hindi          | Amber   |
+| Social Science | Rose    |
+| Game           | Emerald |
+| Moral Classes  | Sky     |
+| Computer       | Cyan    |
+| Library        | Orange  |
+| Yoga/PT        | Lime    |
+| Activity       | Fuchsia |
 
 Never use color alone: pair with text, icon, or pattern.
 
 ### 2.2 Typography
 
-| Role | Font | Size / weight |
-| --- | --- | --- |
-| Display | **Sora** | 32–44px, 600–700 |
-| Headings | **Sora** | 20–28px, 600 |
-| Body | **Manrope** | 14–16px, 400–600 |
-| Labels | **Manrope** | 11–13px, 600, tracking 0.02em |
-| Numbers | **Sora** tabular | 24–36px, 600 |
+| Role     | Font             | Size / weight                 |
+| -------- | ---------------- | ----------------------------- |
+| Display  | **Sora**         | 32–44px, 600–700              |
+| Headings | **Sora**         | 20–28px, 600                  |
+| Body     | **Manrope**      | 14–16px, 400–600              |
+| Labels   | **Manrope**      | 11–13px, 600, tracking 0.02em |
+| Numbers  | **Sora** tabular | 24–36px, 600                  |
 
 Load with `font-display: swap`; system fallback: `ui-sans-serif, system-ui`.
 
@@ -91,15 +91,15 @@ Focus ring: 3px solid color-mix(in srgb, var(--primary) 35%, transparent)
 
 ### 2.4 Motion
 
-| Interaction | Duration | Easing |
-| --- | ---: | --- |
-| Page enter | 220ms | `cubic-bezier(0.22, 1, 0.36, 1)` |
-| Card stagger | 40ms per item, max 6 | same |
-| Modal/drawer | 180ms | ease-out |
-| Toast | 240ms | spring-ish |
-| Count-up | 600ms | ease-out |
-| Chart draw | 500ms | ease-out |
-| Live pulse | 2s loop | ease-in-out |
+| Interaction  |             Duration | Easing                           |
+| ------------ | -------------------: | -------------------------------- |
+| Page enter   |                220ms | `cubic-bezier(0.22, 1, 0.36, 1)` |
+| Card stagger | 40ms per item, max 6 | same                             |
+| Modal/drawer |                180ms | ease-out                         |
+| Toast        |                240ms | spring-ish                       |
+| Count-up     |                600ms | ease-out                         |
+| Chart draw   |                500ms | ease-out                         |
+| Live pulse   |              2s loop | ease-in-out                      |
 
 Rules:
 
@@ -156,13 +156,13 @@ Teacher (TeacherShell)
 
 ### Route guards
 
-| Guard | Behavior |
-| --- | --- |
-| `PublicOnly` | Logged-in users redirect to their dashboard |
-| `RequireAuth` | No session → `/login?next=...` |
-| `RequireRole` | Wrong role → `/unauthorized` |
+| Guard          | Behavior                                    |
+| -------------- | ------------------------------------------- |
+| `PublicOnly`   | Logged-in users redirect to their dashboard |
+| `RequireAuth`  | No session → `/login?next=...`              |
+| `RequireRole`  | Wrong role → `/unauthorized`                |
 | `PendingGuard` | Pending/rejected teachers → `/pending` only |
-| `NotFound` | Friendly 404 with a way home |
+| `NotFound`     | Friendly 404 with a way home                |
 
 Lazy-load admin and teacher route trees. Prefetch the dashboard on login.
 
@@ -481,16 +481,16 @@ Sections:
 
 Every data page must define:
 
-| State | UI |
-| --- | --- |
-| Initial load | Skeleton matching the final layout; no spinner-only pages |
-| Refreshing | Subtle top progress bar; keep old data visible |
-| Empty | Illustration/icon + explanation + primary action |
-| Error | Friendly message + retry + request ID |
-| Offline | Banner “You’re offline. Showing last saved data.” |
-| Permission denied | Clear explanation + back to dashboard |
-| Optimistic update | Instant UI + rollback toast on failure |
-| Stale | “Last updated 2 min ago” + refresh |
+| State             | UI                                                        |
+| ----------------- | --------------------------------------------------------- |
+| Initial load      | Skeleton matching the final layout; no spinner-only pages |
+| Refreshing        | Subtle top progress bar; keep old data visible            |
+| Empty             | Illustration/icon + explanation + primary action          |
+| Error             | Friendly message + retry + request ID                     |
+| Offline           | Banner “You’re offline. Showing last saved data.”         |
+| Permission denied | Clear explanation + back to dashboard                     |
+| Optimistic update | Instant UI + rollback toast on failure                    |
+| Stale             | “Last updated 2 min ago” + refresh                        |
 
 No page should show a raw JSON error or a blank white screen.
 
@@ -498,12 +498,12 @@ No page should show a raw JSON error or a blank white screen.
 
 ## 8. Responsive behavior
 
-| Breakpoint | Behavior |
-| --- | --- |
-| `< 640px` | Single column; bottom nav for teacher; tables become cards; dialogs become bottom sheets |
-| `640–1024px` | Sidebar collapses to rail; two-column stat rows; timetable scrolls horizontally |
-| `1024–1440px` | Full sidebar; 3–4 column dashboards; side panels |
-| `> 1440px` | Max content width 1440px; more breathing room, not more density |
+| Breakpoint    | Behavior                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `< 640px`     | Single column; bottom nav for teacher; tables become cards; dialogs become bottom sheets |
+| `640–1024px`  | Sidebar collapses to rail; two-column stat rows; timetable scrolls horizontally          |
+| `1024–1440px` | Full sidebar; 3–4 column dashboards; side panels                                         |
+| `> 1440px`    | Max content width 1440px; more breathing room, not more density                          |
 
 Timetable grid: sticky time column + sticky day header, horizontal scroll on mobile, minimum 44px tap targets.
 
@@ -526,16 +526,16 @@ Timetable grid: sticky time column + sticky day header, horizontal scroll on mob
 
 ## 10. Micro-interaction examples
 
-| Moment | Interaction |
-| --- | --- |
-| Admin approves a teacher | Card collapses, success toast, pending count decrements, next card slides up |
-| Teacher checks in | Button morphs into a running timer; ring begins filling; status pill turns green |
-| Substitution assigned | New row slides in with a soft highlight; live feed item appears |
-| Uncovered class | Amber/red pulse on the stat card; admin gets a toast with “Assign now” |
-| Timetable publish | Progress steps complete; grid fades in; confetti is **not** used |
-| Mark absent | Dialog summarizes affected periods; after save, a coverage result panel appears |
-| Form error | Field shakes 120ms only if reduced motion is off; inline message persists |
-| Page change | 220ms fade/slide; scroll resets to top |
+| Moment                   | Interaction                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| Admin approves a teacher | Card collapses, success toast, pending count decrements, next card slides up     |
+| Teacher checks in        | Button morphs into a running timer; ring begins filling; status pill turns green |
+| Substitution assigned    | New row slides in with a soft highlight; live feed item appears                  |
+| Uncovered class          | Amber/red pulse on the stat card; admin gets a toast with “Assign now”           |
+| Timetable publish        | Progress steps complete; grid fades in; confetti is **not** used                 |
+| Mark absent              | Dialog summarizes affected periods; after save, a coverage result panel appears  |
+| Form error               | Field shakes 120ms only if reduced motion is off; inline message persists        |
+| Page change              | 220ms fade/slide; scroll resets to top                                           |
 
 ---
 

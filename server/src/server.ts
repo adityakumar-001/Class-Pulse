@@ -23,6 +23,11 @@ async function bootstrap(): Promise<void> {
   const app = createApp();
   const server = createServer(app);
   initSocket(server);
+  if (env.isProduction && !env.COOKIE_SECURE) {
+    logger.warn(
+      "COOKIE_SECURE is false in production. Set it to true behind TLS before exposing the app.",
+    );
+  }
   server.listen(env.PORT, () => {
     logger.info(
       { port: env.PORT, environment: env.NODE_ENV },

@@ -7,39 +7,39 @@
 
 ## 1. Conventions
 
-| Topic | Convention |
-| --- | --- |
-| Base URL | `/api/v1` |
-| Format | JSON only; `Content-Type: application/json` |
-| Auth | `Authorization: Bearer <accessToken>` |
-| Refresh | httpOnly, Secure, SameSite cookie at `/api/v1/auth` |
-| Dates | `dateKey` = `YYYY-MM-DD` in `Asia/Kolkata`; timestamps = ISO 8601 UTC |
-| Week | `weekStart` is a Monday date key |
-| Pagination | `?page=1&limit=20`; `limit` max 100 |
-| Sorting | `?sort=-createdAt` (prefix `-` = descending) |
-| Search | `?q=sharma` |
-| Filtering | Explicit query params per endpoint |
-| Success | `{ "success": true, "data": ..., "meta"?: ... }` |
-| Error | `{ "success": false, "error": { "code", "message", "details"? }, "requestId" }` |
+| Topic       | Convention                                                                            |
+| ----------- | ------------------------------------------------------------------------------------- |
+| Base URL    | `/api/v1`                                                                             |
+| Format      | JSON only; `Content-Type: application/json`                                           |
+| Auth        | `Authorization: Bearer <accessToken>`                                                 |
+| Refresh     | httpOnly, Secure, SameSite cookie at `/api/v1/auth`                                   |
+| Dates       | `dateKey` = `YYYY-MM-DD` in `Asia/Kolkata`; timestamps = ISO 8601 UTC                 |
+| Week        | `weekStart` is a Monday date key                                                      |
+| Pagination  | `?page=1&limit=20`; `limit` max 100                                                   |
+| Sorting     | `?sort=-createdAt` (prefix `-` = descending)                                          |
+| Search      | `?q=sharma`                                                                           |
+| Filtering   | Explicit query params per endpoint                                                    |
+| Success     | `{ "success": true, "data": ..., "meta"?: ... }`                                      |
+| Error       | `{ "success": false, "error": { "code", "message", "details"? }, "requestId" }`       |
 | Idempotency | Timetable/cover generation upserts by natural keys; rerunning does not duplicate rows |
-| Versioning | Breaking changes require `/api/v2` |
+| Versioning  | Breaking changes require `/api/v2`                                                    |
 
 ### Common status codes
 
-| Code | Meaning |
-| --- | --- |
-| 200 | OK |
-| 201 | Created |
-| 202 | Accepted (background job) |
-| 204 | No content |
-| 400 | Malformed request |
-| 401 | Not authenticated / expired token |
-| 403 | Authenticated but not allowed |
-| 404 | Resource not found |
-| 409 | Conflict (duplicate, already published, already covered) |
-| 422 | Validation failed |
-| 429 | Rate limited |
-| 500 | Unexpected server error |
+| Code | Meaning                                                  |
+| ---- | -------------------------------------------------------- |
+| 200  | OK                                                       |
+| 201  | Created                                                  |
+| 202  | Accepted (background job)                                |
+| 204  | No content                                               |
+| 400  | Malformed request                                        |
+| 401  | Not authenticated / expired token                        |
+| 403  | Authenticated but not allowed                            |
+| 404  | Resource not found                                       |
+| 409  | Conflict (duplicate, already published, already covered) |
+| 422  | Validation failed                                        |
+| 429  | Rate limited                                             |
+| 500  | Unexpected server error                                  |
 
 ### Validation error example
 
@@ -49,9 +49,7 @@
   "error": {
     "code": "VALIDATION_ERROR",
     "message": "Request validation failed.",
-    "details": [
-      { "path": "email", "message": "Invalid email address" }
-    ]
+    "details": [{ "path": "email", "message": "Invalid email address" }]
   },
   "requestId": "req_01J..."
 }
@@ -61,27 +59,27 @@
 
 ## 2. Permission matrix
 
-| Endpoint group | Admin | Teacher | Public |
-| --- | :---: | :---: | :---: |
-| `/auth/register/teacher` | — | — | ✅ |
-| `/auth/login`, `/auth/refresh` | ✅ | ✅ | ✅ |
-| `/auth/me` | ✅ | ✅ | — |
-| `/public/*` | ✅ | ✅ | ✅ |
-| `/admin/teachers/*` | ✅ | — | — |
-| `/admin/assignments/*` | ✅ | — | — |
-| `/admin/timetables/*` | ✅ | — | — |
-| `/timetable` (read) | ✅ all | ✅ own/sections taught | — |
-| `/admin/attendance/*` | ✅ | — | — |
-| `/teacher/attendance/*` | — | ✅ own | — |
-| `/admin/substitutions/*` | ✅ | — | — |
-| `/teacher/substitutions/*` | — | ✅ own | — |
-| `/teacher/leaves/*` | — | ✅ own | — |
-| `/admin/leaves/*` | ✅ | — | — |
-| `/admin/dashboard`, `/admin/reports/*` | ✅ | — | — |
-| `/teacher/dashboard`, `/teacher/workload` | — | ✅ own | — |
-| `/notifications/*` | ✅ own | ✅ own | — |
-| `/admin/settings`, `/admin/holidays/*` | ✅ | — | — |
-| `/admin/audit-logs` | ✅ | — | — |
+| Endpoint group                            | Admin  |        Teacher         | Public |
+| ----------------------------------------- | :----: | :--------------------: | :----: |
+| `/auth/register/teacher`                  |   —    |           —            |   ✅   |
+| `/auth/login`, `/auth/refresh`            |   ✅   |           ✅           |   ✅   |
+| `/auth/me`                                |   ✅   |           ✅           |   —    |
+| `/public/*`                               |   ✅   |           ✅           |   ✅   |
+| `/admin/teachers/*`                       |   ✅   |           —            |   —    |
+| `/admin/assignments/*`                    |   ✅   |           —            |   —    |
+| `/admin/timetables/*`                     |   ✅   |           —            |   —    |
+| `/timetable` (read)                       | ✅ all | ✅ own/sections taught |   —    |
+| `/admin/attendance/*`                     |   ✅   |           —            |   —    |
+| `/teacher/attendance/*`                   |   —    |         ✅ own         |   —    |
+| `/admin/substitutions/*`                  |   ✅   |           —            |   —    |
+| `/teacher/substitutions/*`                |   —    |         ✅ own         |   —    |
+| `/teacher/leaves/*`                       |   —    |         ✅ own         |   —    |
+| `/admin/leaves/*`                         |   ✅   |           —            |   —    |
+| `/admin/dashboard`, `/admin/reports/*`    |   ✅   |           —            |   —    |
+| `/teacher/dashboard`, `/teacher/workload` |   —    |         ✅ own         |   —    |
+| `/notifications/*`                        | ✅ own |         ✅ own         |   —    |
+| `/admin/settings`, `/admin/holidays/*`    |   ✅   |           —            |   —    |
+| `/admin/audit-logs`                       |   ✅   |           —            |   —    |
 
 Server-side checks are mandatory. A teacher can read only their own attendance, substitutions, leave, workload, and timetable; section timetable reads are limited to sections they teach or their class-teacher section.
 
@@ -93,46 +91,46 @@ Server-side checks are mandatory. A teacher can read only their own attendance, 
 
 ### Auth, public, and profile
 
-| Method | Path | Access | Purpose |
-| --- | --- | --- | --- |
-| POST | `/auth/register` | Public | Teacher self-registration with optional `mainSubjectId`, `experienceYears`, `preferredStages` |
-| POST | `/auth/login` | Public | Email + password; returns access token and sets refresh cookie |
-| POST | `/auth/refresh` | Cookie | Rotate the refresh session |
-| POST | `/auth/logout` | Cookie | Revoke the session and clear cookies |
-| GET | `/auth/me` | Auth | Current user |
-| POST | `/auth/change-password` | Auth | Current + new password |
-| GET | `/public/registration-options` | Public | Five main subjects, 13 class levels, four stages |
-| GET | `/public/school-info` | Public | Academic year, period/duty summary |
-| GET | `/profile` | Teacher | Own user + teacher profile |
-| PATCH | `/profile` | Teacher | Update own name, phone, qualification, experience, address, emergency contact, bio, preferred stages |
+| Method | Path                           | Access  | Purpose                                                                                              |
+| ------ | ------------------------------ | ------- | ---------------------------------------------------------------------------------------------------- |
+| POST   | `/auth/register`               | Public  | Teacher self-registration with optional `mainSubjectId`, `experienceYears`, `preferredStages`        |
+| POST   | `/auth/login`                  | Public  | Email + password; returns access token and sets refresh cookie                                       |
+| POST   | `/auth/refresh`                | Cookie  | Rotate the refresh session                                                                           |
+| POST   | `/auth/logout`                 | Cookie  | Revoke the session and clear cookies                                                                 |
+| GET    | `/auth/me`                     | Auth    | Current user                                                                                         |
+| POST   | `/auth/change-password`        | Auth    | Current + new password                                                                               |
+| GET    | `/public/registration-options` | Public  | Five main subjects, 13 class levels, four stages                                                     |
+| GET    | `/public/school-info`          | Public  | Academic year, period/duty summary                                                                   |
+| GET    | `/profile`                     | Teacher | Own user + teacher profile                                                                           |
+| PATCH  | `/profile`                     | Teacher | Update own name, phone, qualification, experience, address, emergency contact, bio, preferred stages |
 
 ### Admin
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/admin/overview` | Live teacher counts, master-data counts, subject distribution, recent registrations |
-| GET | `/admin/teachers?status=&search=&subjectId=&page=&limit=` | Teacher directory with pagination |
-| POST | `/admin/teachers` | Create a teacher directly (active) |
-| GET | `/admin/teachers/:id` | User + profile + assignments + weekly load |
-| PATCH | `/admin/teachers/:id` | Update profile, main subject, extra-subject eligibility, stages |
-| PATCH | `/admin/teachers/:id/status` | `active`, `suspended`, `rejected`; approval assigns an employee code |
-| POST | `/admin/teachers/:id/reset-password` | Generate a one-time temporary password |
-| DELETE | `/admin/teachers/:id` | Soft-deactivate (suspended, history retained) |
-| GET | `/admin/catalog?academicYear=` | Subjects, class levels with sections, curriculum rules |
-| PATCH | `/admin/subjects/:id` | Update name, short label, colour, stages, active |
-| PATCH | `/admin/class-levels/:id` | Update name, section plan, active |
-| POST | `/admin/sections` | Add a section to a class level |
-| PATCH | `/admin/sections/:id` | Update room, capacity, class teacher, active |
-| PATCH | `/admin/curriculum-rules/:id` | Update weekly periods and P1 eligibility |
-| GET | `/admin/audit?page=&limit=&action=&entityType=` | Append-only admin audit trail |
+| Method | Path                                                      | Purpose                                                                             |
+| ------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| GET    | `/admin/overview`                                         | Live teacher counts, master-data counts, subject distribution, recent registrations |
+| GET    | `/admin/teachers?status=&search=&subjectId=&page=&limit=` | Teacher directory with pagination                                                   |
+| POST   | `/admin/teachers`                                         | Create a teacher directly (active)                                                  |
+| GET    | `/admin/teachers/:id`                                     | User + profile + assignments + weekly load                                          |
+| PATCH  | `/admin/teachers/:id`                                     | Update profile, main subject, extra-subject eligibility, stages                     |
+| PATCH  | `/admin/teachers/:id/status`                              | `active`, `suspended`, `rejected`; approval assigns an employee code                |
+| POST   | `/admin/teachers/:id/reset-password`                      | Generate a one-time temporary password                                              |
+| DELETE | `/admin/teachers/:id`                                     | Soft-deactivate (suspended, history retained)                                       |
+| GET    | `/admin/catalog?academicYear=`                            | Subjects, class levels with sections, curriculum rules                              |
+| PATCH  | `/admin/subjects/:id`                                     | Update name, short label, colour, stages, active                                    |
+| PATCH  | `/admin/class-levels/:id`                                 | Update name, section plan, active                                                   |
+| POST   | `/admin/sections`                                         | Add a section to a class level                                                      |
+| PATCH  | `/admin/sections/:id`                                     | Update room, capacity, class teacher, active                                        |
+| PATCH  | `/admin/curriculum-rules/:id`                             | Update weekly periods and P1 eligibility                                            |
+| GET    | `/admin/audit?page=&limit=&action=&entityType=`           | Append-only admin audit trail                                                       |
 
 ### Auth-scoped catalog
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/catalog/subjects` | Active subjects |
-| GET | `/catalog/class-levels` | Active class levels with sections |
-| GET | `/catalog/sections` | Flat section list |
+| Method | Path                    | Purpose                           |
+| ------ | ----------------------- | --------------------------------- |
+| GET    | `/catalog/subjects`     | Active subjects                   |
+| GET    | `/catalog/class-levels` | Active class levels with sections |
+| GET    | `/catalog/sections`     | Flat section list                 |
 
 ### Phase 2 audit actions
 
@@ -160,27 +158,27 @@ curriculum_rule.updated
 
 ### Teacher self-service
 
-| Method | Path | Access | Purpose |
-| --- | --- | --- | --- |
-| GET | `/teacher/attendance/today` | Teacher | Today's record, working-day/holiday context, and check-in/out availability |
-| POST | `/teacher/attendance/check-in` | Teacher | Start the campus day; idempotent per teacher/date |
-| POST | `/teacher/attendance/check-out` | Teacher | Close the campus day and calculate campus, break, and active-duty minutes |
-| GET | `/teacher/attendance/summary?month=YYYY-MM` | Teacher | Month calendar, counts, duty totals, and compliance rate |
-| GET | `/teacher/attendance?from=&to=&page=&limit=` | Teacher | Paginated history scoped to the signed-in teacher |
+| Method | Path                                         | Access  | Purpose                                                                    |
+| ------ | -------------------------------------------- | ------- | -------------------------------------------------------------------------- |
+| GET    | `/teacher/attendance/today`                  | Teacher | Today's record, working-day/holiday context, and check-in/out availability |
+| POST   | `/teacher/attendance/check-in`               | Teacher | Start the campus day; idempotent per teacher/date                          |
+| POST   | `/teacher/attendance/check-out`              | Teacher | Close the campus day and calculate campus, break, and active-duty minutes  |
+| GET    | `/teacher/attendance/summary?month=YYYY-MM`  | Teacher | Month calendar, counts, duty totals, and compliance rate                   |
+| GET    | `/teacher/attendance?from=&to=&page=&limit=` | Teacher | Paginated history scoped to the signed-in teacher                          |
 
 ### Admin
 
-| Method | Path | Access | Purpose |
-| --- | --- | --- | --- |
-| GET | `/admin/attendance?dateKey=&status=&search=&page=&limit=` | Admin | Daily board with virtual `not_marked` rows and summary counts |
-| GET | `/admin/attendance/summary?dateKey=` | Admin | Full-roster counts plus working-day and holiday flags |
-| PUT | `/admin/attendance/:teacherId` | Admin | Create, override, or clear one teacher's day |
-| POST | `/admin/attendance/bulk` | Admin | Save up to 200 entries for one date |
-| POST | `/admin/attendance/:teacherId/recalculate-duty` | Admin | Rebuild duty from stored check-in/out timestamps |
-| GET | `/admin/attendance/export?from=&to=` | Admin | UTF-8 CSV attendance register |
-| GET | `/admin/attendance/holidays?from=&to=` | Admin | Declared holidays in a range |
-| POST | `/admin/attendance/holidays` | Admin | Declare a holiday |
-| DELETE | `/admin/attendance/holidays/:id` | Admin | Remove a holiday |
+| Method | Path                                                      | Access | Purpose                                                       |
+| ------ | --------------------------------------------------------- | ------ | ------------------------------------------------------------- |
+| GET    | `/admin/attendance?dateKey=&status=&search=&page=&limit=` | Admin  | Daily board with virtual `not_marked` rows and summary counts |
+| GET    | `/admin/attendance/summary?dateKey=`                      | Admin  | Full-roster counts plus working-day and holiday flags         |
+| PUT    | `/admin/attendance/:teacherId`                            | Admin  | Create, override, or clear one teacher's day                  |
+| POST   | `/admin/attendance/bulk`                                  | Admin  | Save up to 200 entries for one date                           |
+| POST   | `/admin/attendance/:teacherId/recalculate-duty`           | Admin  | Rebuild duty from stored check-in/out timestamps              |
+| GET    | `/admin/attendance/export?from=&to=`                      | Admin  | UTF-8 CSV attendance register                                 |
+| GET    | `/admin/attendance/holidays?from=&to=`                    | Admin  | Declared holidays in a range                                  |
+| POST   | `/admin/attendance/holidays`                              | Admin  | Declare a holiday                                             |
+| DELETE | `/admin/attendance/holidays/:id`                          | Admin  | Remove a holiday                                              |
 
 `autoCover` defaults to `true` on upsert and bulk requests. Marking a teacher absent or on leave generates cover for the remaining periods and returns real `substitutionsCreated` and `uncoveredSlots` counts; marking present cancels remaining cover. A cover failure is logged and never fails the attendance write.
 
@@ -207,17 +205,17 @@ holiday.deleted
 
 ### Admin
 
-| Method | Path | Access | Purpose |
-| --- | --- | --- | --- |
-| GET | `/admin/assignments` | Admin | Workspace: 48 sections, 9 subjects, 432 assignments, 60 teacher loads, coverage, gaps, warnings |
-| PUT | `/admin/assignments/:sectionId/:subjectId` | Admin | Manual assign, reassign, or clear (empty `teacherId`); validates eligibility and caps |
-| POST | `/admin/assignments/auto-allocate` | Admin | Dry run (`apply: false`) or apply (`apply: true`) allocation with `scope` and `strategy` |
+| Method | Path                                       | Access | Purpose                                                                                         |
+| ------ | ------------------------------------------ | ------ | ----------------------------------------------------------------------------------------------- |
+| GET    | `/admin/assignments`                       | Admin  | Workspace: 48 sections, 9 subjects, 432 assignments, 60 teacher loads, coverage, gaps, warnings |
+| PUT    | `/admin/assignments/:sectionId/:subjectId` | Admin  | Manual assign, reassign, or clear (empty `teacherId`); validates eligibility and caps           |
+| POST   | `/admin/assignments/auto-allocate`         | Admin  | Dry run (`apply: false`) or apply (`apply: true`) allocation with `scope` and `strategy`        |
 
 ### Teacher
 
-| Method | Path | Access | Purpose |
-| --- | --- | --- | --- |
-| GET | `/teacher/assignments` | Teacher | Own assignments grouped by class, weekly load, and subject breakdown |
+| Method | Path                   | Access  | Purpose                                                              |
+| ------ | ---------------------- | ------- | -------------------------------------------------------------------- |
+| GET    | `/teacher/assignments` | Teacher | Own assignments grouped by class, weekly load, and subject breakdown |
 
 Auto-allocation scopes are `main`, `extra`, and `all`; strategies are `replace` and `fill_gaps`. A dry run returns the full proposed plan, counts, coverage, loads, and warnings without writing.
 
@@ -237,29 +235,29 @@ assignment.auto_allocated
 
 ### Teacher leave and cover
 
-| Method | Path | Access | Purpose |
-| --- | --- | --- | --- |
-| POST | `/teacher/leaves` | Teacher | Submit leave; rejects past starts, >30 days, and overlaps |
-| GET | `/teacher/leaves?status=&page=&limit=` | Teacher | Own requests plus status counts |
-| PATCH | `/teacher/leaves/:id/cancel` | Teacher | Withdraw a pending request |
-| GET | `/teacher/substitutions?from=&to=&status=` | Teacher | Own cover rows, summary, and pending-acceptance count |
-| POST | `/teacher/substitutions/:id/accept` | Teacher | Accept pending cover |
-| POST | `/teacher/substitutions/:id/decline` | Teacher | Decline with a reason; returns the period to the admin as `uncovered` |
-| POST | `/teacher/substitutions/:id/complete` | Teacher | Mark accepted cover complete |
+| Method | Path                                       | Access  | Purpose                                                               |
+| ------ | ------------------------------------------ | ------- | --------------------------------------------------------------------- |
+| POST   | `/teacher/leaves`                          | Teacher | Submit leave; rejects past starts, >30 days, and overlaps             |
+| GET    | `/teacher/leaves?status=&page=&limit=`     | Teacher | Own requests plus status counts                                       |
+| PATCH  | `/teacher/leaves/:id/cancel`               | Teacher | Withdraw a pending request                                            |
+| GET    | `/teacher/substitutions?from=&to=&status=` | Teacher | Own cover rows, summary, and pending-acceptance count                 |
+| POST   | `/teacher/substitutions/:id/accept`        | Teacher | Accept pending cover                                                  |
+| POST   | `/teacher/substitutions/:id/decline`       | Teacher | Decline with a reason; returns the period to the admin as `uncovered` |
+| POST   | `/teacher/substitutions/:id/complete`      | Teacher | Mark accepted cover complete                                          |
 
 ### Admin leave and cover
 
-| Method | Path | Access | Purpose |
-| --- | --- | --- | --- |
-| GET | `/admin/leaves?status=&teacherId=&from=&to=&page=&limit=` | Admin | Review queue plus status counts |
-| PATCH | `/admin/leaves/:id` | Admin | Approve/reject; approval writes leave attendance and generates cover |
-| GET | `/admin/substitutions?dateKey=&status=&teacherId=&sectionId=` | Admin | Daily cover board with summary |
-| GET | `/admin/substitutions/summary?dateKey=` | Admin | Covered/pending/accepted/completed/uncovered/fallback counts |
-| POST | `/admin/substitutions/generate` | Admin | Generate or reconcile cover; idempotent by `(dateKey, timetableSlotId)` |
-| GET | `/admin/substitutions/:id/candidates?allowOverload=` | Admin | Ranked candidates with scores, reasons, load, and hard blocks |
-| PATCH | `/admin/substitutions/:id` | Admin | Reassign or set `cancelled`, `self_study`, or `combined` |
-| GET | `/admin/substitutions/fairness?weekStart=` | Admin | Weekly stats and fairness scores for active teachers |
-| GET | `/admin/substitutions/export?dateKey=` | Admin | UTF-8 cover CSV |
+| Method | Path                                                          | Access | Purpose                                                                 |
+| ------ | ------------------------------------------------------------- | ------ | ----------------------------------------------------------------------- |
+| GET    | `/admin/leaves?status=&teacherId=&from=&to=&page=&limit=`     | Admin  | Review queue plus status counts                                         |
+| PATCH  | `/admin/leaves/:id`                                           | Admin  | Approve/reject; approval writes leave attendance and generates cover    |
+| GET    | `/admin/substitutions?dateKey=&status=&teacherId=&sectionId=` | Admin  | Daily cover board with summary                                          |
+| GET    | `/admin/substitutions/summary?dateKey=`                       | Admin  | Covered/pending/accepted/completed/uncovered/fallback counts            |
+| POST   | `/admin/substitutions/generate`                               | Admin  | Generate or reconcile cover; idempotent by `(dateKey, timetableSlotId)` |
+| GET    | `/admin/substitutions/:id/candidates?allowOverload=`          | Admin  | Ranked candidates with scores, reasons, load, and hard blocks           |
+| PATCH  | `/admin/substitutions/:id`                                    | Admin  | Reassign or set `cancelled`, `self_study`, or `combined`                |
+| GET    | `/admin/substitutions/fairness?weekStart=`                    | Admin  | Weekly stats and fairness scores for active teachers                    |
+| GET    | `/admin/substitutions/export?dateKey=`                        | Admin  | UTF-8 cover CSV                                                         |
 
 ### Phase 6 behavior
 
@@ -346,24 +344,24 @@ Pending teachers receive a `403` with code `ACCOUNT_PENDING` and the rejection r
 
 ### Other auth endpoints
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| POST | `/auth/refresh` | Rotate refresh session, return a new access token |
-| POST | `/auth/logout` | Revoke current session, clear cookie |
-| POST | `/auth/logout-all` | Revoke all sessions for the current user |
-| GET | `/auth/me` | Current user + teacher profile |
-| PATCH | `/auth/me` | Update own name, phone, avatar URL |
-| POST | `/auth/change-password` | Current password + new password |
+| Method | Path                    | Purpose                                           |
+| ------ | ----------------------- | ------------------------------------------------- |
+| POST   | `/auth/refresh`         | Rotate refresh session, return a new access token |
+| POST   | `/auth/logout`          | Revoke current session, clear cookie              |
+| POST   | `/auth/logout-all`      | Revoke all sessions for the current user          |
+| GET    | `/auth/me`              | Current user + teacher profile                    |
+| PATCH  | `/auth/me`              | Update own name, phone, avatar URL                |
+| POST   | `/auth/change-password` | Current password + new password                   |
 
 ---
 
 ## 4. Public catalog
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/public/registration-options` | Main subjects + class levels for the signup form |
-| GET | `/public/school-info` | Name, logo, academic year, contact for the landing page |
-| GET | `/public/holidays?year=2026` | Public holiday list (optional) |
+| Method | Path                           | Purpose                                                 |
+| ------ | ------------------------------ | ------------------------------------------------------- |
+| GET    | `/public/registration-options` | Main subjects + class levels for the signup form        |
+| GET    | `/public/school-info`          | Name, logo, academic year, contact for the landing page |
+| GET    | `/public/holidays?year=2026`   | Public holiday list (optional)                          |
 
 Response for registration options:
 
@@ -371,12 +369,8 @@ Response for registration options:
 {
   "success": true,
   "data": {
-    "mainSubjects": [
-      { "id": "66f...", "name": "Math", "code": "MATH" }
-    ],
-    "classLevels": [
-      { "id": "66f...", "name": "Class 6", "order": 8 }
-    ]
+    "mainSubjects": [{ "id": "66f...", "name": "Math", "code": "MATH" }],
+    "classLevels": [{ "id": "66f...", "name": "Class 6", "order": 8 }]
   }
 }
 ```
@@ -385,16 +379,16 @@ Response for registration options:
 
 ## 5. Admin — teachers
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/admin/teachers` | List/filter teachers |
-| GET | `/admin/teachers/:id` | Teacher detail, profile, assignments, weekly load |
-| POST | `/admin/teachers` | Create a teacher directly |
-| PATCH | `/admin/teachers/:id` | Update profile / main subject / extra eligibility |
-| PATCH | `/admin/teachers/:id/status` | Approve, reject, suspend, reactivate |
-| POST | `/admin/teachers/:id/reset-password` | Generate a temporary password |
-| DELETE | `/admin/teachers/:id` | Soft-deactivate (history retained) |
-| GET | `/admin/teachers/:id/workload?weekStart=` | Weekly workload detail |
+| Method | Path                                      | Purpose                                           |
+| ------ | ----------------------------------------- | ------------------------------------------------- |
+| GET    | `/admin/teachers`                         | List/filter teachers                              |
+| GET    | `/admin/teachers/:id`                     | Teacher detail, profile, assignments, weekly load |
+| POST   | `/admin/teachers`                         | Create a teacher directly                         |
+| PATCH  | `/admin/teachers/:id`                     | Update profile / main subject / extra eligibility |
+| PATCH  | `/admin/teachers/:id/status`              | Approve, reject, suspend, reactivate              |
+| POST   | `/admin/teachers/:id/reset-password`      | Generate a temporary password                     |
+| DELETE | `/admin/teachers/:id`                     | Soft-deactivate (history retained)                |
+| GET    | `/admin/teachers/:id/workload?weekStart=` | Weekly workload detail                            |
 
 ### List query
 
@@ -421,9 +415,7 @@ For rejection, `note` is required. On approval, the server generates an employee
   "data": {
     "user": { "id": "...", "name": "...", "email": "...", "status": "active" },
     "profile": { "employeeId": "CP-2026-0012", "mainSubject": { "id": "...", "name": "Math" } },
-    "assignments": [
-      { "section": "6-A", "subject": "Math", "weeklyPeriods": 8 }
-    ],
+    "assignments": [{ "section": "6-A", "subject": "Math", "weeklyPeriods": 8 }],
     "weeklyLoad": { "assignedPeriods": 36, "substitutionPeriods": 2, "freePeriods": 12 }
   }
 }
@@ -433,21 +425,21 @@ For rejection, `note` is required. On approval, the server generates an employee
 
 ## 6. Admin — subjects, classes, sections, curriculum
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/subjects` | List subjects (auth) |
-| POST | `/admin/subjects` | Create subject |
-| PATCH | `/admin/subjects/:id` | Update subject |
-| GET | `/class-levels` | Class levels with sections (auth) |
-| POST | `/admin/class-levels` | Create class level |
-| PATCH | `/admin/class-levels/:id` | Update class level |
-| GET | `/sections` | Sections with class level (auth) |
-| POST | `/admin/sections` | Create section |
-| PATCH | `/admin/sections/:id` | Update section |
-| GET | `/admin/curriculum-rules?academicYear=` | Weekly quotas |
-| POST | `/admin/curriculum-rules` | Create quota rule |
-| PATCH | `/admin/curriculum-rules/:id` | Update quota rule |
-| DELETE | `/admin/curriculum-rules/:id` | Deactivate quota rule |
+| Method | Path                                    | Purpose                           |
+| ------ | --------------------------------------- | --------------------------------- |
+| GET    | `/subjects`                             | List subjects (auth)              |
+| POST   | `/admin/subjects`                       | Create subject                    |
+| PATCH  | `/admin/subjects/:id`                   | Update subject                    |
+| GET    | `/class-levels`                         | Class levels with sections (auth) |
+| POST   | `/admin/class-levels`                   | Create class level                |
+| PATCH  | `/admin/class-levels/:id`               | Update class level                |
+| GET    | `/sections`                             | Sections with class level (auth)  |
+| POST   | `/admin/sections`                       | Create section                    |
+| PATCH  | `/admin/sections/:id`                   | Update section                    |
+| GET    | `/admin/curriculum-rules?academicYear=` | Weekly quotas                     |
+| POST   | `/admin/curriculum-rules`               | Create quota rule                 |
+| PATCH  | `/admin/curriculum-rules/:id`           | Update quota rule                 |
+| DELETE | `/admin/curriculum-rules/:id`           | Deactivate quota rule             |
 
 Section creation is restricted by class-level capacity rules; the seeded data already has 48 sections.
 
@@ -455,15 +447,15 @@ Section creation is restricted by class-level capacity rules; the seeded data al
 
 ## 7. Admin — teaching assignments
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/admin/assignments` | List/filter assignments |
-| POST | `/admin/assignments` | Create one assignment |
-| POST | `/admin/assignments/bulk` | Replace assignments for a section/subject |
-| PATCH | `/admin/assignments/:id` | Change teacher |
-| DELETE | `/admin/assignments/:id` | Remove assignment |
-| POST | `/admin/assignments/auto-allocate` | Auto-cover sections and balance load |
-| GET | `/admin/assignments/coverage?academicYear=` | Missing subjects, duplicate coverage, load warnings |
+| Method | Path                                        | Purpose                                             |
+| ------ | ------------------------------------------- | --------------------------------------------------- |
+| GET    | `/admin/assignments`                        | List/filter assignments                             |
+| POST   | `/admin/assignments`                        | Create one assignment                               |
+| POST   | `/admin/assignments/bulk`                   | Replace assignments for a section/subject           |
+| PATCH  | `/admin/assignments/:id`                    | Change teacher                                      |
+| DELETE | `/admin/assignments/:id`                    | Remove assignment                                   |
+| POST   | `/admin/assignments/auto-allocate`          | Auto-cover sections and balance load                |
+| GET    | `/admin/assignments/coverage?academicYear=` | Missing subjects, duplicate coverage, load warnings |
 
 ### Auto-allocate request
 
@@ -486,12 +478,8 @@ Section creation is restricted by class-level capacity rules; the seeded data al
     "sections": 48,
     "mainCoverage": { "covered": 236, "required": 240 },
     "extraCoverage": { "covered": 188, "required": 192 },
-    "gaps": [
-      { "section": "9-B", "subject": "Social Science", "reason": "NO_TEACHER" }
-    ],
-    "loadWarnings": [
-      { "teacherId": "...", "teacher": "R. Verma", "weeklyPeriods": 38, "cap": 36 }
-    ]
+    "gaps": [{ "section": "9-B", "subject": "Social Science", "reason": "NO_TEACHER" }],
+    "loadWarnings": [{ "teacherId": "...", "teacher": "R. Verma", "weeklyPeriods": 38, "cap": 36 }]
   }
 }
 ```
@@ -504,16 +492,16 @@ The timetable is versioned per academic year. Generation always writes a **draft
 
 ### Admin — generation and publishing
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/admin/timetables?academicYear=` | List versions, published id, and current draft id |
-| GET | `/admin/timetables/:id` | Metadata, validation report, and master-data references |
-| GET | `/admin/timetables/:id/slots?sectionId=&teacherId=&dayOfWeek=` | Slot grid with section/subject/teacher references |
-| POST | `/admin/timetables/generate` | Generate a draft synchronously |
-| GET | `/admin/timetables/:id/validation` | Full validation report |
-| PATCH | `/admin/timetables/:id/slots/:slotId` | Edit or swap one draft slot |
-| POST | `/admin/timetables/:id/publish` | Publish a valid draft |
-| DELETE | `/admin/timetables/:id` | Delete a draft and its slots |
+| Method | Path                                                           | Purpose                                                 |
+| ------ | -------------------------------------------------------------- | ------------------------------------------------------- |
+| GET    | `/admin/timetables?academicYear=`                              | List versions, published id, and current draft id       |
+| GET    | `/admin/timetables/:id`                                        | Metadata, validation report, and master-data references |
+| GET    | `/admin/timetables/:id/slots?sectionId=&teacherId=&dayOfWeek=` | Slot grid with section/subject/teacher references       |
+| POST   | `/admin/timetables/generate`                                   | Generate a draft synchronously                          |
+| GET    | `/admin/timetables/:id/validation`                             | Full validation report                                  |
+| PATCH  | `/admin/timetables/:id/slots/:slotId`                          | Edit or swap one draft slot                             |
+| POST   | `/admin/timetables/:id/publish`                                | Publish a valid draft                                   |
+| DELETE | `/admin/timetables/:id`                                        | Delete a draft and its slots                            |
 
 ### List response
 
@@ -638,13 +626,13 @@ Errors: `TIMETABLE_NOT_PUBLISHABLE`, `PUBLISH_CONFIRM_REQUIRED`, `PUBLISH_CONFLI
 
 ### Read timetable
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/timetable?sectionId=&teacherId=&dayOfWeek=` | Published timetable, role-scoped |
-| GET | `/timetable/today` | Today's published periods for the signed-in user |
-| GET | `/timetable/section/:sectionId` | Published section week view |
-| GET | `/teacher/timetable` | Own published weekly timetable |
-| GET | `/teacher/timetable/today` | Own published day view |
+| Method | Path                                          | Purpose                                          |
+| ------ | --------------------------------------------- | ------------------------------------------------ |
+| GET    | `/timetable?sectionId=&teacherId=&dayOfWeek=` | Published timetable, role-scoped                 |
+| GET    | `/timetable/today`                            | Today's published periods for the signed-in user |
+| GET    | `/timetable/section/:sectionId`               | Published section week view                      |
+| GET    | `/teacher/timetable`                          | Own published weekly timetable                   |
+| GET    | `/teacher/timetable/today`                    | Own published day view                           |
 
 All read endpoints resolve the current academic year's **published** timetable and never expose drafts. Teachers can read only their own timetable or sections they teach; admin scoped reads are unrestricted. Responses contain `{ timetable, slots, sections, subjects }` (or `{ timetable, dateKey, dayOfWeek, slots }` for today).
 
@@ -654,13 +642,13 @@ All read endpoints resolve the current academic year's **published** timetable a
 
 ### Teacher self-service
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| POST | `/teacher/attendance/check-in` | Start the 8-hour campus day; idempotent per date |
-| POST | `/teacher/attendance/check-out` | End campus day; calculates campus + active duty minutes |
-| GET | `/teacher/attendance/today` | Today's status and timer |
-| GET | `/teacher/attendance?from=&to=&page=` | Own attendance history |
-| GET | `/teacher/attendance/summary?month=2026-11` | Own monthly summary |
+| Method | Path                                        | Purpose                                                 |
+| ------ | ------------------------------------------- | ------------------------------------------------------- |
+| POST   | `/teacher/attendance/check-in`              | Start the 8-hour campus day; idempotent per date        |
+| POST   | `/teacher/attendance/check-out`             | End campus day; calculates campus + active duty minutes |
+| GET    | `/teacher/attendance/today`                 | Today's status and timer                                |
+| GET    | `/teacher/attendance?from=&to=&page=`       | Own attendance history                                  |
+| GET    | `/teacher/attendance/summary?month=2026-11` | Own monthly summary                                     |
 
 Check-in response:
 
@@ -699,17 +687,17 @@ Errors: `OUTSIDE_SCHOOL_HOURS`, `ON_LEAVE`, `NOT_CHECKED_IN`, `TEACHER_NOT_FOUND
 
 ### Admin
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/admin/attendance?dateKey=&status=&search=&page=` | Daily board |
-| GET | `/admin/attendance/summary?dateKey=` | Counts by status |
-| PUT | `/admin/attendance/:teacherId` | Create/override attendance |
-| POST | `/admin/attendance/bulk` | Bulk mark a date |
-| POST | `/admin/attendance/:teacherId/recalculate-duty` | Recompute from timestamps |
-| GET | `/admin/attendance/export?from=&to=&format=csv` | CSV export |
-| GET | `/admin/attendance/holidays?from=&to=` | Declared holidays in a range |
-| POST | `/admin/attendance/holidays` | Declare a holiday |
-| DELETE | `/admin/attendance/holidays/:id` | Remove a holiday |
+| Method | Path                                               | Purpose                      |
+| ------ | -------------------------------------------------- | ---------------------------- |
+| GET    | `/admin/attendance?dateKey=&status=&search=&page=` | Daily board                  |
+| GET    | `/admin/attendance/summary?dateKey=`               | Counts by status             |
+| PUT    | `/admin/attendance/:teacherId`                     | Create/override attendance   |
+| POST   | `/admin/attendance/bulk`                           | Bulk mark a date             |
+| POST   | `/admin/attendance/:teacherId/recalculate-duty`    | Recompute from timestamps    |
+| GET    | `/admin/attendance/export?from=&to=&format=csv`    | CSV export                   |
+| GET    | `/admin/attendance/holidays?from=&to=`             | Declared holidays in a range |
+| POST   | `/admin/attendance/holidays`                       | Declare a holiday            |
+| DELETE | `/admin/attendance/holidays/:id`                   | Remove a holiday             |
 
 Override request:
 
@@ -743,11 +731,11 @@ Override request:
 
 ### Teacher
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| POST | `/teacher/leaves` | Submit leave request |
-| GET | `/teacher/leaves?status=&page=&limit=` | Own requests plus status counts |
-| PATCH | `/teacher/leaves/:id/cancel` | Cancel a pending request |
+| Method | Path                                   | Purpose                         |
+| ------ | -------------------------------------- | ------------------------------- |
+| POST   | `/teacher/leaves`                      | Submit leave request            |
+| GET    | `/teacher/leaves?status=&page=&limit=` | Own requests plus status counts |
+| PATCH  | `/teacher/leaves/:id/cancel`           | Cancel a pending request        |
 
 ```json
 {
@@ -769,7 +757,13 @@ Create returns `201 { request }`. A request cannot start in the past, cannot exc
       "teacherId": "66f...",
       "teacherName": "Pooja Khan",
       "employeeCode": "CP-0042",
-      "mainSubject": { "id": "66f...", "key": "science", "name": "Science", "shortName": "Sci", "color": "#..." },
+      "mainSubject": {
+        "id": "66f...",
+        "key": "science",
+        "name": "Science",
+        "shortName": "Sci",
+        "color": "#..."
+      },
       "fromDateKey": "2026-12-02",
       "toDateKey": "2026-12-03",
       "type": "sick",
@@ -790,10 +784,10 @@ Create returns `201 { request }`. A request cannot start in the past, cannot exc
 
 ### Admin
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/admin/leaves?status=&teacherId=&from=&to=&page=&limit=` | Review queue plus status counts |
-| PATCH | `/admin/leaves/:id` | Approve/reject |
+| Method | Path                                                      | Purpose                         |
+| ------ | --------------------------------------------------------- | ------------------------------- |
+| GET    | `/admin/leaves?status=&teacherId=&from=&to=&page=&limit=` | Review queue plus status counts |
+| PATCH  | `/admin/leaves/:id`                                       | Approve/reject                  |
 
 ```json
 { "status": "approved", "reviewNote": "Approved. Get well soon." }
@@ -829,15 +823,15 @@ Errors: `INVALID_DATE`, `INVALID_DATE_RANGE`, `LEAVE_OVERLAP`, `LEAVE_NOT_FOUND`
 
 ### Admin
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/admin/substitutions?dateKey=&status=&teacherId=&sectionId=` | List cover |
-| GET | `/admin/substitutions/summary?dateKey=` | Covered / uncovered / pending counts |
-| POST | `/admin/substitutions/generate` | Generate or reconcile cover for a date |
-| GET | `/admin/substitutions/:id/candidates?allowOverload=` | Ranked candidate drawer |
-| PATCH | `/admin/substitutions/:id` | Reassign, cancel, mark self-study/combined, allow overload |
-| GET | `/admin/substitutions/fairness?weekStart=` | Weekly fairness stats |
-| GET | `/admin/substitutions/export?dateKey=` | UTF-8 CSV export |
+| Method | Path                                                          | Purpose                                                    |
+| ------ | ------------------------------------------------------------- | ---------------------------------------------------------- |
+| GET    | `/admin/substitutions?dateKey=&status=&teacherId=&sectionId=` | List cover                                                 |
+| GET    | `/admin/substitutions/summary?dateKey=`                       | Covered / uncovered / pending counts                       |
+| POST   | `/admin/substitutions/generate`                               | Generate or reconcile cover for a date                     |
+| GET    | `/admin/substitutions/:id/candidates?allowOverload=`          | Ranked candidate drawer                                    |
+| PATCH  | `/admin/substitutions/:id`                                    | Reassign, cancel, mark self-study/combined, allow overload |
+| GET    | `/admin/substitutions/fairness?weekStart=`                    | Weekly fairness stats                                      |
+| GET    | `/admin/substitutions/export?dateKey=`                        | UTF-8 CSV export                                           |
 
 Generate request:
 
@@ -919,7 +913,14 @@ Candidates response:
       {
         "teacher": { "id": "...", "fullName": "R. Verma", "employeeCode": "CP-0018" },
         "score": 83,
-        "breakdown": { "subjectMatch": 40, "freePeriods": 22, "substitutionsTaken": 16, "loadRatio": 5, "recencyPenalty": 0, "total": 83 },
+        "breakdown": {
+          "subjectMatch": 40,
+          "freePeriods": 22,
+          "substitutionsTaken": 16,
+          "loadRatio": 5,
+          "recencyPenalty": 0,
+          "total": 83
+        },
         "reasons": ["teaches_this_subject", "high_free_periods"],
         "assignedPeriods": 36,
         "substitutionsTaken": 0,
@@ -958,12 +959,12 @@ Both return `{ substitution, summary, message }`. Completed cover cannot be chan
 
 ### Teacher
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/teacher/substitutions?from=&to=&status=` | Own cover assignments, summary, and pending-acceptance count |
-| POST | `/teacher/substitutions/:id/accept` | Acknowledge |
-| POST | `/teacher/substitutions/:id/decline` | Decline with reason; row becomes `uncovered` |
-| POST | `/teacher/substitutions/:id/complete` | Mark class completed |
+| Method | Path                                       | Purpose                                                      |
+| ------ | ------------------------------------------ | ------------------------------------------------------------ |
+| GET    | `/teacher/substitutions?from=&to=&status=` | Own cover assignments, summary, and pending-acceptance count |
+| POST   | `/teacher/substitutions/:id/accept`        | Acknowledge                                                  |
+| POST   | `/teacher/substitutions/:id/decline`       | Decline with reason; row becomes `uncovered`                 |
+| POST   | `/teacher/substitutions/:id/complete`      | Mark class completed                                         |
 
 Accept/complete take no body. Decline requires `{ "reason": "Schedule conflict" }` (3–300 characters). All three return `{ substitution, summary, message }`.
 
@@ -1037,16 +1038,16 @@ Errors: `SUBSTITUTION_NOT_FOUND`, `NOT_ASSIGNED_TO_YOU`, `ALREADY_ACCEPTED`, `AL
 
 ## 13. Reports
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/admin/reports/attendance?from=&to=&teacherId=` | Attendance trend + summary |
-| GET | `/admin/reports/workload?weekStart=` | Per-teacher assigned/effective/free periods |
-| GET | `/admin/reports/substitutions?from=&to=` | Cover counts, fairness distribution |
-| GET | `/admin/reports/coverage?academicYear=` | Section-subject coverage |
-| GET | `/admin/reports/duty?from=&to=` | 6-hour active-duty compliance |
-| GET | `/admin/reports/fairness?weekStart=` | Fairness score + explanation |
-| GET | `/teacher/workload?weekStart=` | Own weekly load |
-| GET | `/teacher/reports/attendance?month=` | Own attendance summary |
+| Method | Path                                             | Purpose                                     |
+| ------ | ------------------------------------------------ | ------------------------------------------- |
+| GET    | `/admin/reports/attendance?from=&to=&teacherId=` | Attendance trend + summary                  |
+| GET    | `/admin/reports/workload?weekStart=`             | Per-teacher assigned/effective/free periods |
+| GET    | `/admin/reports/substitutions?from=&to=`         | Cover counts, fairness distribution         |
+| GET    | `/admin/reports/coverage?academicYear=`          | Section-subject coverage                    |
+| GET    | `/admin/reports/duty?from=&to=`                  | 6-hour active-duty compliance               |
+| GET    | `/admin/reports/fairness?weekStart=`             | Fairness score + explanation                |
+| GET    | `/teacher/workload?weekStart=`                   | Own weekly load                             |
+| GET    | `/teacher/reports/attendance?month=`             | Own attendance summary                      |
 
 CSV export: add `&format=csv`; response is `text/csv` with a download filename.
 
@@ -1054,25 +1055,25 @@ CSV export: add `&format=csv`; response is `text/csv` with a download filename.
 
 ## 14. Notifications
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/notifications?unreadOnly=true&page=1` | Current user's notifications |
-| GET | `/notifications/unread-count` | Badge count |
-| PATCH | `/notifications/:id/read` | Mark one read |
-| POST | `/notifications/read-all` | Mark all read |
+| Method | Path                                    | Purpose                      |
+| ------ | --------------------------------------- | ---------------------------- |
+| GET    | `/notifications?unreadOnly=true&page=1` | Current user's notifications |
+| GET    | `/notifications/unread-count`           | Badge count                  |
+| PATCH  | `/notifications/:id/read`               | Mark one read                |
+| POST   | `/notifications/read-all`               | Mark all read                |
 
 ---
 
 ## 15. Settings and holidays
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/admin/settings` | School/period/fairness settings |
-| PATCH | `/admin/settings` | Update settings (audited) |
-| GET | `/holidays?year=2026` | Holiday list (auth) |
-| POST | `/admin/holidays` | Create holiday |
-| PATCH | `/admin/holidays/:id` | Update holiday |
-| DELETE | `/admin/holidays/:id` | Remove holiday |
+| Method | Path                  | Purpose                         |
+| ------ | --------------------- | ------------------------------- |
+| GET    | `/admin/settings`     | School/period/fairness settings |
+| PATCH  | `/admin/settings`     | Update settings (audited)       |
+| GET    | `/holidays?year=2026` | Holiday list (auth)             |
+| POST   | `/admin/holidays`     | Create holiday                  |
+| PATCH  | `/admin/holidays/:id` | Update holiday                  |
+| DELETE | `/admin/holidays/:id` | Remove holiday                  |
 
 Settings updates that affect periods or working days require a new timetable draft; the API returns `TIMETABLE_REGEN_REQUIRED` if a published timetable is active.
 
@@ -1080,11 +1081,11 @@ Settings updates that affect periods or working days require a new timetable dra
 
 ## 16. Audit and health
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/admin/audit-logs?action=&entityType=&from=&to=` | Audit trail |
-| GET | `/health` | Liveness |
-| GET | `/ready` | Readiness + DB ping |
+| Method | Path                                              | Purpose             |
+| ------ | ------------------------------------------------- | ------------------- |
+| GET    | `/admin/audit-logs?action=&entityType=&from=&to=` | Audit trail         |
+| GET    | `/health`                                         | Liveness            |
+| GET    | `/ready`                                          | Readiness + DB ping |
 
 ---
 
@@ -1095,7 +1096,7 @@ Connection:
 ```ts
 const socket = io("/", {
   auth: { token: accessToken },
-  transports: ["websocket", "polling"]
+  transports: ["websocket", "polling"],
 });
 ```
 
@@ -1104,16 +1105,16 @@ Rooms:
 - `user:{userId}` — personal notifications.
 - `role:admin` — admin live feed.
 
-| Event | Payload | Room |
-| --- | --- | --- |
-| `socket:ready` | `{ userId, role }` | sender only |
-| `attendance:marked` | `{ teacherId, dateKey, status, source, updatedAt }` | `role:admin` |
-| `attendance:updated` | `{ teacherId, dateKey, status, source, updatedAt }` | `user:{teacherId}` |
-| `substitution:assigned` | `{ substitutionId, dateKey, status, substituteTeacherId, substituteTeacherName, absentTeacherId, sectionCode, subjectName, periodNo }` | `role:admin` + `user:{substituteTeacherId}` |
-| `substitution:updated` | same as `substitution:assigned` | `role:admin` + `user:{substituteTeacherId}` when assigned |
-| `substitution:uncovered` | same shape with `substituteTeacherId: null` | `role:admin` |
-| `leave:submitted` | `{ leaveId, teacherId, teacherName, status, fromDateKey, toDateKey }` | `role:admin` + `user:{teacherId}` |
-| `leave:decided` | same as `leave:submitted` | `role:admin` + `user:{teacherId}` |
+| Event                    | Payload                                                                                                                                | Room                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `socket:ready`           | `{ userId, role }`                                                                                                                     | sender only                                               |
+| `attendance:marked`      | `{ teacherId, dateKey, status, source, updatedAt }`                                                                                    | `role:admin`                                              |
+| `attendance:updated`     | `{ teacherId, dateKey, status, source, updatedAt }`                                                                                    | `user:{teacherId}`                                        |
+| `substitution:assigned`  | `{ substitutionId, dateKey, status, substituteTeacherId, substituteTeacherName, absentTeacherId, sectionCode, subjectName, periodNo }` | `role:admin` + `user:{substituteTeacherId}`               |
+| `substitution:updated`   | same as `substitution:assigned`                                                                                                        | `role:admin` + `user:{substituteTeacherId}` when assigned |
+| `substitution:uncovered` | same shape with `substituteTeacherId: null`                                                                                            | `role:admin`                                              |
+| `leave:submitted`        | `{ leaveId, teacherId, teacherName, status, fromDateKey, toDateKey }`                                                                  | `role:admin` + `user:{teacherId}`                         |
+| `leave:decided`          | same as `leave:submitted`                                                                                                              | `role:admin` + `user:{teacherId}`                         |
 
 Clients also have a `ping` acknowledgement for connection checks. Realtime payloads are minimal; clients invalidate TanStack Query keys and refetch authoritative data.
 
@@ -1121,12 +1122,12 @@ Clients also have a `ping` acknowledgement for connection checks. Realtime paylo
 
 ## 18. Rate limits
 
-| Endpoint group | Shipped limit |
-| --- | --- |
-| Login | 10 requests / 15 min / IP |
-| Registration | 10 requests / hour / IP |
-| Refresh | 120 requests / 15 min / IP |
-| General API | 600 requests / 15 min / IP |
+| Endpoint group | Shipped limit              |
+| -------------- | -------------------------- |
+| Login          | 10 requests / 15 min / IP  |
+| Registration   | 10 requests / hour / IP    |
+| Refresh        | 120 requests / 15 min / IP |
+| General API    | 600 requests / 15 min / IP |
 
 Account lockout after repeated failures and the tighter timetable/cover/export limits remain on the Phase 4–8 roadmap.
 

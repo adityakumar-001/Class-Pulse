@@ -8,12 +8,7 @@ import {
   Shuffle,
   Timer,
 } from "lucide-react";
-import {
-  addDaysToDateKey,
-  dateKeyDayOfWeek,
-  getAcademicYear,
-  toDateKey,
-} from "@classpulse/shared";
+import { addDaysToDateKey, dateKeyDayOfWeek, getAcademicYear, toDateKey } from "@classpulse/shared";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -42,7 +37,13 @@ const tabMeta: Array<{
   needsWeek: boolean;
   needsYear?: boolean;
 }> = [
-  { value: "attendance", label: "Attendance", icon: CalendarDays, needsRange: true, needsWeek: false },
+  {
+    value: "attendance",
+    label: "Attendance",
+    icon: CalendarDays,
+    needsRange: true,
+    needsWeek: false,
+  },
   {
     value: "substitutions",
     label: "Substitutions",

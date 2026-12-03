@@ -17,13 +17,33 @@
     "build": "npm run build -w @classpulse/shared && npm run build -w @classpulse/server && npm run build -w @classpulse/client",
     "start": "npm run start -w @classpulse/server",
     "seed": "npm run seed -w @classpulse/server",
+    "seed:prod": "npm run seed:prod -w @classpulse/server",
     "typecheck": "npm run typecheck -w @classpulse/shared && npm run typecheck -w @classpulse/server && npm run typecheck -w @classpulse/client",
+    "test": "npm run test -w @classpulse/server",
+    "lint": "eslint .",
+    "e2e": "playwright test",
+    "loadtest": "node scripts/loadtest.mjs",
+    "db:backup": "npm run db:backup -w @classpulse/server",
+    "db:restore": "npm run db:restore -w @classpulse/server",
+    "db:verify-backup": "npm run db:verify-backup -w @classpulse/server",
+    "db:indexes": "npm run db:indexes -w @classpulse/server",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
+  "overrides": {
+    "ws": "8.23.1"
+  },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "concurrently": "^9.2.1",
-    "prettier": "^3.6.2"
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.6.2",
+    "typescript-eslint": "^8.74.0"
   },
   "engines": {
     "node": ">=22"

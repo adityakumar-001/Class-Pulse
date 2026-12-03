@@ -20,6 +20,14 @@ const envSchema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
   CLIENT_ORIGIN: z.string().default("http://localhost:5173"),
   COOKIE_SECURE: booleanFromString,
+  TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
+  // One school usually shares a single NAT address, so per-IP limits must be
+  // generous enough for the whole staff. Login attempts are additionally keyed
+  // by email, which keeps brute-force protection per account.
+  RATE_LIMIT_GENERAL_MAX: z.coerce.number().int().min(100).default(10_000),
+  RATE_LIMIT_LOGIN_MAX: z.coerce.number().int().min(5).default(10),
+  RATE_LIMIT_REGISTER_MAX: z.coerce.number().int().min(5).default(100),
+  RATE_LIMIT_REFRESH_MAX: z.coerce.number().int().min(50).default(1_000),
   SEED_ADMIN_NAME: z.string().default("School Admin"),
   SEED_ADMIN_EMAIL: z.email().default("admin@classpulse.school"),
   SEED_ADMIN_PASSWORD: z.string().min(8).default("Admin@12345"),

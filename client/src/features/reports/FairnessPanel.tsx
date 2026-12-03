@@ -37,7 +37,8 @@ export function FairnessPanel({ filters }: { filters: ReportFilters }) {
   const data = query.data;
   const rows = useMemo(() => {
     const list = [...(data?.items ?? [])];
-    if (sort === "load") return list.sort((a, b) => b.effectiveTeachingLoad - a.effectiveTeachingLoad);
+    if (sort === "load")
+      return list.sort((a, b) => b.effectiveTeachingLoad - a.effectiveTeachingLoad);
     if (sort === "name") return list.sort((a, b) => a.teacherName.localeCompare(b.teacherName));
     return list.sort((a, b) => b.fairnessScore - a.fairnessScore);
   }, [data?.items, sort]);

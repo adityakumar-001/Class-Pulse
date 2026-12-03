@@ -25,7 +25,6 @@ export function dateRangesOverlap(
 
 export function calendarDaysInclusive(fromDateKey: string, toDateKey: string): number {
   const days =
-    (Date.parse(`${toDateKey}T00:00:00Z`) - Date.parse(`${fromDateKey}T00:00:00Z`)) /
-    86_400_000;
+    (Date.parse(`${toDateKey}T00:00:00Z`) - Date.parse(`${fromDateKey}T00:00:00Z`)) / 86_400_000;
   return Number.isFinite(days) ? Math.round(days) + 1 : 0;
 }

@@ -74,9 +74,7 @@ export function SlotEditorDialog({
     return slots
       .filter(
         (candidate) =>
-          candidate.sectionId === slot.sectionId &&
-          candidate.id !== slot.id &&
-          !candidate.isFixed,
+          candidate.sectionId === slot.sectionId && candidate.id !== slot.id && !candidate.isFixed,
       )
       .sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.periodNo - b.periodNo);
   }, [slots, slot]);
@@ -206,8 +204,8 @@ export function SlotEditorDialog({
                   <optgroup key={day} label={TIMETABLE_DAY_LABELS[day]}>
                     {options.map((candidate) => (
                       <option key={candidate.id} value={candidate.id}>
-                        {TIMETABLE_PERIOD_LABELS[candidate.periodNo]} ·{" "}
-                        {candidate.subjectShortName} · {candidate.teacherName ?? "Unassigned"}
+                        {TIMETABLE_PERIOD_LABELS[candidate.periodNo]} · {candidate.subjectShortName}{" "}
+                        · {candidate.teacherName ?? "Unassigned"}
                       </option>
                     ))}
                   </optgroup>
@@ -307,7 +305,10 @@ export function SlotEditorDialog({
               hint="Usually the section code. Fixed Saturday specials may use a different space."
             />
 
-            {selectedSubject && slot.periodNo === 1 && slot.dayOfWeek <= 5 && selectedSubject.type !== "main" ? (
+            {selectedSubject &&
+            slot.periodNo === 1 &&
+            slot.dayOfWeek <= 5 &&
+            selectedSubject.type !== "main" ? (
               <p className="flex items-start gap-2 rounded-xl bg-rose-50 px-3 py-2.5 text-xs text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
                 <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 Period 1 on weekdays must be a main subject. This change will create a hard conflict

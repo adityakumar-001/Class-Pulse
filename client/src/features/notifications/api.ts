@@ -1,7 +1,4 @@
-import type {
-  NotificationListData,
-  NotificationListQuery,
-} from "@classpulse/shared";
+import type { NotificationListData, NotificationListQuery } from "@classpulse/shared";
 import { apiRequest } from "@/lib/api";
 
 function queryString(params: Record<string, string | number | boolean | undefined>): string {
@@ -30,10 +27,9 @@ export const notificationApi = {
   },
 
   markRead(id: string) {
-    return apiRequest<NotificationListData["items"][number]>(
-      `/notifications/${id}/read`,
-      { method: "PATCH" },
-    );
+    return apiRequest<NotificationListData["items"][number]>(`/notifications/${id}/read`, {
+      method: "PATCH",
+    });
   },
 
   markAllRead() {

@@ -162,13 +162,11 @@ export function AdminLeavesPage() {
               aria-label="Leave status"
             >
               <option value="all">All statuses</option>
-              {(["pending", "approved", "rejected", "cancelled"] as LeaveStatus[]).map(
-                (status) => (
-                  <option key={status} value={status}>
-                    {LEAVE_STATUS_LABELS[status]}
-                  </option>
-                ),
-              )}
+              {(["pending", "approved", "rejected", "cancelled"] as LeaveStatus[]).map((status) => (
+                <option key={status} value={status}>
+                  {LEAVE_STATUS_LABELS[status]}
+                </option>
+              ))}
             </Select>
             {statusFilter !== "all" ? (
               <button
@@ -372,8 +370,8 @@ export function AdminLeavesPage() {
 
             <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 p-4 dark:border-white/10 sm:flex-row">
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Page {data.page} of {Math.max(1, Math.ceil(data.total / data.limit))} ·{" "}
-                {data.total} requests
+                Page {data.page} of {Math.max(1, Math.ceil(data.total / data.limit))} · {data.total}{" "}
+                requests
               </p>
               <div className="flex items-center gap-2">
                 <Button

@@ -53,11 +53,7 @@ describe("fairness scoring", () => {
   });
 
   it("blocks unavailable and double-booked teachers", () => {
-    const unavailable = scoreCandidate(
-      candidate({ unavailable: true }),
-      mathSlot,
-      "2026-12-01",
-    );
+    const unavailable = scoreCandidate(candidate({ unavailable: true }), mathSlot, "2026-12-01");
     const busy = scoreCandidate(candidate({ freeInPeriod: false }), mathSlot, "2026-12-01");
 
     expect(unavailable.eligible).toBe(false);

@@ -112,9 +112,7 @@ async function loadSnapshot(academicYear: string): Promise<AssignmentSnapshot> {
     Section.find({ active: true }).lean(),
     Subject.find({ active: true, type: { $in: ["main", "extra"] } }).lean(),
     CurriculumRule.find({ academicYear, active: true }).lean(),
-    User.find({ role: "teacher", status: "active" })
-      .select("fullName email avatarUrl")
-      .lean(),
+    User.find({ role: "teacher", status: "active" }).select("fullName email avatarUrl").lean(),
     TeachingAssignment.find({ academicYear, active: true }).lean(),
   ]);
 
@@ -142,9 +140,7 @@ async function loadSnapshot(academicYear: string): Promise<AssignmentSnapshot> {
     })
     .sort(
       (a, b) =>
-        a.classOrder - b.classOrder ||
-        a.name.localeCompare(b.name) ||
-        a.code.localeCompare(b.code),
+        a.classOrder - b.classOrder || a.name.localeCompare(b.name) || a.code.localeCompare(b.code),
     );
 
   const ruleRows = rules
@@ -171,10 +167,7 @@ async function loadSnapshot(academicYear: string): Promise<AssignmentSnapshot> {
         weeklyPeriodsLabel: quotaLabel(subjectRules),
       };
     })
-    .sort(
-      (a, b) =>
-        (a.type === b.type ? 0 : a.type === "main" ? -1 : 1) || a.order - b.order,
-    );
+    .sort((a, b) => (a.type === b.type ? 0 : a.type === "main" ? -1 : 1) || a.order - b.order);
 
   const subjectById = new Map(subjectRows.map((subject) => [subject.id, subject]));
   const sectionById = new Map(sectionRows.map((section) => [section.id, section]));
@@ -253,10 +246,7 @@ async function loadSnapshot(academicYear: string): Promise<AssignmentSnapshot> {
 
 function requiredPairs(snapshot: AssignmentSnapshot): RequiredPair[] {
   const ruleByKey = new Map(
-    snapshot.rules.map((rule) => [
-      `${rule.classLevelId}:${rule.subjectId}`,
-      rule.weeklyPeriods,
-    ]),
+    snapshot.rules.map((rule) => [`${rule.classLevelId}:${rule.subjectId}`, rule.weeklyPeriods]),
   );
   const pairs: RequiredPair[] = [];
   for (const section of snapshot.sections) {
@@ -353,10 +343,7 @@ function buildTeacherLoads(
         atCap: assignedPeriods === TEACHING_LOAD.maxPeriodsPerWeek,
       };
     })
-    .sort(
-      (a, b) =>
-        b.assignedPeriods - a.assignedPeriods || a.fullName.localeCompare(b.fullName),
-    );
+    .sort((a, b) => b.assignedPeriods - a.assignedPeriods || a.fullName.localeCompare(b.fullName));
 }
 
 function buildCoverage(
@@ -593,9 +580,10 @@ export async function upsertAssignment(
     throw AppError.conflict(requirement, "SUBJECT_NOT_ELIGIBLE");
   }
 
-  const currentLoad = snapshot.assignmentByTeacher
-    .get(teacher.id)
-    ?.reduce((total, item) => total + item.weeklyPeriods, 0) ?? 0;
+  const currentLoad =
+    snapshot.assignmentByTeacher
+      .get(teacher.id)
+      ?.reduce((total, item) => total + item.weeklyPeriods, 0) ?? 0;
   const replacementCredit =
     existing && existing.teacherId === teacher.id ? existing.weeklyPeriods : 0;
   const projectedLoad = currentLoad - replacementCredit + rule.weeklyPeriods;
@@ -777,9 +765,7 @@ export async function autoAllocateAssignments(
   }
 
   const finalSnapshot = input.apply ? await loadSnapshot(academicYear) : snapshot;
-  const finalAssignments = input.apply
-    ? finalSnapshot.assignments
-    : [...merged.values()];
+  const finalAssignments = input.apply ? finalSnapshot.assignments : [...merged.values()];
   const { coverage, loads } = buildCoverage(finalSnapshot, finalAssignments);
 
   const items = proposalItems(snapshot, plan.proposed);

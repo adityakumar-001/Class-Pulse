@@ -61,14 +61,19 @@ interface TeacherMeta {
 }
 
 function rangeDays(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
+  return (
+    Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1
+  );
 }
 
 export function resolveReportRange(from?: string, to?: string): { from: string; to: string } {
   const end = to ?? toDateKey();
   const start = from ?? addDaysToDateKey(end, -(REPORT_DEFAULTS.defaultRangeDays - 1));
   if (start > end) {
-    throw AppError.badRequest("The start date must be on or before the end date.", "INVALID_DATE_RANGE");
+    throw AppError.badRequest(
+      "The start date must be on or before the end date.",
+      "INVALID_DATE_RANGE",
+    );
   }
   if (rangeDays(start, end) > REPORT_DEFAULTS.maxRangeDays) {
     throw AppError.badRequest(
@@ -83,7 +88,9 @@ async function teacherMetadata(ids: string[]): Promise<Map<string, TeacherMeta>>
   if (ids.length === 0) return new Map();
   const objectIds = ids.map((id) => new Types.ObjectId(id));
   const [users, profiles] = await Promise.all([
-    User.find({ _id: { $in: objectIds } }).select("fullName").lean(),
+    User.find({ _id: { $in: objectIds } })
+      .select("fullName")
+      .lean(),
     TeacherProfile.find({ userId: { $in: objectIds } })
       .select("userId employeeCode mainSubjectId")
       .lean(),
@@ -91,7 +98,9 @@ async function teacherMetadata(ids: string[]): Promise<Map<string, TeacherMeta>>
   const subjectIds = profiles
     .map((profile) => profile.mainSubjectId)
     .filter((id): id is Types.ObjectId => Boolean(id));
-  const subjects = await Subject.find({ _id: { $in: subjectIds } }).select("name").lean();
+  const subjects = await Subject.find({ _id: { $in: subjectIds } })
+    .select("name")
+    .lean();
   const subjectName = new Map(subjects.map((subject) => [subject._id.toString(), subject.name]));
   const userNames = new Map(users.map((user) => [user._id.toString(), user.fullName]));
   const result = new Map<string, TeacherMeta>();
@@ -195,7 +204,9 @@ export async function getAttendanceReport(
     if (record.shortDuty) point.shortDuty += 1;
   }
 
-  const meta = await teacherMetadata([...new Set(records.map((record) => record.teacherId.toString()))]);
+  const meta = await teacherMetadata([
+    ...new Set(records.map((record) => record.teacherId.toString())),
+  ]);
   const totalDuty = records.reduce((total, record) => total + record.dutyMinutes, 0);
   const attended = records.filter((record) =>
     ["present", "late", "half_day"].includes(record.status),
@@ -236,7 +247,9 @@ export async function getDutyReport(
   const records = (await TeacherAttendance.find(filter)
     .select("teacherId dateKey status dutyMinutes shortDuty")
     .lean()) as AttendanceLike[];
-  const meta = await teacherMetadata([...new Set(records.map((record) => record.teacherId.toString()))]);
+  const meta = await teacherMetadata([
+    ...new Set(records.map((record) => record.teacherId.toString())),
+  ]);
   const target = getRuntimeSettings().requiredDutyMinutes;
 
   const byTeacher = new Map<string, DutyReportRow>();
@@ -272,7 +285,9 @@ export async function getDutyReport(
           ? 0
           : Math.round(((row.records - row.shortDutyDays) / row.records) * 1000) / 10,
     }))
-    .sort((a, b) => a.complianceRate - b.complianceRate || a.teacherName.localeCompare(b.teacherName));
+    .sort(
+      (a, b) => a.complianceRate - b.complianceRate || a.teacherName.localeCompare(b.teacherName),
+    );
 
   const compliant = records.filter((record) => record.dutyMinutes >= target).length;
   const totalDuty = records.reduce((total, record) => total + record.dutyMinutes, 0);
@@ -305,7 +320,10 @@ export async function getSubstitutionReport(
     .lean()) as SubstitutionLike[];
 
   const counts = new Map<SubstitutionStatus, number>();
-  const trend = new Map<string, { dateKey: string; total: number; covered: number; uncovered: number }>();
+  const trend = new Map<
+    string,
+    { dateKey: string; total: number; covered: number; uncovered: number }
+  >();
   for (let cursor = from; cursor <= to; cursor = addDaysToDateKey(cursor, 1)) {
     trend.set(cursor, { dateKey: cursor, total: 0, covered: 0, uncovered: 0 });
   }
@@ -383,7 +401,7 @@ export async function getSubstitutionReport(
       subjectName: document.snapshot.subjectName,
       absentTeacherName: document.snapshot.absentTeacherName,
       substituteTeacherName: document.substituteTeacherId
-        ? (document.snapshot.substituteTeacherName || "Teacher")
+        ? document.snapshot.substituteTeacherName || "Teacher"
         : null,
       status: document.status,
       reason: document.reason,
@@ -467,7 +485,12 @@ export async function getCoverageReport(academicYear?: string): Promise<Coverage
 export async function getTeacherWorkload(
   teacherId: string,
   weekStartInput?: string,
-): Promise<{ weekStartKey: string; weekEndKey: string; targetPeriods: number; item: TeacherWeeklyStatItem }> {
+): Promise<{
+  weekStartKey: string;
+  weekEndKey: string;
+  targetPeriods: number;
+  item: TeacherWeeklyStatItem;
+}> {
   const weekStartKey = weekStartOf(weekStartInput ?? toDateKey());
   const fairness = await getFairnessOverview(weekStartKey);
   const item = fairness.items.find((entry) => entry.teacherId === teacherId);

@@ -684,8 +684,8 @@ export function TeacherDetailPage() {
                 </CardTitle>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {detail.assignments.length} section-subject pair
-                  {detail.assignments.length === 1 ? "" : "s"} ·{" "}
-                  {weeklyLoad.assignedPeriods} periods/week
+                  {detail.assignments.length === 1 ? "" : "s"} · {weeklyLoad.assignedPeriods}{" "}
+                  periods/week
                 </p>
               </div>
               <Link

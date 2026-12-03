@@ -23,9 +23,7 @@ export function WorkloadPanel({ filters }: { filters: ReportFilters }) {
   const data = query.data;
   const rows = useMemo(
     () =>
-      [...(data?.items ?? [])].sort(
-        (a, b) => b.effectiveTeachingLoad - a.effectiveTeachingLoad,
-      ),
+      [...(data?.items ?? [])].sort((a, b) => b.effectiveTeachingLoad - a.effectiveTeachingLoad),
     [data?.items],
   );
   const busiest = rows.slice(0, 8);
